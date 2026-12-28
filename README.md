@@ -10,7 +10,7 @@ Ride a motorcycle on real Himalayan roads, in your browser. All of Manali, the o
 
 **[Download RoarRoam.html](https://github.com/Pranjalmandalia/roarroam/releases/latest/download/RoarRoam.html)** (40 MB) to play without internet: double-click the file.
 
-Best on a laptop or desktop with a keyboard, in Chrome. The game draws less by itself on slower machines to stay smooth.
+Works on laptops, phones and tablets; best on a laptop in Chrome. The game draws less by itself on slower machines to stay smooth.
 
 ## How to play
 
@@ -30,6 +30,8 @@ Best on a laptop or desktop with a keyboard, in Chrome. The game draws less by i
 | H | Horn | M | Sound on or off |
 | P | Pause | Esc | Menu |
 | V | Slow or fast ride | B | Drone view |
+
+On a phone or tablet: push the stick up to go, sideways to steer, and back to brake. Hold it back when stopped to reverse. **Turn** turns around, **Lane** puts you back on the road, **View** changes the camera, and a tap on the small map opens the full one. Holding the phone sideways shows more of the road.
 
 ![The Atal Tunnel](docs/tunnel.jpg)
 

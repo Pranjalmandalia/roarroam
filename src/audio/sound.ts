@@ -39,6 +39,7 @@ export class Sound {
       this.engine.connect(this.side).connect(master);
     } catch (e) { console.error("Engine sound is unavailable", e); }
     void ac.resume();
+    document.addEventListener("visibilitychange", () => void (document.hidden ? ac.suspend() : ac.resume()));
   }
 
   update(s: EngineState, pan = 0) {

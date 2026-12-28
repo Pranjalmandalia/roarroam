@@ -1,7 +1,7 @@
 import * as T from "three";
 import { snow } from "./snow";
 import { clamp, mix, random, type Features } from "../data";
-import { Ground, TILE, type Tile } from "./ground";
+import { detail, Ground, TILE, type Tile } from "./ground";
 import { branchPicture, broadleafPicture, coniferPicture, grassPicture, leafPicture, wallPicture } from "./textures";
 
 interface Plant { e: number; n: number; y: number; size: number; turn: number; kind: number; tint: number }
@@ -85,7 +85,7 @@ export class Scenery {
       return { at: [Math.cos(a) * q, 0.2 + r() * 0.4, Math.sin(a) * q] as [number, number, number], w: 0.7, h: 0.6, ry: r() * 6.28, rx: (r() - 0.5) * 0.8 };
     }));
     for (let k = 0; k < 6; k++) {
-      const g = new T.IcosahedronGeometry(0.5, k < 3 ? 1 : 3), p = g.attributes.position, seed = random(k + 40);
+      const g = new T.IcosahedronGeometry(0.5, k < 3 || detail.light ? 1 : 3), p = g.attributes.position, seed = random(k + 40);
       const cut = Array.from({ length: 9 }, () => ({ n: new T.Vector3(seed() - 0.5, (seed() - 0.5) * 1.4, seed() - 0.5).normalize(), d: 0.2 + seed() * 0.16 })), v = new T.Vector3();
       for (let i = 0; i < p.count; i++) {
         v.fromBufferAttribute(p, i);
@@ -192,7 +192,7 @@ export class Scenery {
         o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, this.tint(p, kind, tint));
       });
       m.receiveShadow = true; m.castShadow = kind !== "tree";
-      m.computeBoundingSphere(); m.userData.reach = this.pebbles.includes(shape) ? 420 : kind === "bush" || kind === "rock" ? 1300 : 1e9;
+      m.computeBoundingSphere(); m.userData.reach = this.pebbles.includes(shape) ? (detail.light ? 150 : 420) : kind === "bush" || kind === "rock" ? (detail.light ? 600 : 1300) : 1e9;
       holder.add(m);
     };
     for (let k = 0; k < 4; k++) put(list.filter((p) => p.kind === k), k < 2 ? this.cross : this.wide, this.pictures[k], "tree");
@@ -237,7 +237,7 @@ export class Scenery {
   private thin(e: number, n: number) {
     for (const t of this.plants.keys()) {
       const d = Math.hypot(Math.max(t.info.east - e, 0, e - t.info.east - TILE), Math.max(t.info.north - n, 0, n - t.info.north - TILE));
-      for (const m of t.scenery!.children) { m.visible = d < m.userData.reach; m.castShadow = d < 90 && m.userData.reach < 1e8; }
+      for (const m of t.scenery!.children) { m.visible = d < m.userData.reach; m.castShadow = d < (detail.light ? 1 : 90) && m.userData.reach < 1e8 && m.userData.reach > (detail.light ? 150 : 0); }
     }
   }
 

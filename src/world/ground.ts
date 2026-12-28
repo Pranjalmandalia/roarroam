@@ -1,10 +1,11 @@
+import { handheld } from "../input/touch";
 import * as T from "three";
 import { at, binary, json, type GroundFile, type TileInfo } from "../data";
 import { snow } from "./snow";
 
 export const TILE = 512;
 /** How much of the world is drawn: 0 all of it, 1 less, 2 little. Lowered when the computer cannot keep up. */
-export const detail = { level: 0 };
+export const detail = { level: 0, light: handheld };             // light: phones and tablets draw coarser ground and fewer pebbles
 const MASK = 128, MOUTHS = 4;                       // tiles across the mask of loaded ground; tunnel mouths the shader can open
 const FAR_TILES = [2600, 1700, 1100];
 
@@ -238,8 +239,8 @@ export class Ground {
         this.drop(t); this.onDrop(t); this.tiles.delete(key); this.setMask(t.info, 0);
         continue;
       }
-      const best = t.info.size < 200 ? 1 : d < 380 ? 1 : d < 1000 ? 2 : 4;
-      const keep = t.stride && (t.stride === best || (t.stride < best && d < (best === 2 ? 480 : 1150)));
+      const best = t.info.size < 200 ? 1 : d < (detail.light ? 60 : 380) ? 1 : d < (detail.light ? 420 : 1000) ? 2 : 4;
+      const keep = t.stride && (t.stride === best || (t.stride < best && d < (detail.light ? (best === 2 ? 130 : 520) : best === 2 ? 480 : 1150)));
       if (!keep && (built < 1 || !t.mesh && d < 700 && built < 4)) {
         const first = !t.mesh;
         this.drop(t); this.build(t, best); built++;
@@ -296,7 +297,7 @@ export class Ground {
     t.mesh.renderOrder = 1;                                       // after whatever stands in front of it, so hidden ground costs nothing
     t.mesh.position.set(east, 0, -north);
     t.mesh.receiveShadow = true;
-    t.mesh.castShadow = stride === 1;
+    t.mesh.castShadow = stride === 1 && !detail.light;
     t.stride = stride;
     this.group.add(t.mesh);
   }

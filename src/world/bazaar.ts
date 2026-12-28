@@ -54,7 +54,7 @@ export class Bazaar {
       const [e, n] = key.split(",").map((v) => Number(v) * CELL), solid = new Heap(), stock = new Heap(), holder = new T.Group();
       holder.position.set(e, 0, -n);
       list.forEach((s) => this.shop(s, s.e - e, s.n - n, solid, stock, holder));
-      holder.add(solid.mesh(paint), stock.mesh(goods, false));
+      holder.add(solid.mesh(paint, !detail.light), stock.mesh(goods, false));
       this.group.add(holder); this.far.push({ e: e + CELL / 2, n: n + CELL / 2, o: holder });
     }
     this.vehicles(file);

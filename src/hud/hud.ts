@@ -4,6 +4,7 @@ import type { Streets } from "../world/streets";
 import type { Poi } from "../nav/atlas";
 import { SECTIONS, type Section } from "../nav/legend";
 import { metres, minutes, type Nav } from "../nav/nav";
+import { words } from "../input/touch";
 
 /** Metres across the small map. The last one shows the whole road. */
 const SPANS = [450, 900, 2600, 8000, 0];
@@ -34,7 +35,7 @@ export class Hud {
     this.marks = all.filter((p) => p.section in MARKS).sort((a, b) => order.indexOf(a.section) - order.indexOf(b.section)); this.shows = shows;
   }
 
-  tip(text: string) { const t = $("tip"); if (t.textContent !== text) t.textContent = text; }
+  tip(said: string) { const text = words(said), t = $("tip"); if (t.textContent !== text) t.textContent = text; }
 
   /** Step the small map from a close view out to the whole road. */
   zoom() { this.level = (this.level + 1) % SPANS.length; this.map.classList.toggle("big", !SPANS[this.level]); }
@@ -47,7 +48,7 @@ export class Hud {
     const t = this.nav.turn, back = this.nav.backwards(b), right = !!t && t.angle > 0, hard = !!t && Math.abs(t.angle) > 2.4;
     const arrow = back ? "↶" : !t ? "↑" : hard ? (right ? "↷" : "↶") : Math.abs(t.angle) > 1 ? (right ? "→" : "←") : right ? "↗" : "↖";
     $("guide-arrow").textContent = arrow;
-    $("guide-turn").textContent = back ? "Turn around, press U" : !t ? `${goal.name} in ${metres(this.nav.left)}` : `${Math.abs(t.angle) > 1 ? "Turn" : "Keep"} ${right ? "right" : "left"} ${t.far < 18 ? "now" : `in ${metres(t.far)}`}${t.onto ? `, ${t.onto}` : ""}`;
+    $("guide-turn").textContent = back ? words("Turn around, press U") : !t ? `${goal.name} in ${metres(this.nav.left)}` : `${Math.abs(t.angle) > 1 ? "Turn" : "Keep"} ${right ? "right" : "left"} ${t.far < 18 ? "now" : `in ${metres(t.far)}`}${t.onto ? `, ${t.onto}` : ""}`;
     $("guide-left").textContent = `${goal.name}: ${metres(this.nav.left)}, about ${minutes(this.nav.left, b.mode.usual)}`;
   }
 

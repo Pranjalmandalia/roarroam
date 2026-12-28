@@ -1,7 +1,8 @@
+import { handheld } from "../input/touch";
 import { detail } from "../world/ground";
 
 // Pixel ratio, and how much of the world is left out.
-const STEPS = [[1.5, 0], [1.2, 0], [1, 1], [0.8, 1], [0.8, 2], [0.6, 2]];
+const STEPS = handheld ? [[2, 1], [1.6, 1], [1.3, 1], [1.2, 2], [1, 2], [0.75, 2]] : [[1.5, 0], [1.2, 0], [1, 1], [0.8, 1], [0.8, 2], [0.6, 2]];
 const MOST = 2.6e6;                         // pixels drawn in a frame at the very most, however large the window
 const SLOW = 1 / 34, EASY = 1 / 52;
 
@@ -16,7 +17,7 @@ export class Quality {
   private frames = 0;
   private since = performance.now();
 
-  constructor(private readonly changed: () => void) {}
+  constructor(private readonly changed: () => void) { detail.level = STEPS[0][1]; }
 
   get pixels() { return Math.min(devicePixelRatio, STEPS[this.step][0], Math.max(1, Math.sqrt(MOST / (innerWidth * innerHeight)))); }
   get shadows() { return STEPS[this.step][1] < 2; }

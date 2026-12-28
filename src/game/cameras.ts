@@ -5,7 +5,7 @@ import type { Ground } from "../world/ground";
 
 export interface Fixed { e: number; n: number; h: number; dir: number; pitch: number }
 export interface Point { e: number; n: number; h: number }
-const LENS = 62;                          // degrees, up and down
+const LENS = 62, ACROSS = 46;             // degrees up and down, and the least side to side, for a phone held upright
 const SIDE = 1.95, SWING = 0.9;            // the most the head turns, radians, and how fast
 const NAMES = ["Chase", "Rider", "Trackside", "Drone"] as const;
 export const DRONE = 3;
@@ -60,7 +60,7 @@ export class Cameras {
       camera.up.set(Math.sin(bike.lean * 0.55) * fn, Math.cos(bike.lean * 0.55), Math.sin(bike.lean * 0.55) * fe);
     } else this.trackside(fe, fn);
     // A wider lens at speed: the road rushes by.
-    const lens = LENS + (fixed || close || this.mode === 2 ? 0 : 14 * clamp((bike.speed - 9) / 24, 0, 1));
+    const tall = 2 * Math.atan(Math.tan((ACROSS * Math.PI) / 360) / camera.aspect) * (180 / Math.PI), lens = clamp(tall, LENS, 80) + (fixed || close || this.mode === 2 ? 0 : (tall > LENS ? 6 : 14) * clamp((bike.speed - 9) / 24, 0, 1));
     if (Math.abs(lens - camera.fov) > 0.05) { camera.fov += (lens - camera.fov) * (this.started ? 1 - Math.exp(-dt * 2) : 1); camera.updateProjectionMatrix(); }
     this.started = true;
     camera.position.copy(eye); camera.lookAt(aim);

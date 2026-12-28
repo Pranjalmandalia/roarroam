@@ -13,6 +13,7 @@ import { Auto } from "./nav/auto";
 import { Nav } from "./nav/nav";
 import { Traffic } from "./nav/traffic";
 import { Input } from "./input/keys";
+import { handheld, touching } from "./input/touch";
 import { Card } from "./ride/card";
 import { Stats } from "./ride/stats";
 import { Ground, TILE } from "./world/ground";
@@ -48,7 +49,7 @@ async function start() {
   const skylight = new T.HemisphereLight(0xc6d4ea, 0x8f8766, 1.5);
   scene.add(dome, skylight);
   const sun = new T.DirectionalLight(0xfff0d8, 3.7);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  sun.castShadow = true; sun.shadow.mapSize.setScalar(handheld ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 10, far: 600 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.06;
   scene.add(sun, sun.target);
@@ -153,8 +154,13 @@ async function start() {
   const winter = (on: boolean) => { snow.show(on); scenery.resow(); $("snow").setAttribute("aria-checked", String(on)); localStorage.setItem("roarroam.snow", on ? "1" : "0"); };
   $("snow").hidden = !region.snow; $("snow").onclick = () => winter(!snow.on);
   winter(!!region.snow && localStorage.getItem("roarroam.snow") !== "0");
+  $("gps").onclick = () => { if (touching()) atlas.show(); };
   $("menu-card").onclick = showCard; $("menu-map").onclick = () => atlas.show();
-  go.onclick = () => { void sound.start(); riding = true; paused = false; $("paused").hidden = true; $("menu").hidden = true; $("hud").hidden = false; go.blur(); };
+  /** Phones: hide the browser's bars where allowed, and keep the screen lit while nobody touches it. */
+  const settle = () => { if (!touching()) return; if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {}); stayLit(); };
+  const stayLit = () => { if (riding && touching() && !document.hidden) navigator.wakeLock?.request("screen").catch(() => {}); };
+  document.addEventListener("visibilitychange", stayLit);
+  go.onclick = () => { void sound.start(); riding = true; paused = false; $("paused").hidden = true; $("menu").hidden = true; $("hud").hidden = false; go.blur(); settle(); };
   const first = town.spots.find((p) => p.name === region.start) ?? town.spots[0];
   begin(`${first.name}, ${region.town}`, first.at_m, streets.ways[first.street + 1], first.back);
 
@@ -198,6 +204,7 @@ async function start() {
       stats.update(bike, dt); hud.update(bike, mark);
       newsFor -= dt;
       hud.tip(newsFor > 0 ? news : foodTip());
+      $("eat").hidden = meal < 0 && !(bike.speed <= 0.6 && stops.here(bike.way, bike.s)?.stall);
       if (!finished && bike.way.long && bike.s > bike.way.length - 30) { finished = true; tell(`${bike.way.file.places[bike.way.file.places.length - 1].name}, ${Math.round(bike.h).toLocaleString("en-IN")} m. ${region.finish}`, 12); }
     }
     cameras.update(paused ? 0 : dt, riding, fixed, meal >= 0 && table?.stall ? { eye: table.stall.eye, at: table.stall.plate } : null, sight?.target, !!tunnels.over(bike.way, bike.s, 60));

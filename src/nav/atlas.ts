@@ -1,3 +1,4 @@
+import { touching, words } from "../input/touch";
 import type { Bike } from "../bike/physics";
 import { at, clamp, type BazaarFile, type Box, type Features, type Sign, type GroundFile, type StreetsFile, type TownFile } from "../data";
 import type { Route } from "../world/route";
@@ -162,7 +163,7 @@ export class Atlas {
   /** What lies under the cursor. A click may also land on open ground; it then takes the nearest road. */
   private pick(x: number, y: number, click = false): Pick | undefined {
     const at = this.spot(x, y), z = this.view.z, road = this.nav.nearest(at.e, at.n), q = this.nav.nodes[road.node];
-    let best: Poi | undefined, d = 14 / z;
+    let best: Poi | undefined, d = (touching() ? 24 : 14) / z;
     for (const p of this.shown) { const r = Math.hypot(p.e - at.e, p.n - at.n); if (r < d) { d = r; best = p; } }
     if (best) return { ...best, node: this.node(best) };
     if (z > 0.3) for (const h of this.town.houses) {
@@ -172,7 +173,7 @@ export class Atlas {
     }
     if (click || road.far < 12 / z) {
       const on = this.streets.name(q.way, q.s), what = q.way === this.route ? `${(q.s / 1000).toFixed(1)} km from ${this.route.file.places[0].name}` : q.way.long ? `${(q.s / 1000).toFixed(1)} km from where it leaves the old road` : this.street;
-      return { name: on, what: road.far < 12 / z ? what : `${what}, the nearest road to where you clicked`, e: q.e, n: q.n, h: q.h, node: road.node };
+      return { name: on, what: road.far < 12 / z ? what : words(`${what}, the nearest road to where you clicked`), e: q.e, n: q.n, h: q.h, node: road.node };
     }
     return undefined;
   }
@@ -198,7 +199,7 @@ export class Atlas {
   private panel() {
     const p = this.chosen;
     $("atlas-name").textContent = p ? p.name : "Where to?";
-    $("atlas-facts").textContent = p ? this.facts(p).join(" · ") : "Click a place or any road to ride there, or to start from there.";
+    $("atlas-facts").textContent = p ? this.facts(p).join(" · ") : words("Click a place or any road to ride there, or to start from there.");
     for (const id of ["atlas-go", "atlas-auto"]) $<HTMLButtonElement>(id).disabled = !p || !this.preview.length;
     $<HTMLButtonElement>("atlas-start").disabled = !p;
     $("atlas-stop").hidden = !this.nav.goal;

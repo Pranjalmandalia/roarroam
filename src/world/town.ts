@@ -7,6 +7,7 @@ import type { Route } from "./route";
 import type { Streets } from "./streets";
 import { facadePicture, railPicture, slatePicture, tinPicture } from "./textures";
 
+const NEARBY = [1200, 700, 450], RUN = 250;                      // metres from which river stones are drawn; stones drawn together
 const CELL = 256, STOREY = 3, BAY = 3;
 type V = [number, number, number];
 
@@ -39,6 +40,7 @@ const BRICK = 0, PLASTER = 1, STONE = 2, PLANK = 3, TIMBER = 4, ROWS = 5;
 export class Town {
   readonly group = new T.Group();
   private readonly far: { e: number; n: number; o: T.Object3D }[] = [];
+  private readonly stones: { e: number; n: number; o: T.Object3D }[] = [];
   private readonly foam = { value: 0 };
 
   constructor(town: TownFile, file: StreetsFile, streets: Streets, private readonly ground: Ground, noise: T.Texture) {
@@ -204,15 +206,20 @@ export class Town {
       const z = rand() * 4;
       rocks.push(new T.Matrix4().compose(new T.Vector3(e + ((b[1] - n) / l) * x + ((b[0] - e) / l) * z - oe, h + 0.4 + size * 0.12, -(n - ((b[0] - e) / l) * x + ((b[1] - n) / l) * z - on)), q.setFromEuler(e3.set(rand() * 3, rand() * 6, rand() * 3)), new T.Vector3(size * 1.3, size, size)));
     }
-    const shape = new T.IcosahedronGeometry(0.5, 1), stone = new T.InstancedMesh(shape, snow.cover(new T.MeshStandardMaterial({ map: this.ground.rock.rock, roughness: 1, flatShading: true }), { from: 0.3, to: 0.6 }), rocks.length), tone = new T.Color();
-    rocks.forEach((v, i) => { stone.setMatrixAt(i, v); stone.setColorAt(i, tone.setScalar(1.5 + (i * 0.37 % 1) * 0.9)); });
-    stone.position.copy(water.position); stone.castShadow = stone.receiveShadow = true; stone.computeBoundingSphere();
-    this.group.add(stone);
+    const shape = new T.IcosahedronGeometry(0.5, 1), coat = snow.cover(new T.MeshStandardMaterial({ map: this.ground.rock.rock, roughness: 1, flatShading: true }), { from: 0.3, to: 0.6 }), tone = new T.Color(), mid = new T.Vector3();
+    for (let from = 0; from < rocks.length; from += RUN) {
+      const run = rocks.slice(from, from + RUN), stone = new T.InstancedMesh(shape, coat, run.length);
+      run.forEach((v, i) => { stone.setMatrixAt(i, v); stone.setColorAt(i, tone.setScalar(1.5 + ((from + i) * 0.37 % 1) * 0.9)); });
+      stone.position.copy(water.position); stone.castShadow = stone.receiveShadow = true; stone.computeBoundingSphere();
+      mid.setFromMatrixPosition(run[run.length >> 1]);
+      this.stones.push({ e: oe + mid.x, n: on - mid.z, o: stone }); this.group.add(stone);
+    }
   }
 
   update(time: number, e: number, n: number) {
     this.foam.value = time % 1000;
     for (const f of this.far) f.o.visible = Math.hypot(f.e - e, f.n - n) < [2600, 1300, 750][detail.level];
+    for (const f of this.stones) f.o.visible = Math.hypot(f.e - e, f.n - n) < NEARBY[detail.level];
   }
 }
 

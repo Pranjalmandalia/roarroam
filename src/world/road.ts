@@ -1,0 +1,247 @@
+import * as T from "three";
+import { random, type Range, type Sign } from "../data";
+import type { Route } from "./route";
+import { snow } from "./snow";
+import { signPicture } from "./textures";
+
+const CHUNK = 96, VIEW = 1500, VERGE = 1.7;
+
+/** The road surface, verges, barriers, walls and signs, built in short lengths around the rider. */
+export class Road {
+  readonly group = new T.Group();
+  private readonly chunks = new Map<number, T.Group>();
+  private readonly surface: T.MeshStandardMaterial;
+  private readonly stone = new T.MeshStandardMaterial({ color: 0x8b8578, roughness: 1, side: T.DoubleSide });
+  private readonly block = new T.MeshStandardMaterial({ color: 0xd9d6cc, roughness: 0.95 });
+  private readonly steel = new T.MeshStandardMaterial({ color: 0xa9adb0, roughness: 0.45, metalness: 0.7 });
+  private readonly striped: T.MeshStandardMaterial;
+  private readonly pictures = new Map<string, { w: number; h: number; mat: T.Material }>();
+  private readonly blockShape = new T.BoxGeometry(0.42, 0.62, 1.25);
+  private readonly postShape = new T.BoxGeometry(0.1, 0.8, 0.14);
+
+  constructor(readonly route: Route, private readonly signs: Sign[], noise: T.Texture,
+    /** Lowers a point that lies on a more important road, so the two surfaces never fight. */
+    private readonly settle: (e: number, n: number, h: number) => number = (_e, _n, h) => h,
+    /** Room for a bank of cleared snow at a point beside the road, 0 to 1. */
+    private readonly room?: (e: number, n: number, h: number) => number) {
+    this.blockShape.translate(0, 0.27, 0);
+    this.postShape.translate(0, 0.3, 0);
+    const g = document.createElement("canvas").getContext("2d")!;
+    g.canvas.width = 64; g.canvas.height = 8;
+    g.fillStyle = "#e7b416"; g.fillRect(0, 0, 32, 8); g.fillStyle = "#17181a"; g.fillRect(32, 0, 32, 8);
+    const stripes = new T.CanvasTexture(g.canvas);
+    stripes.wrapS = T.RepeatWrapping; stripes.colorSpace = T.SRGBColorSpace;
+    this.striped = new T.MeshStandardMaterial({ map: stripes, roughness: 0.6, side: T.DoubleSide });
+    this.steel.side = T.DoubleSide;
+
+    this.surface = new T.MeshStandardMaterial({ roughness: 0.92, metalness: 0 });
+    this.surface.onBeforeCompile = (s) => {
+      s.uniforms.uNoise = { value: noise };
+      s.vertexShader = s.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute vec4 road; varying vec4 vRoad;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRoad = road;");
+      // road = metres from the centre, metres along, half width, surface: 0 old road, 1 painted lines, 2 concrete, 3 paving, 4 plain town asphalt
+      s.fragmentShader = s.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec4 vRoad; uniform sampler2D uNoise;")
+        .replace("#include <map_fragment>", `
+          vec2 q = vRoad.xy; float half_ = vRoad.z, lines = smoothstep(.4, .6, vRoad.w) * step(vRoad.w, 1.5), town = step(1.5, vRoad.w);
+          vec4 a = texture2D(uNoise, q / vec2(18., 40.)), b = texture2D(uNoise, q / 3.1), c = texture2D(uNoise, q / .7);
+          float x = abs(q.x);
+          vec3 tar = mix(vec3(.17, .172, .17), vec3(.115, .118, .122), lines) * (.78 + .34 * a.r + .2 * (c.r - .4));
+          // Wheel tracks are smoother and lighter, patches are darker.
+          tar *= 1. + .13 * (exp(-pow((x - half_ * .5) / .45, 2.)));
+          tar = mix(tar, tar * .62, smoothstep(.74, .77, texture2D(uNoise, q / vec2(9., 23.) + .37).a) * .7);
+          tar *= 1. - .4 * smoothstep(.03, .0, abs(b.b - .5)) * smoothstep(.5, .7, a.g);
+          float wear = smoothstep(.25, .55, c.g * .5 + b.r * .6);
+          float dash = step(fract(q.y / 9.), .34) * smoothstep(.075, .06, x);
+          float edge = smoothstep(.07, .055, abs(x - half_ + .28));
+          tar = mix(tar, vec3(.72, .72, .68), max(dash, edge) * lines * (.55 + .4 * wear));
+          // Town streets, as in the videos: worn concrete slabs, or grey and rust paving blocks.
+          float close_ = 1. - smoothstep(12., 45., length(vViewPosition));
+          if (vRoad.w > 1.5 && vRoad.w < 2.5) {
+            vec2 slab = abs(fract(q / vec2(half_, 4.2)) - .5);
+            tar = mix(vec3(.30, .285, .26), vec3(.43, .41, .375), a.r * .6 + b.r * .4) * (.82 + .25 * c.r);
+            tar *= 1. - .45 * max(smoothstep(.485, .497, slab.y), smoothstep(.485, .497, slab.x) * .5);
+            tar *= 1. - .5 * smoothstep(.035, .0, abs(b.b - .5)) * smoothstep(.45, .7, a.g);
+            tar = mix(tar, tar * vec3(.55, .53, .5), smoothstep(.62, .8, a.a) * .6);
+          } else if (vRoad.w > 2.5 && vRoad.w < 3.5) {
+            vec2 u = q / vec2(.44, .22); u.x += .5 * step(1., mod(u.y, 2.));
+            vec2 f = abs(fract(u) - .5); float id = fract(sin(dot(floor(u), vec2(12.99, 78.23))) * 43758.5);
+            float band = step(.82, fract(q.y / 6.)) + step(half_ - .9, x);
+            tar = mix(vec3(.33, .32, .30), vec3(.34, .20, .15), min(1., band) * .75) * (.8 + .3 * b.r) * mix(1., .82 + .3 * id, close_);
+            tar *= 1. - .45 * close_ * max(smoothstep(.43, .49, f.x), smoothstep(.38, .47, f.y));
+          }
+          vec3 grit = mix(vec3(.20, .175, .14), vec3(.33, .30, .25), c.r * .6 + b.g * .4);
+          vec3 turf = mix(vec3(.075, .095, .03), vec3(.17, .18, .07), c.b * .7 + b.r * .3);
+          float out_ = x - half_ + (b.g - .5) * mix(.55, .22, lines);
+          vec3 verge = mix(grit, turf, smoothstep(.25, .9, out_ + (a.b - .5) * 1.6 - town * .45) * smoothstep(3900., 3300., vHigh));
+          diffuseColor.rgb *= mix(tar, verge, smoothstep(-.03, .05, out_));`)
+        .replace("varying vec4 vRoad;", "varying vec4 vRoad; varying float vHigh;");
+      s.vertexShader = s.vertexShader.replace("varying vec4 vRoad;", "varying vec4 vRoad; varying float vHigh;")
+        .replace("vRoad = road;", "vRoad = road; vHigh = position.y;");
+    };
+    snow.cover(this.surface, { up: "1.", share: "smoothstep(-.3, .2, out_)" });               // the tarmac is cleared, the verge is not
+  }
+
+  private middles?: { e: number; n: number }[];
+  /** For all but the main road: build whatever lies within view of a place, and drop the rest. */
+  around(e: number, n: number, view: number) {
+    const missing: [number, number][] = [];
+    this.middles ??= Array.from({ length: Math.ceil((this.route.length - 0.1) / CHUNK) }, (_, k) => this.route.at(Math.min(this.route.length, k * CHUNK + CHUNK / 2)));
+    for (let k = 0; k < this.middles.length; k++) {
+      const q = this.middles[k], d = view ? Math.hypot(q.e - e, q.n - n) : 1e9, had = this.chunks.get(k);
+      if (had && d > view + 120) this.drop(k, had);
+      else if (!had && d < view) missing.push([d, k]);
+      if (!view && !this.chunks.size) return;
+    }
+    missing.sort((a, b) => a[0] - b[0]);
+    for (const [, k] of missing.slice(0, 2)) this.build(k);
+  }
+
+  private drop(k: number, g: T.Group) {
+    g.traverse((o) => { if (o instanceof T.Mesh && !o.userData.shared) o.geometry.dispose(); if (o instanceof T.InstancedMesh) o.dispose(); });
+    this.group.remove(g); this.chunks.delete(k);
+  }
+
+  update(s: number) {
+    const from = Math.max(0, Math.floor((s - VIEW) / CHUNK)), to = Math.floor(Math.min(this.route.length - 0.1, s + VIEW) / CHUNK);
+    for (const [k, g] of this.chunks) if (k < from - 1 || k > to + 1) this.drop(k, g);
+    const mid = Math.floor(s / CHUNK), missing: number[] = [];
+    for (let k = from; k <= to; k++) if (!this.chunks.has(k)) missing.push(k);
+    missing.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+    for (const k of missing.slice(0, this.chunks.size < 6 ? 40 : 2)) this.build(k);
+  }
+
+  /** A strip through rows of points; each row is [side metres, height above road]. */
+  private strip(k: number, from: number, to: number, rows: (s: number) => [number, number][], material: T.Material, uvLength = 0): T.Mesh | undefined {
+    const o = this.route.at(k * CHUNK), n = Math.max(1, Math.round((to - from) / 2));
+    if (to - from < 0.5) return;
+    const pos: number[] = [], road: number[] = [], uv: number[] = [], ids: number[] = [];
+    let w = 0;
+    for (let i = 0; i <= n; i++) {
+      const s = from + ((to - from) * i) / n, q = this.route.at(s), row = rows(s), style = this.route.style(s), line = style.lines ? 1 : style.surface ? { concrete: 2, paving: 3, asphalt: 4 }[style.surface] : 0;
+      w = row.length;
+      row.forEach(([x, y], j) => {
+        const e = q.e + q.tn * x, n_ = q.n - q.te * x;
+        pos.push(e - o.e, material === this.surface ? this.settle(e, n_, q.h + y) : q.h + y, -(n_ - o.n));
+        road.push(x, s, q.half, line);
+        uv.push(uvLength ? s / uvLength : 0, j / (w - 1));
+      });
+      if (i) for (let j = 0; j < w - 1; j++) {
+        const a = (i - 1) * w + j, b = i * w + j;
+        ids.push(a, a + 1, b, a + 1, b + 1, b);
+      }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute("road", new T.Float32BufferAttribute(road, 4));
+    g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    g.setIndex(ids); g.computeVertexNormals();
+    const m = new T.Mesh(g, material);
+    m.receiveShadow = true;
+    return m;
+  }
+
+  private build(k: number) {
+    const from = k * CHUNK, to = Math.min(this.route.length, from + CHUNK), o = this.route.at(from), group = new T.Group();
+    group.position.set(o.e, 0, -o.n);
+    const street = this.route.style(from).edge === "none";
+    const add = (m?: T.Object3D) => { if (m) group.add(m); };
+    add(this.strip(k, from, to, (s) => {
+      const h = this.route.half(s);
+      if (street) return [[-h - 0.9, -0.16], [-h, -0.02], [0, -0.01], [h, -0.02], [h + 0.9, -0.16]];
+      return [[-h - VERGE, -0.22], [-h, -0.02], [0, 0.03], [h, -0.02], [h + VERGE, -0.22]];
+    }, this.surface));
+
+    if (this.room) for (const d of [-1, 1]) add(this.bank(k, from, to, d));
+    const cut = (r: { from_m: number; to_m: number }): [number, number] => [Math.max(from, r.from_m), Math.min(to, r.to_m)];
+    for (const w of this.route.file.walls) {
+      const [a, b] = cut(w), d = w.side === "left" ? -1 : 1;
+      if (b > a) add(this.strip(k, a, b, (s) => { const x = d * (this.route.half(s) + 0.1); return [[x, 0], [x, -(w.height_m ?? 2) - 1]]; }, this.stone));
+    }
+    for (const g of this.route.file.segments) {
+      if (!g.bridge) continue;
+      const [a, b] = cut({ from_m: g.from_m - 3, to_m: g.to_m + 3 });
+      if (b > a) add(this.strip(k, a, b, (s) => { const h = this.route.half(s) + 0.6; return [[-h, -0.12], [-h, -0.75], [h, -0.75], [h, -0.12]]; }, this.stone));
+      if (b > a && g.bridge === "yes") for (const d of [-1, 1]) {
+        const x = (s: number) => d * (this.route.half(s) + 0.5);
+        const wall = this.strip(k, a, b, (s) => [[x(s), -2.2], [x(s), 0.85], [x(s) + d * 0.25, 0.85], [x(s) + d * 0.25, -2.2]], this.block);
+        if (wall) { (wall.material as T.MeshStandardMaterial).side = T.DoubleSide; wall.castShadow = true; add(wall); }
+      }
+    }
+    this.route.file.barriers.forEach((r, i) => { const [a, b] = cut(r); if (b - a > 2) this.barrier(group, k, a, b, r, i, o); });
+    for (const g of this.signs) if (g.at_m >= from && g.at_m < to) this.sign(group, g, o);
+    this.group.add(group);
+    this.chunks.set(k, group);
+  }
+
+  /** Snow pushed aside by the plough: uneven, lower where a rail stands, and open at bridges, tunnels and anything built. */
+  private bank(k: number, from: number, to: number, d: number): T.Mesh | undefined {
+    const { file } = this.route, on = (list: { from_m: number; to_m: number }[], s: number, past: number) => list.some((r) => s > r.from_m - past && s < r.to_m + past);
+    const rails = file.barriers.filter((r) => (r.side === "left") === d < 0), bridges = file.segments.filter((g) => g.bridge);
+    let any = false;
+    const m = this.strip(k, from, to, (s) => {
+      const q = this.route.at(s), x = q.half + 1.4, wave = Math.sin(s * 0.31 + d) * 0.3 + Math.sin(s * 0.083 + d * 2) * 0.45 + Math.sin(s * 1.7) * 0.12;
+      const room = on(bridges, s, 5) || on(file.tunnels ?? [], s, 42) ? 0 : this.room!(q.e + q.tn * x * d, q.n - q.te * x * d, q.h);
+      const top = room * Math.max(0.15, 0.62 + wave * 0.4) * (on(rails, s, 2) ? 0.55 : 1);
+      any ||= top > 0.1;
+      return ([[0.42, -0.12], [0.62, top * 0.62], [1.1, top], [1.7, top * 0.85], [2.5, top * 0.35 - 0.1], [3.3, -0.45]] as const).map(([a, h]): [number, number] => [d * (q.half + a), top > 0.1 ? h : -0.7]);
+    }, snow.bank);
+    return any ? m : undefined;
+  }
+
+  private barrier(group: T.Group, k: number, a: number, b: number, r: Range, i: number, o: { e: number; n: number }) {
+    const d = r.side === "left" ? -1 : 1, style = this.route.style(a), roll = random(i + 9)();
+    // From the photos: steel rail on some stretches, white blocks on others, much of the old road bare.
+    if (style.edge === "blocks" && a < 27500 && roll < 0.62) return;
+    const rail = style.edge === "rail_striped" || roll > 0.84, x = (s: number) => d * (this.route.half(s) + 0.85);
+    if (rail) {
+      const m = this.strip(k, a, b, (s) => [[x(s), 0.32], [x(s) - d * 0.06, 0.42], [x(s), 0.5], [x(s) - d * 0.06, 0.58], [x(s), 0.68]],
+        style.edge === "rail_striped" ? this.striped : this.steel, 1.6);
+      if (m) { m.castShadow = true; group.add(m); }
+    }
+    const gap = rail ? 4 : 2.15, first = Math.ceil(a / gap), n = Math.floor(b / gap) - first + 1;
+    if (n < 1) return;
+    const mesh = new T.InstancedMesh(rail ? this.postShape : this.blockShape, rail ? this.steel : this.block, n), t = new T.Object3D();
+    for (let j = 0; j < n; j++) {
+      const s = (first + j) * gap, q = this.route.at(s), z = random(first + j)();
+      const off = x(s) + d * (rail ? 0.08 : z * 0.12);
+      t.position.set(q.e + q.tn * off - o.e, q.h - 0.12, -(q.n - q.te * off - o.n));
+      t.rotation.set(0, Math.atan2(q.te, -q.tn) + (rail ? 0 : (z - 0.5) * 0.12), 0);
+      t.updateMatrix(); mesh.setMatrixAt(j, t.matrix);
+    }
+    mesh.castShadow = mesh.receiveShadow = true; mesh.userData.shared = true;
+    mesh.computeBoundingSphere();
+    group.add(mesh);
+  }
+
+  private sign(group: T.Group, g: Sign, o: { e: number; n: number }) {
+    let kind = g.type, text: string[] = [];
+    if (kind === "place_name") { kind = "board"; text = [g.name_hi, g.name].filter((v): v is string => !!v); }
+    else if (kind === "distance") { kind = "board"; text = [g.name_hi, `${g.name}  ${g.km} km`].filter((v): v is string => !!v); }
+    else if (kind === "km_stone") { kind = "stone"; text = [String(g.km)]; }
+    else if (kind === "speed_limit") { kind = "speed"; text = [g.kmh ?? ""]; }
+    else if (kind === "fun") text = g.lines ?? [];
+    else if (g.percent) text = [`${g.percent}%`];
+    const key = kind + text.join("|");
+    let p = this.pictures.get(key);
+    if (!p) {
+      const s = signPicture(kind, text);
+      p = { w: s.w, h: s.h, mat: new T.MeshStandardMaterial({ map: s.map, alphaTest: 0.5, roughness: 0.6, side: T.DoubleSide, ...(kind === "fun" ? { emissive: 0xffffff, emissiveMap: s.map, emissiveIntensity: 0.35 } : {}) }) };
+      this.pictures.set(key, p);
+    }
+    const q = this.route.at(g.at_m), low = kind === "stone", hand = g.side === "right" ? 1 : -1, small = kind === "fun" && q.half < 2.75 ? 0.72 : 1;
+    const off = hand * (q.half + (low ? 0.75 : kind === "fun" ? (small < 1 ? 1.5 : 2.1) : 1.5));
+    const node = new T.Group();
+    node.position.set(q.e + q.tn * off - o.e, q.h - 0.1, -(q.n - q.te * off - o.n));
+    node.rotation.y = Math.atan2(-q.te, q.tn) + (hand > 0 ? Math.PI : 0); node.scale.setScalar(small);      // face the riders who have it on their left
+    const face = new T.Mesh(new T.PlaneGeometry(p.w, p.h), p.mat);
+    face.position.y = low ? p.h / 2 : 1.7 + p.h / 2; face.castShadow = true;
+    node.add(face);
+    if (!low) for (const x of p.w > 2 ? [-p.w * 0.38, p.w * 0.38] : [0]) {
+      const post = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 1.75 + p.h * 0.8, 6), this.steel);
+      post.position.set(x, 0.87 + p.h * 0.4, -0.05); post.castShadow = true; node.add(post);
+    }
+    group.add(node);
+  }
+}

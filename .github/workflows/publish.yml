@@ -1,0 +1,29 @@
+# On a version tag (v1.0.0): puts the game on GitHub Pages and the one-file download on the release.
+name: Publish
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run pack
+      - run: mkdir release && mv dist/RoarRoam.html release/
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: pages
+        uses: actions/deploy-pages@v4
+      - run: gh release create "$GITHUB_REF_NAME" release/RoarRoam.html --title "RoarRoam $GITHUB_REF_NAME" --notes "Download RoarRoam.html and double-click it to play. No install, no internet needed."
+        env: { GH_TOKEN: "${{ github.token }}" }

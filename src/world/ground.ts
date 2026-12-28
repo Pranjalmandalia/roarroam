@@ -1,0 +1,303 @@
+import * as T from "three";
+import { at, binary, json, type GroundFile, type TileInfo } from "../data";
+import { snow } from "./snow";
+
+export const TILE = 512;
+/** How much of the world is drawn: 0 all of it, 1 less, 2 little. Lowered when the computer cannot keep up. */
+export const detail = { level: 0 };
+const MASK = 128, MOUTHS = 4;                       // tiles across the mask of loaded ground; tunnel mouths the shader can open
+const FAR_TILES = [2600, 1700, 1100];
+
+export interface Tile { info: TileInfo; z: Float32Array; cell: number; mesh?: T.Mesh; stride: number; scenery?: T.Object3D }
+
+/** Streams 512 m terrain tiles around the rider, with one coarse grid for the distant mountains. */
+export class Ground {
+  readonly group = new T.Group();
+  readonly tiles = new Map<string, Tile>();
+  onLoad: (t: Tile) => void = () => {};
+  onDrop: (t: Tile) => void = () => {};
+  private index: TileInfo[] = [];
+  private busy = new Set<string>();
+  private mask!: T.DataTexture;
+  private near!: T.MeshStandardMaterial;
+  /** As near, for the few tiles with a tunnel mouth. Cutting holes keeps the graphics chip from skipping hidden ground. */
+  private pierced!: T.MeshStandardMaterial;
+  /** For the fine rock faces laid over steep ground. */
+  raised!: T.MeshStandardMaterial;
+  readonly origin = { value: new T.Vector3() };
+  private pictures!: { rock: T.Texture; shape: T.Texture; turf: T.Texture; scree: T.Texture; screeShape: T.Texture; relief: T.Texture };
+  private maskAt = { e: 0, n: 0, size: MASK };
+  private cover!: Uint8Array;
+  private box!: GroundFile;
+
+  private readonly mouths = { value: Array.from({ length: MOUTHS }, () => new T.Vector4()) };
+  private readonly floors = { value: new Array<number>(MOUTHS).fill(-1e6) };
+
+  constructor(readonly noise: T.DataTexture) {}
+
+  /** Cut the hillside open where a tunnel goes in. */
+  open(mouths: { e: number; n: number; h: number; te: number; tn: number }[]) {
+    mouths.slice(0, MOUTHS).forEach((m, i) => { this.mouths.value[i].set(m.e, m.n, m.te, m.tn); this.floors.value[i] = m.h; });
+  }
+
+  get rock() { return this.pictures; }
+  get nearBox() { return this.box.near; }
+
+  async load(): Promise<void> {
+    const picture = async (file: string, wrap: T.Wrapping, colour = false) => {
+      const t = await new T.TextureLoader().loadAsync(at(file));
+      t.wrapS = t.wrapT = wrap; t.anisotropy = 8;
+      if (colour) t.colorSpace = T.SRGBColorSpace;
+      return t;
+    };
+    const [rock, shape, turf, scree, screeShape, relief] = await Promise.all([picture("rock-color.jpg", T.RepeatWrapping, true), picture("rock-shape.jpg", T.RepeatWrapping),
+      picture("turf.jpg", T.RepeatWrapping),
+      picture("scree.jpg", T.RepeatWrapping, true), picture("scree-shape.jpg", T.RepeatWrapping), picture("relief.jpg", T.MirroredRepeatWrapping)]);
+    this.pictures = { rock, shape, turf, scree, screeShape, relief };
+    const [index, box, cover, near, far] = await Promise.all([
+      json<{ tiles: TileInfo[] }>("terrain/index.json"), json<GroundFile>("ground.json"), binary("cover.bin"),
+      new T.TextureLoader().loadAsync(at("ground-near.jpg")), new T.TextureLoader().loadAsync(at("ground-far.jpg"))]);
+    this.index = index.tiles; this.box = box; this.cover = new Uint8Array(cover);
+    for (const t of [near, far]) { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; }
+    this.maskAt = { e: -(MASK / 2) * TILE, n: -(MASK / 2) * TILE, size: MASK };
+    this.mask = new T.DataTexture(new Uint8Array(MASK * MASK * 4), MASK, MASK);
+    this.mask.needsUpdate = true;
+    this.near = this.material(near, false);
+    this.pierced = this.material(near, false, false, true);
+    this.raised = this.material(near, false, true, true);
+    await this.mountains(this.material(far, true));
+  }
+
+  /** far: the distant mountains. raised: the fine rock faces, which carry the slope they stand on in "base". */
+  private material(map: T.Texture, far: boolean, raised = false, holes = false): T.MeshStandardMaterial {
+    const m = new T.MeshStandardMaterial({ map, roughness: 1, metalness: 0 }), f = this.box.far;
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, { uNoise: { value: this.noise }, uMask: { value: this.mask }, uOrigin: this.origin, uMouth: this.mouths, uFloor: this.floors,
+        uRock: { value: this.pictures.rock }, uShape: { value: this.pictures.shape }, uTurf: { value: this.pictures.turf },
+        uScree: { value: this.pictures.scree }, uScreeShape: { value: this.pictures.screeShape }, uRelief: { value: this.pictures.relief } });
+      s.vertexShader = s.vertexShader
+        .replace("#include <common>", `#include <common>
+          varying vec3 vSpot; varying vec3 vUp; varying vec3 vFace; uniform vec3 uOrigin; ${raised ? "attribute vec3 base;" : ""}`)
+        .replace("#include <begin_vertex>", `#include <begin_vertex>
+          vSpot = (modelMatrix * vec4(position, 1.)).xyz + uOrigin; vFace = normal; vUp = ${raised ? "base" : "normal"};`);
+      s.fragmentShader = s.fragmentShader
+        .replace("#include <common>", `#include <common>
+          varying vec3 vSpot; varying vec3 vUp; varying vec3 vFace;
+          uniform sampler2D uNoise, uMask, uRock, uShape, uTurf, uScree, uScreeShape, uRelief;
+          uniform vec4 uMouth[${MOUTHS}]; uniform float uFloor[${MOUTHS}];
+          const vec2 FAR_AT = vec2(${f.west.toFixed(1)}, ${f.south.toFixed(1)}), FAR_SIZE = vec2(${(f.east - f.west).toFixed(1)}, ${(f.north - f.south).toFixed(1)});`)
+        .replace("#include <map_fragment>", `
+          vec2 en = vec2(vSpot.x, -vSpot.z);
+          ${far ? `vec2 cellAt = (en + ${((MASK / 2) * TILE).toFixed(1)}) / ${(MASK * TILE).toFixed(1)};
+          if (cellAt.x > 0. && cellAt.y > 0. && cellAt.x < 1. && cellAt.y < 1. && texture2D(uMask, cellAt).r > .5) discard;` : ""}
+          ${holes ? `for (int i = 0; i < ${MOUTHS}; i++) {
+            vec2 to = en - uMouth[i].xy; float in_ = dot(to, uMouth[i].zw), off = abs(to.x * uMouth[i].w - to.y * uMouth[i].z), up = vSpot.y - uFloor[i];
+            if (in_ > -9. && in_ < 34. && off < 5.6 && up > -2. && up < 7.6) discard;
+          }` : ""}
+          float dist = length(vViewPosition);
+          vec3 up_ = normalize(vUp), face = normalize(vFace);
+
+          // Distant slopes take their light from the 30 m heights, not from the coarse mesh.
+          vec3 lie = texture2D(uRelief, (en - FAR_AT) / FAR_SIZE).rgb;
+          vec2 tip = lie.rg * 2. - 1.;
+          vec3 hill = normalize(vec3(tip.x, sqrt(max(.04, 1. - dot(tip, tip))), -tip.y));
+          float away = ${far ? "1." : "smoothstep(250., 800., dist)"};
+          up_ = normalize(mix(up_, hill, away)); face = normalize(mix(face, hill, away));
+          // Real valleys look alike at every size, so the same slopes, shrunk, stand in for the gullies the data misses.
+          vec2 turned = mat2(.8, .6, -.6, .8) * en;
+          vec3 gully = texture2D(uRelief, turned / FAR_SIZE * 9.).rgb, rill = texture2D(uRelief, turned.yx / FAR_SIZE.yx * 41.).rgb;
+          float tilt = 1. - up_.y, broken = smoothstep(.03, .22, tilt) * smoothstep(120., 600., dist);
+          face = normalize(face + broken * (vec3(gully.r * 2. - 1., 0., 1. - gully.g * 2.) * .55 + vec3(rill.r * 2. - 1., 0., 1. - rill.g * 2.) * .35));
+
+          vec3 sat = texture2D(map, vMapUv).rgb;
+          float lum = dot(sat, vec3(.3, .55, .15));
+          // The satellite picture is dark and already shaded by the sun: lift it and flatten its shadows.
+          vec3 ground = sat / (lum + .001) * (.035 + pow(lum, .78) * .60);
+          ground = mix(ground, vec3(dot(ground, vec3(.3, .55, .15))), .12);
+          ground *= mix(vec3(1.), vec3(.84, 1.05, .80), smoothstep(-.06, .04, sat.g - sat.r) * (1. - smoothstep(.45, .7, lum)));   // September grass
+          vec4 a = texture2D(uNoise, en / 128.), b = texture2D(uNoise, en / 16.);
+          float closeUp = 1. - smoothstep(60., 420., dist); bool near_ = dist < 430.;             // fine detail is only read where it can be seen
+          float green = smoothstep(3450., 3150., vSpot.y) * step(1800., vSpot.y);   // cuttings in the forest belt are grown over
+          float cliff = smoothstep(${far ? ".36, .50" : ".30, .42"}, tilt - green * .17 + (b.r - .5) * .16 + (a.g - .5) * .14 + (rill.b - .5) * .3 * broken);
+          float high = smoothstep(3250., 3700., vSpot.y);
+
+          // Bedded rock, laid on from the side so steep faces do not smear.
+          vec3 way = abs(up_); float turn = smoothstep(.4, .6, way.x / (way.x + way.z + .001));
+          vec2 w1 = vec2(vSpot.x, vSpot.y), w2 = vec2(vSpot.z + 7., vSpot.y);
+          const vec2 BED = vec2(18., 9.);
+          vec3 rock = vec3(.25), wideRock = vec3(.25), s1 = vec3(.5), s2 = vec3(.5);
+          if (cliff + broken > .004) {
+            wideRock = mix(texture2D(uRock, w1 / BED / 5.3).rgb, texture2D(uRock, w2 / BED / 5.3).rgb, turn);
+            rock = wideRock;
+            if (near_) { rock = mix(texture2D(uRock, w1 / BED).rgb, texture2D(uRock, w2 / BED).rgb, turn); s1 = texture2D(uShape, w1 / BED).rgb; s2 = texture2D(uShape, w2 / BED).rgb; }
+          }
+          rock = mix(rock, wideRock, .25 + .5 * smoothstep(80., 400., dist)) * (.62 + .7 * wideRock.g);
+          rock = mix(rock, vec3(rock.g), .35) * mix(vec3(1.22, 1.24, 1.22), vec3(1.32, 1.22, 1.06), a.b);
+          rock = mix(rock, rock * vec3(.72, .82, .60), green * .7);
+          vec3 bumps = mix(vec3(s1.r * 2. - 1., s1.g * 2. - 1., 0.), vec3(0., s2.g * 2. - 1., s2.r * 2. - 1.), turn);
+
+          // Low plants: every clump is lit and shaded on its own.
+          vec2 lay = mix(en, mix(w1, w2, turn), step(.22, tilt));             // laid on from the side on steep banks
+          vec3 turf = vec3(.5), turf2 = vec3(.5); vec4 c = vec4(.5);
+          if (near_) { turf = texture2D(uTurf, lay / 4.).rgb; turf2 = texture2D(uTurf, turned / 11.).rgb; c = texture2D(uNoise, en / 2.); }
+          float clumps = 1. - smoothstep(25., 160., dist);
+          ground *= mix(1., (.30 + 1.25 * turf.b) * (.55 + .85 * turf2.b), mix(.25, 1., clumps) * closeUp);
+          ground = mix(ground, vec3(.125, .165, .055) * (.4 + 1.25 * turf.b) * (.7 + .6 * b.g), green * closeUp * smoothstep(.16, .3, tilt) * .75);
+          // Rusty autumn plants on the high moor.
+          float rust = smoothstep(3500., 3750., vSpot.y) * smoothstep(.50, .64, b.b * .4 + turf2.b * .3 + c.r * .3);
+          ground = mix(ground, vec3(.105, .046, .032) * (.3 + 1.4 * turf.b), rust * closeUp * .75);
+          ground = mix(ground, ground * vec3(1.12, 1.03, .78), closeUp * a.a * .5);
+          // Loose stones gather below the rock and in bare patches higher up.
+          float loose = max(smoothstep(.13, .24, tilt + (b.g - .5) * .14) * (1. - green), smoothstep(.60, .72, b.g * .5 + a.b * .5) * high * .8) * (1. - cliff);
+          vec3 stones = vec3(.4), lump = vec3(.5);
+          if (loose > .004) { stones = texture2D(uScree, lay / 3.).rgb * 1.5; lump = texture2D(uScreeShape, lay / 3.).rgb; }
+          ground = mix(ground, stones, loose * mix(.35, 1., closeUp) * smoothstep(.15, .5, lump.b + b.r * .35));
+          // Break up the 10 m and 30 m pixels with scrub, scree and gullies at a distance.
+          float veins = (lie.b - .5) * .9 + (gully.b - .5) * .7 + (rill.b - .5) * .55;
+          ground *= mix(1., clamp(1. + veins * 1.3, .4, 1.7), smoothstep(40., 500., dist));
+          ground = mix(ground, rock * 1.15, broken * smoothstep(.62, .75, gully.b * .5 + rill.b * .5 + high * .06) * (.15 + .35 * high));
+          ground = mix(ground, rock, cliff);
+          ground *= mix(1., .55 + .45 * smoothstep(.0, .35, mix(s1.b, s2.b, turn)), cliff * closeUp);
+          face = normalize(face + cliff * bumps * 1.1 * (1. - smoothstep(150., 500., dist))
+            + loose * clumps * vec3(lump.r * 2. - 1., 0., 1. - lump.g * 2.) * .8
+            + (1. - cliff) * (1. - loose) * clumps * (vec3(turf.r * 2. - 1., 0., 1. - turf.g * 2.) * .75 + vec3(turf2.r * 2. - 1., 0., 1. - turf2.g * 2.) * .35));
+          diffuseColor.rgb *= ground;`)
+        .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(face, 0.)).xyz);");
+    };
+    m.customProgramCacheKey = () => `ground-${far}-${raised}-${holes}`;
+    // Steep rock stays bare, and snow smooths the ground it lies on.
+    return snow.cover(m, { up: "mix(up_.y, face.y, .3) - cliff * .25", from: 0.46, to: 0.74, after: "float bare = smoothstep(.1, .5, deep) * (1. - snow); diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(.35, .5, .15)) * vec3(1.25, 1.02, .78), bare * .85); face = normalize(mix(face, up_, snow * .75));" });
+  }
+
+  private async mountains(material: T.Material): Promise<void> {
+    const [i, raw] = await Promise.all([
+      json<{ west: number; south: number; cell_m: number; width: number; height: number; scale_m: number }>("mountains.json"), binary("mountains.bin")]);
+    const z = new Uint16Array(raw), w = i.width, h = i.height, f = this.box.far;
+    const pos = new Float32Array(w * h * 3), uv = new Float32Array(w * h * 2), ids = new Uint32Array((w - 1) * (h - 1) * 6);
+    for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) {
+      const e = i.west + x * i.cell_m, n = i.south + y * i.cell_m;
+      pos.set([e, z[k] * i.scale_m, -n], k * 3);
+      uv.set([(e - f.west) / (f.east - f.west), (n - f.south) / (f.north - f.south)], k * 2);
+    }
+    let q = 0;
+    for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) {
+      const a = y * w + x;
+      ids.set([a, a + 1, a + w, a + 1, a + w + 1, a + w], q); q += 6;
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.BufferAttribute(pos, 3));
+    g.setAttribute("uv", new T.BufferAttribute(uv, 2));
+    g.setIndex(new T.BufferAttribute(ids, 1));
+    g.computeVertexNormals();
+    const mesh = new T.Mesh(g, material);
+    mesh.frustumCulled = false; mesh.renderOrder = 2;
+    this.group.add(mesh);
+  }
+
+  /** Land cover class at a point, 0 outside the grid. */
+  coverAt(e: number, n: number): number {
+    const c = this.box.cover, x = Math.floor((e - c.west) / c.cell), y = Math.floor((c.north - n) / c.cell);
+    return x < 0 || y < 0 || x >= c.width || y >= c.height ? 0 : this.cover[y * c.width + x];
+  }
+
+  height(e: number, n: number): number | undefined {
+    const te = Math.floor(e / TILE) * TILE, tn = Math.floor(n / TILE) * TILE, t = this.tiles.get(`${te},${tn}`);
+    return t && Ground.sample(t, e - te, n - tn);
+  }
+
+  static sample(t: Tile, x: number, y: number): number {
+    const s = t.info.size, u = Math.min(s - 1.001, Math.max(0, x / t.cell)), v = Math.min(s - 1.001, Math.max(0, y / t.cell));
+    const i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, z = t.z, k = j * s + i;
+    return (z[k] * (1 - f) + z[k + 1] * f) * (1 - g) + (z[k + s] * (1 - f) + z[k + s + 1] * f) * g;
+  }
+
+  private distance(i: TileInfo, e: number, n: number) {
+    return Math.hypot(Math.max(i.east - e, 0, e - i.east - TILE), Math.max(i.north - n, 0, n - i.north - TILE));
+  }
+
+  /** Load ahead of the rider, drop behind. Returns true once everything close by is in place. */
+  update(e: number, n: number): boolean {
+    let ready = true;
+    const wanted = this.index.map((i) => ({ i, d: this.distance(i, e, n) })).filter((q) => q.d < FAR_TILES[detail.level]).sort((a, b) => a.d - b.d);
+    for (const { i, d } of wanted) {
+      const key = `${i.east},${i.north}`;
+      if (this.tiles.has(key)) continue;
+      if (d < 700) ready = false;
+      if (this.busy.size >= 6) break;
+      if (this.busy.has(key)) continue;
+      this.busy.add(key);
+      binary("terrain/" + i.file).then((raw) => {
+        const z = Float32Array.from(new Uint16Array(raw), (v) => i.base_m + v * 0.02);
+        this.tiles.set(key, { info: i, z, cell: TILE / (i.size - 1), stride: 0 });
+      }).catch((err) => console.error(err)).finally(() => this.busy.delete(key));
+    }
+    let built = 0;
+    for (const [key, t] of this.tiles) {
+      const d = this.distance(t.info, e, n);
+      if (d > FAR_TILES[detail.level] + 300) {
+        this.drop(t); this.onDrop(t); this.tiles.delete(key); this.setMask(t.info, 0);
+        continue;
+      }
+      const best = t.info.size < 200 ? 1 : d < 380 ? 1 : d < 1000 ? 2 : 4;
+      const keep = t.stride && (t.stride === best || (t.stride < best && d < (best === 2 ? 480 : 1150)));
+      if (!keep && (built < 1 || !t.mesh && d < 700 && built < 4)) {
+        const first = !t.mesh;
+        this.drop(t); this.build(t, best); built++;
+        if (first) { this.setMask(t.info, 255); this.onLoad(t); }
+      }
+      if (!t.mesh && d < 700) ready = false;
+    }
+    return ready;
+  }
+
+  private setMask(i: TileInfo, v: number) {
+    const m = this.maskAt, x = (i.east - m.e) / TILE, y = (i.north - m.n) / TILE;
+    (this.mask.image.data as Uint8Array)[(y * m.size + x) * 4] = v;
+    this.mask.needsUpdate = true;
+  }
+
+  private drop(t: Tile) {
+    if (t.mesh) { this.group.remove(t.mesh); t.mesh.geometry.dispose(); t.mesh = undefined; }
+  }
+
+  private build(t: Tile, stride: number) {
+    const s = t.info.size, m = (s - 1) / stride + 1, c = t.cell * stride, w = m + 2, b = this.box.near;
+    const pos = new Float32Array(w * w * 3), nor = new Float32Array(w * w * 3), uv = new Float32Array(w * w * 2);
+    const ids = new Uint32Array((w - 1) * (w - 1) * 6);
+    const { east, north } = t.info;
+    const at = (x: number, y: number) => {
+      if (x >= 0 && y >= 0 && x < s && y < s) return t.z[y * s + x];
+      return this.height(east + x * t.cell, north + y * t.cell);
+    };
+    for (let y = 0, k = 0; y < w; y++) for (let x = 0; x < w; x++, k++) {
+      // The outer ring hangs down as a skirt, hiding cracks between detail levels.
+      const i = Math.min(m - 1, Math.max(0, x - 1)) * stride, j = Math.min(m - 1, Math.max(0, y - 1)) * stride;
+      const skirt = x === 0 || y === 0 || x === w - 1 || y === w - 1 ? 7 : 0, h = t.z[j * s + i];
+      pos[k * 3] = i * t.cell; pos[k * 3 + 1] = h - skirt; pos[k * 3 + 2] = -j * t.cell;
+      const l = at(i - stride, j), r = at(i + stride, j), d = at(i, j - stride), u = at(i, j + stride);
+      const gx = ((r ?? h) - (l ?? h)) / (c * ((r === undefined ? 0 : 1) + (l === undefined ? 0 : 1)));
+      const gy = ((u ?? h) - (d ?? h)) / (c * ((u === undefined ? 0 : 1) + (d === undefined ? 0 : 1)));
+      const q = 1 / Math.hypot(gx, gy, 1);
+      nor[k * 3] = -gx * q; nor[k * 3 + 1] = q; nor[k * 3 + 2] = gy * q;
+      uv[k * 2] = (east + i * t.cell - b.west) / (b.east - b.west); uv[k * 2 + 1] = (north + j * t.cell - b.south) / (b.north - b.south);
+    }
+    let q = 0;
+    for (let y = 0; y < w - 1; y++) for (let x = 0; x < w - 1; x++) {
+      const a = y * w + x;
+      ids[q++] = a; ids[q++] = a + 1; ids[q++] = a + w; ids[q++] = a + 1; ids[q++] = a + w + 1; ids[q++] = a + w;
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.BufferAttribute(pos, 3));
+    g.setAttribute("normal", new T.BufferAttribute(nor, 3));
+    g.setAttribute("uv", new T.BufferAttribute(uv, 2));
+    g.setIndex(new T.BufferAttribute(ids, 1));
+    const cut = this.mouths.value.some((m) => m.lengthSq() > 0 && m.x > east - 40 && m.x < east + TILE + 40 && m.y > north - 40 && m.y < north + TILE + 40);
+    t.mesh = new T.Mesh(g, cut ? this.pierced : this.near);
+    t.mesh.renderOrder = 1;                                       // after whatever stands in front of it, so hidden ground costs nothing
+    t.mesh.position.set(east, 0, -north);
+    t.mesh.receiveShadow = true;
+    t.mesh.castShadow = stride === 1;
+    t.stride = stride;
+    this.group.add(t.mesh);
+  }
+}

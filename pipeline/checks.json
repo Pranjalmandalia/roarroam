@@ -1,0 +1,74 @@
+[
+ {
+  "check": "Route length within 5% of 51 km",
+  "pass": true,
+  "detail": "50.50 km (-1.0%); raw map line 50.54 km",
+  "from_brief": true
+ },
+ {
+  "check": "Start height within 60 m of 2,050 m",
+  "pass": false,
+  "detail": "1913 m (-137 m)",
+  "from_brief": true
+ },
+ {
+  "check": "Finish height within 60 m of 3,978 m",
+  "pass": true,
+  "detail": "3964 m (-14 m)",
+  "from_brief": true
+ },
+ {
+  "check": "No gradient over 15%",
+  "pass": true,
+  "detail": "steepest 10.1% at km 10.3; 7.5% of road is over 8%",
+  "from_brief": true
+ },
+ {
+  "check": "No height step over 5 cm between road samples",
+  "pass": true,
+  "detail": "largest 2.5 cm, samples 0.25 m apart",
+  "from_brief": true
+ },
+ {
+  "check": "Hairpin count matches source map",
+  "pass": true,
+  "detail": "62 hairpins on both, 0 lost, 0 added; strict 140 degree cut-off gives map 59, road 62",
+  "from_brief": true
+ },
+ {
+  "check": "Road stays on the map line",
+  "pass": false,
+  "detail": "furthest map point 4.14 m from the road, median 0.18 m",
+  "from_brief": false
+ },
+ {
+  "check": "No bend too tight for the road width",
+  "pass": true,
+  "detail": "tightest centre-line radius 4.4 m at km 23.20, half width 3.5 m",
+  "from_brief": false
+ },
+ {
+  "check": "Places in order, no tunnel, not via Solang",
+  "pass": true,
+  "detail": "Manali 0.0 > Palchan 10.1 > Kothi 11.9 > Gulaba 21.0 > Marhi 33.9 > Rohtang Pass 50.5 km",
+  "from_brief": false
+ },
+ {
+  "check": "Terrain tiles meet at their edges",
+  "pass": true,
+  "detail": "403 tiles, largest gap 2 cm",
+  "from_brief": false
+ },
+ {
+  "check": "Ground never covers the road",
+  "pass": true,
+  "detail": "0 of 50498 positions; worst -0.11 m above",
+  "from_brief": false
+ },
+ {
+  "check": "Road never floats more than 1 m, bridges and walls aside",
+  "pass": true,
+  "detail": "0 of 49597 positions; worst 0.50 m",
+  "from_brief": false
+ }
+]

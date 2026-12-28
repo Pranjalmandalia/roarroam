@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RoarRoam</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="The road ahead"></canvas>
+    <main id="menu">
+      <div>
+        <h1>RoarRoam</h1>
+        <p id="intro"></p>
+      </div>
+      <div>
+        <p id="from"></p>
+        <div id="start"><button id="go" disabled>Loading the valley</button><button id="menu-map">Choose start on map</button><button id="snow" role="switch" aria-checked="false">Snow at the tunnel</button><button id="menu-card" hidden>Ride card</button></div>
+        <p class="keys">W throttle, S brake (hold when stopped to reverse), U turn around, Space rear brake, A and D steer. C camera, B drone view, N map, Z zoom the small map, T auto ride, V slow or fast ride, H horn, F eat, G ride card, M sound, R back to the lane, P pause, Esc menu.</p>
+      </div>
+    </main>
+    <div id="hud" hidden>
+      <div id="dash">
+        <div><span id="speed">0</span> km/h <b id="gear">1</b></div>
+        <div id="rev"><i></i></div>
+        <div id="altitude"></div>
+      </div>
+      <div id="gps"><canvas id="map"></canvas><div id="next"></div><div id="done"></div></div>
+      <div id="corner"><div id="camera">Chase</div><div id="fps"></div><button id="auto" role="switch" aria-checked="false">Auto ride <kbd>T</kbd></button><button id="drone" role="switch" aria-checked="false">Drone view <kbd>B</kbd></button><button id="pace"><span>Slow</span><span>Fast</span> <kbd>V</kbd></button></div>
+      <div id="guide" hidden><span id="guide-arrow" aria-hidden="true"></span><div><div id="guide-turn"></div><div id="guide-left"></div></div></div>
+      <div id="tip" role="status"></div>
+      <div id="paused" hidden>Paused</div>
+    </div>
+    <dialog id="atlas" aria-label="Map">
+      <canvas id="atlas-map" tabindex="0" aria-label="Map of the roads. Drag to move, scroll to zoom, click to choose a destination."></canvas>
+      <div id="atlas-note" hidden></div>
+      <div id="atlas-side">
+        <input id="atlas-find" type="search" placeholder="Search places and streets" aria-label="Search places and streets" autocomplete="off" />
+        <div id="atlas-found"></div>
+        <h2 id="atlas-name"></h2>
+        <p id="atlas-facts"></p>
+        <button id="atlas-go">Start navigation</button>
+        <button id="atlas-auto">Auto ride there</button>
+        <button id="atlas-start">Start here</button>
+        <button id="atlas-stop" hidden>Stop navigation</button>
+        <div id="atlas-legend" aria-label="What the map shows"></div>
+      </div>
+      <div id="atlas-tools"><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">−</button><button id="atlas-me">My bike</button><button id="atlas-all">Whole road</button><button id="atlas-close">Close</button></div>
+      <small id="atlas-credit">© OpenStreetMap contributors · Contains modified Copernicus Sentinel data</small>
+    </dialog>
+    <dialog id="card" aria-label="Ride card">
+      <canvas id="card-picture" role="img" aria-label="Picture of your ride with distance, climb, time and grade"></canvas>
+      <div id="card-side">
+        <label for="card-name">Your name on the card</label>
+        <input id="card-name" maxlength="28" autocomplete="off" />
+        <button id="card-share" autofocus>Share</button>
+        <button id="card-save">Save picture</button>
+        <button id="card-close">Back to the ride</button>
+        <p id="card-note" role="status"></p>
+      </div>
+    </dialog>
+    <small id="credits"></small>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

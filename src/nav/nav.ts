@@ -1,0 +1,125 @@
+import type { Bike } from "../bike/physics";
+import type { Route } from "../world/route";
+import type { Streets } from "../world/streets";
+
+const HOP = 3;                                   // metres added for changing road, so a route never weaves between overlapping ones
+
+export interface Node { e: number; n: number; h: number; way: Route; s: number }
+export interface Tree { cost: Float64Array; toward: Int32Array }
+export interface Turn { angle: number; far: number; onto: string }
+
+/** Finds the way over every road the bike can ride, and calls the turns. */
+export class Nav {
+  readonly nodes: Node[] = [];
+  private readonly first = new Map<Route, number>();
+  private readonly links = new Map<number, number[]>();
+  private tree?: Tree;
+  goal?: { name: string; node: number };
+  /** Points from the bike to the goal, about 2 m apart, with the metres still to go. */
+  path: Node[] = [];
+  left = 0;
+  turn?: Turn;
+
+  constructor(private readonly streets: Streets) {
+    const cells = new Map<string, number[]>(), key = (e: number, n: number) => `${Math.floor(e / 5)},${Math.floor(n / 5)}`;
+    for (const way of streets.ways) {
+      this.first.set(way, this.nodes.length);
+      way.file.points.forEach(([e, n, h], i) => {
+        const k = key(e, n), list = cells.get(k);
+        if (list) list.push(this.nodes.length); else cells.set(k, [this.nodes.length]);
+        this.nodes.push({ e, n, h, way, s: i * way.step });
+      });
+    }
+    this.nodes.forEach((p, i) => {
+      if (p.way === streets.main) return;                        // links run both ways, so streets make them all
+      const end = p.s === 0 || i + 1 === this.nodes.length || this.nodes[i + 1].way !== p.way;
+      const near = new Map<Route, [number, number]>();
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of cells.get(key(p.e + a * 5, p.n + b * 5)) ?? []) {
+        const q = this.nodes[j], d = Math.hypot(q.e - p.e, q.n - p.n);
+        if (q.way !== p.way && d < (end ? 4.5 : 2) && Math.abs(q.h - p.h) < 1.2 && d < (near.get(q.way)?.[1] ?? 99)) near.set(q.way, [j, d]);
+      }
+      for (const [j] of near.values()) { this.link(i, j); this.link(j, i); }
+    });
+  }
+
+  private link(a: number, b: number) { const l = this.links.get(a); if (!l) this.links.set(a, [b]); else if (!l.includes(b)) l.push(b); }
+
+  /** Roads joined to a node. */
+  joins(node: number): number[] { return this.links.get(node) ?? []; }
+
+  node(way: Route, s: number): number { return this.first.get(way)! + Math.min(way.file.points.length - 1, Math.max(0, Math.round(s / way.step))); }
+
+  nearest(e: number, n: number): { node: number; far: number } {
+    let node = 0, far = Infinity;
+    for (let i = 0; i < this.nodes.length; i++) { const d = (this.nodes[i].e - e) ** 2 + (this.nodes[i].n - n) ** 2; if (d < far) { far = d; node = i; } }
+    return { node, far: Math.sqrt(far) };
+  }
+
+  /** Shortest way from one node to all others. */
+  spread(from: number): Tree {
+    const N = this.nodes, cost = new Float64Array(N.length).fill(Infinity), toward = new Int32Array(N.length).fill(-1), heap: [number, number][] = [[0, from]];
+    cost[from] = 0;
+    const push = (c: number, i: number) => {
+      let k = heap.length;
+      heap.push([c, i]);
+      while (k) { const up = (k - 1) >> 1; if (heap[up][0] <= c) break; heap[k] = heap[up]; k = up; }
+      heap[k] = [c, i];
+    };
+    const pop = () => {
+      const top = heap[0], x = heap.pop()!;
+      if (heap.length) {
+        let k = 0;
+        for (;;) { let c = 2 * k + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= x[0]) break; heap[k] = heap[c]; k = c; }
+        heap[k] = x;
+      }
+      return top;
+    };
+    while (heap.length) {
+      const [c, i] = pop();
+      if (c > cost[i]) continue;
+      const reach = (j: number, extra: number) => { const d = c + Math.hypot(N[j].e - N[i].e, N[j].n - N[i].n) + extra; if (d < cost[j]) { cost[j] = d; toward[j] = i; push(d, j); } };
+      if (i && N[i - 1].way === N[i].way) reach(i - 1, 0);
+      if (i + 1 < N.length && N[i + 1].way === N[i].way) reach(i + 1, 0);
+      for (const j of this.joins(i)) reach(j, HOP);
+    }
+    return { cost, toward };
+  }
+
+  /** Follow a tree from a node back to where it began. */
+  follow(tree: Tree, node: number): Node[] {
+    const out: Node[] = [];
+    if (tree.cost[node] < Infinity) for (let i = node; i >= 0; i = tree.toward[i]) out.push(this.nodes[i]);
+    return out;
+  }
+
+  start(name: string, node: number, bike: Bike) { this.goal = { name, node }; this.tree = this.spread(node); this.update(bike); }
+  stop() { this.goal = this.tree = this.turn = undefined; this.path = []; this.left = 0; }
+
+  /** The route follows the bike wherever it goes, so a missed turn simply gives a new route. */
+  update(bike: Bike) {
+    if (!this.tree) return;
+    const at = this.node(bike.way, bike.s);
+    this.path = this.follow(this.tree, at); this.left = this.tree.cost[at];
+    this.turn = undefined;
+    const p = this.path, toward = (a: number, b: number) => Math.atan2(p[b].e - p[a].e, p[b].n - p[a].n);
+    let far = 0;
+    for (let i = 1; i < p.length - 1; i++) {
+      far += Math.hypot(p[i].e - p[i - 1].e, p[i].n - p[i - 1].n);
+      if (p[i].way === p[i - 1].way) continue;
+      const a = Math.max(0, i - 7), b = Math.min(p.length - 1, i + 7);
+      if (i - 1 <= a || b <= i) continue;
+      const d = toward(i, b) - toward(a, i - 1), angle = Math.atan2(Math.sin(d), Math.cos(d));
+      if (Math.abs(angle) < 0.44) continue;
+      this.turn = { angle, far, onto: this.streets.name(p[b].way, p[b].s) }; break;
+    }
+  }
+
+  /** True when the bike points away from the route. */
+  backwards(bike: Bike): boolean {
+    const p = this.path, k = Math.min(5, p.length - 1);
+    return k > 1 && Math.sin(bike.heading) * (p[k].e - p[0].e) + Math.cos(bike.heading) * (p[k].n - p[0].n) < -2;
+  }
+}
+
+export const metres = (m: number) => (m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1)} km`);
+export const minutes = (m: number, speed: number) => { const t = Math.max(1, Math.round(m / speed / 60)); return t < 60 ? `${t} min` : `${Math.floor(t / 60)} h ${t % 60} min`; };

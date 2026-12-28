@@ -1,0 +1,413 @@
+{
+ "note": "Worked out from the heights. Names are from OpenStreetMap where named is true.",
+ "views": [
+  {
+   "at_m": 3863.7,
+   "name": "Snow peaks",
+   "named": false,
+   "target": [
+    -7547.1,
+    -1640.1,
+    3586.4
+   ]
+  },
+  {
+   "at_m": 5663.5,
+   "name": "View of Mangankot",
+   "named": true,
+   "target": [
+    -4868.2,
+    -4989.7,
+    3014.9
+   ]
+  },
+  {
+   "at_m": 7143.4,
+   "name": "View of Khanpari Tibba",
+   "named": true,
+   "target": [
+    -6469.1,
+    -9546.8,
+    3513.6
+   ]
+  },
+  {
+   "at_m": 9543.2,
+   "name": "Snow peaks",
+   "named": false,
+   "target": [
+    -8025.9,
+    -452.7,
+    3698.2
+   ]
+  },
+  {
+   "at_m": 11063.1,
+   "name": "Snow peaks",
+   "named": false,
+   "target": [
+    -4414.2,
+    -56.2,
+    2536.1
+   ]
+  },
+  {
+   "at_m": 12742.9,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    -1860.9,
+    643.2,
+    2543.8
+   ]
+  },
+  {
+   "at_m": 14062.8,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    -956.1,
+    709.3,
+    2504.7
+   ]
+  },
+  {
+   "at_m": 18222.4,
+   "name": "View of Mangankot",
+   "named": true,
+   "target": [
+    -4868.2,
+    -4989.7,
+    3186.0
+   ]
+  },
+  {
+   "at_m": 22502.1,
+   "name": "Snow peaks",
+   "named": false,
+   "target": [
+    -7797.9,
+    246.3,
+    3629.4
+   ]
+  },
+  {
+   "at_m": 24861.9,
+   "name": "View of Mukar Beh",
+   "named": true,
+   "target": [
+    -11667.9,
+    12072.0,
+    5148.0
+   ]
+  },
+  {
+   "at_m": 26541.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -1035.3,
+    2063.2,
+    2959.9
+   ]
+  },
+  {
+   "at_m": 28981.5,
+   "name": "View of Khanpari Tibba",
+   "named": true,
+   "target": [
+    -6469.1,
+    -9546.8,
+    3771.4
+   ]
+  },
+  {
+   "at_m": 30701.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -51.8,
+    2585.4,
+    2671.6
+   ]
+  },
+  {
+   "at_m": 33581.1,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    3232.3,
+    4675.5,
+    3375.3
+   ]
+  },
+  {
+   "at_m": 36900.8,
+   "name": "View of Khanpari Tibba",
+   "named": true,
+   "target": [
+    -6469.1,
+    -9546.8,
+    3853.5
+   ]
+  },
+  {
+   "at_m": 38780.7,
+   "name": "View of Mangankot",
+   "named": true,
+   "target": [
+    -4868.2,
+    -4989.7,
+    3395.7
+   ]
+  },
+  {
+   "at_m": 41260.5,
+   "name": "View of Khanpari Tibba",
+   "named": true,
+   "target": [
+    -6469.1,
+    -9546.8,
+    3906.2
+   ]
+  },
+  {
+   "at_m": 43300.3,
+   "name": "View of Khrei Ra Jot",
+   "named": true,
+   "target": [
+    5924.9,
+    1876.1,
+    4398.9
+   ]
+  },
+  {
+   "at_m": 44980.2,
+   "name": "View of Mangankot",
+   "named": true,
+   "target": [
+    -4868.2,
+    -4989.7,
+    3463.5
+   ]
+  },
+  {
+   "at_m": 47220.0,
+   "name": "View of Patalsu Peak",
+   "named": true,
+   "target": [
+    -857.7,
+    4875.6,
+    4127.4
+   ]
+  },
+  {
+   "at_m": 49819.7,
+   "name": "View of Khrei Ra Jot",
+   "named": true,
+   "target": [
+    5924.9,
+    1876.1,
+    4470.4
+   ]
+  },
+  {
+   "street": 3,
+   "at_m": 463.7,
+   "name": "View of Mangankot",
+   "named": true,
+   "target": [
+    -4868.2,
+    -4989.7,
+    2950.7
+   ]
+  },
+  {
+   "street": 10,
+   "at_m": 703.5,
+   "name": "View of Khanpari Tibba",
+   "named": true,
+   "target": [
+    -6469.1,
+    -9546.8,
+    3458.7
+   ]
+  },
+  {
+   "street": 15,
+   "at_m": 343.6,
+   "name": "View of Khanpari Tibba",
+   "named": true,
+   "target": [
+    -6469.1,
+    -9546.8,
+    3462.8
+   ]
+  },
+  {
+   "street": 21,
+   "at_m": 24.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    1285.7,
+    -10955.7,
+    2534.5
+   ]
+  },
+  {
+   "street": 42,
+   "at_m": 143.9,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    262.3,
+    -10137.2,
+    1969.1
+   ]
+  },
+  {
+   "street": 68,
+   "at_m": 62.1,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    390.6,
+    -8313.4,
+    2415.0
+   ]
+  },
+  {
+   "street": 75,
+   "at_m": 100.1,
+   "name": "View of Friendship Peak",
+   "named": true,
+   "target": [
+    -8533.9,
+    9617.4,
+    4355.9
+   ]
+  },
+  {
+   "street": 94,
+   "at_m": 2223.9,
+   "name": "View of Ladakhi",
+   "named": true,
+   "target": [
+    -11738.2,
+    9949.9,
+    4601.9
+   ]
+  },
+  {
+   "street": 94,
+   "at_m": 3703.8,
+   "name": "View of Bhrigu Peak",
+   "named": true,
+   "target": [
+    4221.0,
+    -1460.8,
+    3776.3
+   ]
+  },
+  {
+   "street": 94,
+   "at_m": 5903.7,
+   "name": "View of Bhrigu Peak",
+   "named": true,
+   "target": [
+    4221.0,
+    -1460.8,
+    3804.8
+   ]
+  },
+  {
+   "street": 94,
+   "at_m": 7223.7,
+   "name": "View of Tisra Peak",
+   "named": true,
+   "target": [
+    -4884.8,
+    6838.7,
+    3596.9
+   ]
+  },
+  {
+   "street": 94,
+   "at_m": 8543.6,
+   "name": "View of Friendship Peak",
+   "named": true,
+   "target": [
+    -8533.9,
+    9617.4,
+    4539.5
+   ]
+  },
+  {
+   "street": 94,
+   "at_m": 10823.5,
+   "name": "Snow peaks",
+   "named": false,
+   "target": [
+    -9423.2,
+    4725.8,
+    3206.7
+   ]
+  },
+  {
+   "street": 94,
+   "at_m": 13463.4,
+   "name": "Snow peaks",
+   "named": false,
+   "target": [
+    -8482.8,
+    4530.7,
+    3138.7
+   ]
+  },
+  {
+   "street": 94,
+   "at_m": 23720.9,
+   "name": "View of Goh Kincha",
+   "named": true,
+   "target": [
+    -4439.1,
+    11665.2,
+    4526.7
+   ]
+  },
+  {
+   "street": 94,
+   "at_m": 25880.8,
+   "name": "View of Goh Kincha",
+   "named": true,
+   "target": [
+    -4439.1,
+    11665.2,
+    4524.5
+   ]
+  },
+  {
+   "street": 94,
+   "at_m": 27440.8,
+   "name": "View of Mukar Beh",
+   "named": true,
+   "target": [
+    -11667.9,
+    12072.0,
+    5157.8
+   ]
+  },
+  {
+   "street": 94,
+   "at_m": 29400.7,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    -6679.1,
+    17535.2,
+    2995.5
+   ]
+  }
+ ]
+}

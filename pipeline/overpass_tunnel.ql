@@ -1,0 +1,22 @@
+[out:json][timeout:180][bbox:32.28,77.07,32.52,77.215];
+(
+  way[highway];
+  way[building];
+  relation[building];
+  way[waterway];
+  way[natural];
+  relation[natural];
+  way[landuse];
+  relation[landuse];
+  node[place];
+  node[natural~"^(peak|saddle)$"];
+  node[mountain_pass];
+  node[highway];
+  node[traffic_sign];
+  node[tourism];
+  node[amenity];
+  relation[route=road];
+);
+out body;
+>;
+out skel qt;

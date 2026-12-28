@@ -1,0 +1,14 @@
+{
+  "town": "Manali",
+  "start": "Mall Road",
+  "intro": "Two real roads out of Manali: the old climb to Rohtang Pass, and the highway through the Atal Tunnel to Sissu. Ride any road here, or open the map and pick where to go.",
+  "card": "the old Rohtang road",
+  "finish": "You made it. Press G for your ride card.",
+  "roads": [
+    { "from_km": 0, "name": "Manali–Leh Highway", "cruise": 13, "traffic": 12.5 },
+    { "from_km": 9.6, "name": "Old Rohtang road", "cruise": 11, "traffic": 9 }
+  ],
+  "streets": { "cruise": 8, "traffic": 7 },
+  "highways": { "cruise": 15, "traffic": 13.5 },
+  "snow": { "road": "Manali–Leh Highway", "from_km": 1.5, "full_km": 3.2, "reach": 2600, "fade": 2600 }
+}

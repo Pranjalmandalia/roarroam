@@ -34,11 +34,17 @@ Works on laptops, phones and tablets; best on a laptop in Chrome. The game draws
 
 **Three ways to ride:** Slow uses the bike's real power, Fast doubles it, and Rash triples it and goes flat out wherever the road allows, on auto ride too.
 
-**Garage** on the start screen: 15 bikes grouped by the company whose bike each is modelled on, with its type, engine numbers and official colours. Each one rides by its own numbers. Pick a helmet too, and turn the bike to see it from any side. The bikes are our own unbranded drawings and RoarRoam is not connected with any of these companies.
-
 On a phone or tablet: push the stick up to go, sideways to steer, and back to brake. Hold it back when stopped to reverse. **Turn** turns around, **Lane** puts you back on the road, **View** changes the camera, dragging the picture looks round the bike and pinching zooms, and a tap on the small map opens the full one. Holding the phone sideways shows more of the road.
 
 ![The Atal Tunnel](docs/tunnel.jpg)
+
+## Garage
+
+![The garage: bikes by company, colours and engine numbers](docs/garage.jpg)
+
+Press **Garage** on the start screen. It has 15 bikes grouped by the company whose bike each is modelled on, with its type, engine numbers and official colours. Each one rides by its own numbers. Pick a helmet too, and turn the bike to see it from any side. The bikes are our own unbranded drawings and RoarRoam is not connected with any of these companies.
+
+![All 15 bikes](docs/bikes.jpg)
 
 ## What's new
 

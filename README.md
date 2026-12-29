@@ -6,7 +6,7 @@ Ride a motorcycle on real Himalayan roads, in your browser. All of Manali, the o
 
 ## Play
 
-**[Play in the browser](https://pranjalmandalia.github.io/roarroam/)**: nothing to install. It starts after about 11 MB, and the rest of the road arrives as you ride.
+**[Play in the browser](https://pranjalmandalia.github.io/roarroam/)**: nothing to install. It starts after about 11 MB, and the rest of the road arrives as you ride. The loading screen shows how much has come and about how long is left.
 
 **[Download RoarRoam.html](https://github.com/Pranjalmandalia/roarroam/releases/latest/download/RoarRoam.html)** (40 MB) to play without internet: double-click the file.
 
@@ -32,11 +32,27 @@ Works on laptops, phones and tablets; best on a laptop in Chrome. The game draws
 | V | Slow, fast or rash ride | B | Drone view |
 | Drag, or hold Q and E | Look round the bike | Scroll | Closer or further |
 
+**Three ways to ride:** Slow uses the bike's real power, Fast doubles it, and Rash triples it and goes flat out wherever the road allows, on auto ride too.
+
 **Garage** on the start screen: 15 bikes grouped by the company whose bike each is modelled on, with its type, engine numbers and official colours. Each one rides by its own numbers. Pick a helmet too, and turn the bike to see it from any side. The bikes are our own unbranded drawings and RoarRoam is not connected with any of these companies.
 
 On a phone or tablet: push the stick up to go, sideways to steer, and back to brake. Hold it back when stopped to reverse. **Turn** turns around, **Lane** puts you back on the road, **View** changes the camera, dragging the picture looks round the bike and pinching zooms, and a tap on the small map opens the full one. Holding the phone sideways shows more of the road.
 
 ![The Atal Tunnel](docs/tunnel.jpg)
+
+## What's new
+
+**1.2.0** (29 December 2026)
+- Garage with 15 bikes from four companies, each with its own looks, colours, engine numbers, sound and handling, and three helmets
+- Rash mode, beside Slow and Fast
+- Loading screen with download progress and time left; the first download is now about 11 MB
+- New steering, leaning, braking and suspension, and a new rider
+- Look all round the bike by dragging
+- Better scenery outside Manali and on the Rohtang road, and safer overtaking on auto ride
+
+**1.1.0** (29 December 2026): phones and tablets, with a stick, touch buttons and lighter graphics.
+
+**1.0.0** (28 December 2026): all of Manali, the old Rohtang road and the highway through the Atal Tunnel to Sissu, with a map, auto ride, drone view, food stops, joke boards and the ride card.
 
 ## What is real
 
@@ -61,7 +77,7 @@ Needs Node 22 or newer.
     npm install
     npm run dev
 
-Then open http://localhost:5173. `npm run build` writes the site to `dist/`, `npm run pack` also makes the one-file download, and `npm test` checks the engine sound.
+Then open http://localhost:5173. `npm run build` writes the site to `dist/`, `npm run pack` also makes the one-file download, and `npm test` checks how every bike rides, auto ride, picture quality and the engine sound.
 Pushing a tag like `v1.0.0` publishes both (`.github/workflows/publish.yml`).
 
 ## How the code is laid out

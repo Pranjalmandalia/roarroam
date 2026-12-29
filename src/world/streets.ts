@@ -1,19 +1,18 @@
 import * as T from "three";
 import { snow } from "./snow";
-import { clamp, type FunFile, type Pace, type Region, type RouteFile, type Sign, type StreetsFile, type TownFile } from "../data";
+import { clamp, type FunFile, type Region, type Sign, type StreetsFile, type TownFile } from "../data";
 import { Road } from "./road";
-import { Route } from "./route";
+import type { Route } from "./route";
+import { Roads } from "./roads";
 
 const CELL = 16, VIEW = 620, FAR_VIEW = 1500;
-const PAVED: Record<string, "asphalt" | "concrete" | "paving"> = { asphalt: "asphalt", concrete: "concrete", paved: "asphalt", paving_stones: "paving" };
 
 /** Where the bike stands on one road: distance along, metres right of the centre, and metres inside the edge. */
 export interface Footing { way: Route; s: number; side: number; inside: number }
 
 /** The main road and every town street as one network the bike can turn through. */
-export class Streets {
+export class Streets extends Roads {
   readonly group = new T.Group();
-  readonly ways: Route[];
   private readonly roads: { road: Road; box: T.Box2 }[] = [];
   private readonly cells = new Map<number, number[]>();                 // way, point, way, point ...
   /** Metres a road reaches past its start and end: a little where another road carries on, nothing at a dead end. */
@@ -21,17 +20,8 @@ export class Streets {
   private readonly blocked = new Map<number, number[][]>();             // houses: centre, half sizes, direction
   private readonly wet = new Map<number, number[]>();
 
-  constructor(readonly main: Route, readonly region: Region, file: StreetsFile, town: TownFile, fun: FunFile, boards: Sign[], noise: T.Texture, private readonly busy: number[][]) {
-    this.ways = [main, ...file.streets.map((s) => {
-      const surface = s.kind === "pedestrian" ? "concrete" : PAVED[s.surface ?? ""] ?? (["highway", "trunk", "secondary", "tertiary"].includes(s.kind) ? "asphalt" : "concrete");
-      const made: RouteFile = {
-        name: s.name ?? "", step_m: s.step_m, length_m: (s.points.length - 1) * s.step_m, points: s.points,
-        segments: s.bridges.map((b) => ({ from_m: b.from_m, to_m: b.to_m, bridge: b.style ?? "yes" })),
-        places: s.places ?? [], walls: s.walls ?? [], barriers: s.barriers ?? [], tunnels: s.tunnels, through: s.through,
-        styles: [{ from_km: 0, name: s.name ?? "", width_m: s.width_m, lines: s.kind === "trunk" || s.kind === "highway", edge: s.kind === "highway" ? "rail_striped" : "none", surface }],
-      };
-      return new Route(made);
-    })];
+  constructor(main: Route, region: Region, file: StreetsFile, town: TownFile, fun: FunFile, boards: Sign[], noise: T.Texture, private readonly busy: number[][]) {
+    super(main, region, file);
     this.ways.forEach((way, k) => {
       const box = new T.Box2();
       way.file.points.forEach(([e, n], i) => {
@@ -54,7 +44,7 @@ export class Streets {
       return 0;
     }) as [number, number]));
     // Open ground around the temples,
-    const yards = town.marks.map((m) => ({ e: m.e, n: m.n, width: 30, depth: 30, yaw: 0 }));
+    const yards = town.marks.map((m) => ({ e: m.e, n: m.n, width: m.length ?? 30, depth: m.depth ?? 30, yaw: -(m.angle ?? 0) }));
     for (const s of fun.stops) {                       // room to sit at the food stalls,
       const q = this.ways[s.street === undefined ? 0 : s.street + 1].at(s.at_m), off = (s.side === "left" ? -1 : 1) * (q.half + 2.3);
       yards.push({ e: q.e + q.tn * off, n: q.n - q.te * off, width: 4, depth: 8.6, yaw: Math.atan2(q.te, q.tn) });
@@ -76,9 +66,7 @@ export class Streets {
     }
   }
 
-  private stretch(s: number) { return this.region.roads.reduce((a, r) => (s >= r.from_km * 1000 ? r : a)); }
-  name(way: Route, s: number): string { return way === this.main ? this.stretch(s).name : way.file.name || `${this.region.town} lane`; }
-  pace(way: Route, s: number): Pace { return way === this.main ? this.stretch(s) : way.long ? this.region.highways : this.region.streets; }
+  dispose() { for (const { road } of this.roads) road.dispose(); }
 
   private key(e: number, n: number) { return Math.floor(e / CELL) * 65536 + Math.floor(n / CELL); }
 
@@ -108,7 +96,21 @@ export class Streets {
   /** How high cleared snow may lie at a point: none on other roads, at buildings, stalls and parked cars. */
   private bankRoom(own: number, e: number, n: number, h: number): number {
     if (this.settle(own, e, n, h) !== h || (this.blocked.get(this.key(e, n)) ?? []).some(([x, y, w, l]) => Math.hypot(e - x, n - y) < Math.hypot(w, l) + 2) || this.busy.some(([x, y]) => Math.abs(e - x) < 7 && Math.abs(n - y) < 7)) return 0;
-    return clamp((snow.at(e, n, h) - 0.3) * 2, 0, 1);
+    return clamp((snow.at(this.region, e, n, h) - 0.3) * 2, 0, 1);
+  }
+
+  /** The road under a point, the place's own rather than a neighbour's. */
+  find(e: number, n: number, h: number): Footing | undefined {
+    const near = new Map<number, [number, number]>();
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      const list = this.cells.get(this.key(e + a * CELL, n + b * CELL)) ?? [];
+      for (let i = 0; i < list.length; i += 2) {
+        const p = this.ways[list[i]].file.points[list[i + 1]], d = Math.hypot(p[0] - e, p[1] - n);
+        if (Math.abs(p[2] - h) < 3 && d < (near.get(list[i])?.[1] ?? 12)) near.set(list[i], [list[i + 1], d]);
+      }
+    }
+    const all = [...near].map(([k, [i]]) => this.footing(this.ways[k], e, n, i * this.ways[k].step)).sort((a, b) => b.inside - a.inside);
+    return all.find((f) => !f.way.file.to && f.inside > 0) ?? all[0];
   }
 
   /** Every road within reach of a point at about the same height, so a bend below is never taken for a junction. */
@@ -148,6 +150,9 @@ export class Streets {
     }
     return d;
   }
+
+  /** The first stretch of a neighbour's road is drawn from here until that neighbour is open. */
+  yield(to?: string) { for (const { road } of this.roads) if (road.route.file.to) road.group.visible = road.route.file.to !== to; }
 
   update(e: number, n: number) {
     const p = new T.Vector2(e, n);

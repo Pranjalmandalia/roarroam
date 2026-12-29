@@ -1,0 +1,26 @@
+{
+  "town": "Pandoh",
+  "start": {
+    "name": "Mandi",
+    "at_m": 60
+  },
+  "intro": "Up the gorge of the Beas, past Pandoh dam and through the long tunnels to Aut.",
+  "card": "Beas gorge, Mandi to Aut",
+  "finish": "You made it. Press G for your ride card.",
+  "roads": [
+    {
+      "from_km": 0,
+      "name": "Beas gorge, Mandi to Aut",
+      "cruise": 15,
+      "traffic": 14
+    }
+  ],
+  "streets": {
+    "cruise": 7,
+    "traffic": 6
+  },
+  "highways": {
+    "cruise": 10,
+    "traffic": 9
+  }
+}

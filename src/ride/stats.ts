@@ -7,10 +7,14 @@ export class Stats {
   distance = 0; climb = 0; seconds = 0; top = 0; hairpins = 0; plates = 0; honks = 0; from = ""; to = "";
   private last = 0;
   private height = 0;
-  private readonly pins: number[];
+  private pins: number[] = [];
   private readonly passed = new Set<number>();
+  private route!: Route;
+  private town = "";
 
-  constructor(private readonly route: Route, private readonly town: string, signs: Sign[]) {
+  /** Ride in another place; what was counted so far stays. */
+  enter(route: Route, town: string, signs: Sign[]) {
+    this.route = route; this.town = town; this.passed.clear(); this.last = NaN; this.low = Infinity; this.high = -Infinity;
     this.pins = signs.filter((s) => s.street === undefined && s.type.startsWith("hairpin") && s.feature_at_m !== undefined).map((s) => s.feature_at_m!);
   }
 

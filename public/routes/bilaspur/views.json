@@ -1,0 +1,393 @@
+{
+ "note": "Worked out from the heights. Names are from OpenStreetMap where named is true.",
+ "views": [
+  {
+   "at_m": 264.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    12171.3,
+    -11840.9,
+    1403.5
+   ]
+  },
+  {
+   "at_m": 1783.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    13727.5,
+    -12568.5,
+    1324.3
+   ]
+  },
+  {
+   "at_m": 3623.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    10658.2,
+    -10149.5,
+    1336.9
+   ]
+  },
+  {
+   "at_m": 5303.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    8657.0,
+    -11815.7,
+    1143.1
+   ]
+  },
+  {
+   "at_m": 7223.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    7710.8,
+    -13383.8,
+    1148.1
+   ]
+  },
+  {
+   "at_m": 8983.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    10584.3,
+    -11393.5,
+    1252.2
+   ]
+  },
+  {
+   "at_m": 11223.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    13926.3,
+    -10859.7,
+    1571.3
+   ]
+  },
+  {
+   "at_m": 12903.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    7810.8,
+    -9719.6,
+    1173.7
+   ]
+  },
+  {
+   "at_m": 14343.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    7447.1,
+    -7555.1,
+    1309.3
+   ]
+  },
+  {
+   "at_m": 16422.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    6996.0,
+    -9371.1,
+    1221.8
+   ]
+  },
+  {
+   "at_m": 18942.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    4619.8,
+    -7327.1,
+    1153.1
+   ]
+  },
+  {
+   "at_m": 20542.7,
+   "name": "View of Badeog Dhar",
+   "named": true,
+   "target": [
+    19068.0,
+    5707.2,
+    1809.0
+   ]
+  },
+  {
+   "at_m": 22302.6,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    3469.3,
+    -14326.5,
+    1004.9
+   ]
+  },
+  {
+   "at_m": 23782.5,
+   "name": "View of Badeog Dhar",
+   "named": true,
+   "target": [
+    19068.0,
+    5707.2,
+    1821.1
+   ]
+  },
+  {
+   "at_m": 26142.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    5777.8,
+    955.9,
+    1169.6
+   ]
+  },
+  {
+   "at_m": 29022.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    708.8,
+    2761.6,
+    1295.5
+   ]
+  },
+  {
+   "at_m": 32301.9,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    2026.5,
+    4819.1,
+    1371.9
+   ]
+  },
+  {
+   "at_m": 35261.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -3043.7,
+    -400.1,
+    1237.8
+   ]
+  },
+  {
+   "at_m": 36581.6,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -3843.5,
+    985.9,
+    1252.1
+   ]
+  },
+  {
+   "at_m": 37981.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -5027.3,
+    6028.1,
+    936.3
+   ]
+  },
+  {
+   "at_m": 39421.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -6651.5,
+    6499.5,
+    936.1
+   ]
+  },
+  {
+   "at_m": 46021.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -2728.5,
+    5306.4,
+    990.5
+   ]
+  },
+  {
+   "at_m": 47460.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -5762.4,
+    6178.6,
+    868.8
+   ]
+  },
+  {
+   "at_m": 51780.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -10659.7,
+    9528.6,
+    677.3
+   ]
+  },
+  {
+   "at_m": 53940.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -10318.4,
+    4662.2,
+    927.1
+   ]
+  },
+  {
+   "at_m": 56900.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -11648.2,
+    9273.3,
+    733.8
+   ]
+  },
+  {
+   "at_m": 59860.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -11548.8,
+    10229.3,
+    717.0
+   ]
+  },
+  {
+   "at_m": 61940.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -13718.5,
+    4565.0,
+    703.6
+   ]
+  },
+  {
+   "at_m": 63459.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -15552.0,
+    7391.1,
+    651.9
+   ]
+  },
+  {
+   "at_m": 65019.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -16941.8,
+    8331.7,
+    570.7
+   ]
+  },
+  {
+   "street": 3,
+   "at_m": 23.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    3487.9,
+    3726.3,
+    1425.0
+   ]
+  },
+  {
+   "street": 5,
+   "at_m": 252.6,
+   "name": "View of Badeog Dhar",
+   "named": true,
+   "target": [
+    19068.0,
+    5707.2,
+    1832.1
+   ]
+  },
+  {
+   "street": 7,
+   "at_m": 442.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    6559.4,
+    -13144.9,
+    1061.9
+   ]
+  },
+  {
+   "street": 9,
+   "at_m": 176.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    12780.5,
+    -12525.7,
+    1353.9
+   ]
+  },
+  {
+   "street": 10,
+   "at_m": 176.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    10679.9,
+    -9142.4,
+    1227.1
+   ]
+  },
+  {
+   "street": 12,
+   "at_m": 63.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    9148.0,
+    -12625.4,
+    1220.1
+   ]
+  },
+  {
+   "street": 13,
+   "at_m": 23.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    8778.1,
+    -11572.8,
+    1181.1
+   ]
+  },
+  {
+   "street": 15,
+   "at_m": 62.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    11253.3,
+    -9107.5,
+    1337.1
+   ]
+  }
+ ]
+}

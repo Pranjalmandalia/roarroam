@@ -10,19 +10,21 @@ export interface Lie { up?: string; from?: number; to?: number; share?: string; 
 
 /** Winter snow around one road of the route, as its region file asks. Depth and extent are judged from photos, not measured. */
 class Snow {
-  on = false;
   /** Cleared snow piled up beside the road. */
   readonly bank = new T.MeshStandardMaterial({ color: 0xc9d2de, roughness: 0.95, side: T.DoubleSide });
   private readonly uniforms = {
     uSnowMap: { value: null as T.Texture | null }, uSnowNoise: { value: null as T.Texture | null }, uSnowBox: { value: new T.Vector4(0, 0, 1, 1) },
-    uSnowOn: { value: 0 }, uSnowOrigin: { value: new T.Vector3() },
+    uSnowOn: { value: 0 }, uSnowLand: { value: new T.Matrix4() },
   };
   private readonly map = new Uint8Array(SIZE * SIZE);
+  /** The place with the snow, when it is open. */
+  private of?: Region;
 
-  lay(region: Region, ways: Route[], noise: T.Texture, origin: { value: T.Vector3 }) {
+  lay(region: Region, ways: Route[], noise: T.Texture) {
     const plan = region.snow, way = ways.find((w) => w.long && w.file.name === plan?.road);
-    this.uniforms.uSnowNoise.value = noise; this.uniforms.uSnowOrigin = origin;
+    this.uniforms.uSnowNoise.value = noise;
     if (!plan || !way) return;
+    this.of = region; this.show(true);
     const road: number[][] = [], other: number[][] = [], edge = plan.reach + plan.fade;
     for (let s = plan.from_km * 1000; s < way.length; s += 120) {
       if (way.file.tunnels?.some((t) => !t.shed && s > t.from_m && s < t.to_m)) continue;
@@ -39,13 +41,18 @@ class Snow {
     }
     const t = new T.DataTexture(this.map, SIZE, SIZE, T.RedFormat);
     t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true;
-    this.uniforms.uSnowMap.value = t; this.uniforms.uSnowBox.value.set(west, south, wide, tall);
+    this.uniforms.uSnowMap.value?.dispose(); this.uniforms.uSnowMap.value = t; this.uniforms.uSnowBox.value.set(west, south, wide, tall);
   }
 
-  show(on: boolean) { this.on = on; this.uniforms.uSnowOn.value = on ? 1 : 0; this.bank.visible = on; }
+  /** A place moved: where the picture lies on its grid. */
+  centre(region: Region, land: T.Matrix4) { if (region === this.of) this.uniforms.uSnowLand.value.copy(land); }
+  /** A place was closed. */
+  melt(region: Region) { if (region === this.of) { this.of = undefined; this.show(false); } }
+  private show(on: boolean) { this.uniforms.uSnowOn.value = on ? 1 : 0; this.bank.visible = on; }
 
-  /** Depth from 0 to 1 at a place, whether or not it is switched on. */
-  at(e: number, n: number, h: number): number {
+  /** Depth from 0 to 1 at a point of a place. */
+  at(region: Region, e: number, n: number, h: number): number {
+    if (region !== this.of) return 0;
     const b = this.uniforms.uSnowBox.value, i = Math.floor(((e - b.x) / b.z) * SIZE), j = Math.floor(((n - b.y) / b.w) * SIZE);
     return i < 0 || j < 0 || i >= SIZE || j >= SIZE ? 0 : (this.map[j * SIZE + i] / 255) * ease(h, LOW, FULL);
   }
@@ -56,13 +63,13 @@ class Snow {
     m.onBeforeCompile = (s, r) => {
       before.call(m, s, r);
       Object.assign(s.uniforms, this.uniforms);
-      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSnowAt; varying vec3 vSnowUp; uniform vec3 uSnowOrigin;")
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSnowAt; varying vec3 vSnowUp; uniform mat4 uSnowLand;")
         .replace("#include <begin_vertex>", `#include <begin_vertex>
           { vec4 at_ = vec4(position, 1.); vec3 up_ = normal;
           #ifdef USE_INSTANCING
           at_ = instanceMatrix * at_; mat3 im_ = mat3(instanceMatrix); up_ = im_ * (up_ / vec3(dot(im_[0], im_[0]), dot(im_[1], im_[1]), dot(im_[2], im_[2])));
           #endif
-          vSnowAt = (modelMatrix * at_).xyz + uSnowOrigin; vSnowUp = mat3(modelMatrix) * up_; }`);
+          vSnowAt = (uSnowLand * (modelMatrix * at_)).xyz; vSnowUp = mat3(modelMatrix) * up_; }`);
       s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vSnowAt; varying vec3 vSnowUp; uniform sampler2D uSnowMap, uSnowNoise; uniform vec4 uSnowBox; uniform float uSnowOn;")
         .replace("#include <color_fragment>", `#include <color_fragment>
           float snow = 0.;

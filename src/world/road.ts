@@ -2,9 +2,24 @@ import * as T from "three";
 import { random, type Range, type Sign } from "../data";
 import type { Route } from "./route";
 import { snow } from "./snow";
-import { signPicture } from "./textures";
+import { discard, once, signPicture } from "./textures";
 
 const CHUNK = 96, VIEW = 1500, VERGE = 1.7;
+
+/** Yellow and black, along the crash barriers. */
+const stripes = once(() => {
+  const g = document.createElement("canvas").getContext("2d")!;
+  g.canvas.width = 64; g.canvas.height = 8;
+  g.fillStyle = "#e7b416"; g.fillRect(0, 0, 32, 8); g.fillStyle = "#17181a"; g.fillRect(32, 0, 32, 8);
+  const t = new T.CanvasTexture(g.canvas);
+  t.wrapS = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace;
+  return t;
+});
+/** Seen from behind, a sign is bare metal. */
+const bare = (s: T.WebGLProgramParametersWithUniforms) => {
+  s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(.30, .31, .32);")
+    .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nif (!gl_FrontFacing) totalEmissiveRadiance = vec3(0.);");
+};
 
 /** The road surface, verges, barriers, walls and signs, built in short lengths around the rider. */
 export class Road {
@@ -26,12 +41,7 @@ export class Road {
     private readonly room?: (e: number, n: number, h: number) => number) {
     this.blockShape.translate(0, 0.27, 0);
     this.postShape.translate(0, 0.3, 0);
-    const g = document.createElement("canvas").getContext("2d")!;
-    g.canvas.width = 64; g.canvas.height = 8;
-    g.fillStyle = "#e7b416"; g.fillRect(0, 0, 32, 8); g.fillStyle = "#17181a"; g.fillRect(32, 0, 32, 8);
-    const stripes = new T.CanvasTexture(g.canvas);
-    stripes.wrapS = T.RepeatWrapping; stripes.colorSpace = T.SRGBColorSpace;
-    this.striped = new T.MeshStandardMaterial({ map: stripes, roughness: 0.6, side: T.DoubleSide });
+    this.striped = new T.MeshStandardMaterial({ map: stripes(), roughness: 0.6, side: T.DoubleSide });
     this.steel.side = T.DoubleSide;
 
     this.surface = new T.MeshStandardMaterial({ roughness: 0.92, metalness: 0 });
@@ -97,6 +107,9 @@ export class Road {
     missing.sort((a, b) => a[0] - b[0]);
     for (const [, k] of missing.slice(0, 2)) this.build(k);
   }
+
+  /** Give back what outlives the lengths of road: the pictures on the signs. */
+  dispose() { for (const { mat } of this.pictures.values()) discard(mat); this.pictures.clear(); }
 
   private drop(k: number, g: T.Group) {
     g.traverse((o) => { if (o instanceof T.Mesh && !o.userData.shared) o.geometry.dispose(); if (o instanceof T.InstancedMesh) o.dispose(); });
@@ -229,7 +242,7 @@ export class Road {
     if (!p) {
       const s = signPicture(kind, text);
       p = { w: s.w, h: s.h, mat: new T.MeshStandardMaterial({ map: s.map, alphaTest: 0.5, roughness: 0.6, side: T.DoubleSide, ...(kind === "fun" ? { emissive: 0xffffff, emissiveMap: s.map, emissiveIntensity: 0.35 } : {}) }) };
-      this.pictures.set(key, p);
+      p.mat.onBeforeCompile = bare; this.pictures.set(key, p);
     }
     const q = this.route.at(g.at_m), low = kind === "stone", hand = g.side === "right" ? 1 : -1, small = kind === "fun" && q.half < 2.75 ? 0.72 : 1;
     const off = hand * (q.half + (low ? 0.75 : kind === "fun" ? (small < 1 ? 1.5 : 2.1) : 1.5));

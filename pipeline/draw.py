@@ -5,7 +5,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.collections import LineCollection, PolyCollection
-from common import CACHE, OUT, ROOT, hairpins, load_osm, to_local
+from common import CACHE, OUT, R, ROOT, hairpins, load_osm, to_local
 
 INK, SOFT, BG = "#0b0b0b", "#52514e", "#fcfcfb"
 ROUTE, WATER, WOOD, ROAD, NH3 = "#d03b3b", "#86b6ef", "#dcebd5", "#b5b3ac", "#77756f"
@@ -15,6 +15,8 @@ MINOR = ("trunk", "primary", "secondary", "tertiary", "unclassified", "residenti
 
 
 def main():
+    if R.ID != "manali-rohtang":                                            # the drawings belong to the brief
+        return
     REVIEW.mkdir(exist_ok=True)
     route = json.loads((OUT / "route.json").read_text())
     p, step = np.array(route["points"]), route["step_m"]

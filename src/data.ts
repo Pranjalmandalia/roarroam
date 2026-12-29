@@ -1,18 +1,35 @@
 import { load } from "./files";
 
-let folder = "";
-/** A file of the open route. */
-export const at = (file: string) => `routes/${folder}/${file}`;
-/** Opens a route by its folder, or the first one listed, and tells where it is. */
-export async function openPack(name: string | null): Promise<string> {
-  const all = JSON.parse(await (await load("routes/index.json")).text()) as string[];
-  folder = name && all.includes(name) ? name : all[0];
-  return at("");
+/** A long road through several places, named in the order they are ridden. */
+export interface Trip { id: string; name: string; from: string; to: string; legs: string[] }
+/** The places of the world, the first one to start in. */
+export interface Index { places: { id: string; name: string }[]; trips: Trip[] }
+/** One place on the map of the whole world. at: turn and shift onto that map. Points are metres on the place's own grid. */
+export interface Site {
+  id: string; town: string; at: [turn: number, e: number, n: number]; box: [number, number, number, number]; main: [number, number][];
+  sights: { name: string; what: string; e: number; n: number; h: number; section: "sight" }[];
+  /** Where its roads meet other places, and the way from there to each other door: metres and line. */
+  doors: Record<string, { at: [number, number, number]; to: Record<string, [number, [number, number][]]> }>;
+}
+export interface WorldFile { picture: { west: number; south: number; east: number; north: number }; places: Site[] }
+/** How a neighbour's grid lies on this one (turned, then moved), and the first stretch of its road. */
+export interface Join { to: string; turn: number; shift: [number, number, number]; road: StreetsFile["streets"][number] }
+export interface JoinsFile { joins: Join[]; /** Squares, in border.bin one after another, that say where land is this place's own and not that neighbour's. */ borders: { to: string; west: number; south: number; cell: number; size: number }[] }
+
+export const common = async <T>(file: string) => JSON.parse(await (await load(`routes/${file}`)).text()) as T;
+
+/** The files of one place. */
+export class Folder {
+  constructor(readonly id: string) {}
+  at(file: string) { return `routes/${this.id}/${file}`; }
+  readonly blob = (file: string) => load(this.at(file));
+  async json<T>(file: string) { return JSON.parse(await (await this.blob(file)).text()) as T; }
+  async binary(file: string) { return (await this.blob(file)).arrayBuffer(); }
 }
 
 /** Names and speeds of one route. Speeds are metres a second: auto ride and moving traffic. */
 export interface Pace { cruise: number; traffic: number }
-export interface Region { town: string; /** Where rides begin, on the main road unless another is named. */ start: { name: string; road?: string; at_m: number }; intro: string; card: string; finish: string; roads: (Pace & { from_km: number; name: string })[]; streets: Pace; highways: Pace; snow?: { road: string; from_km: number; full_km: number; reach: number; fade: number } }
+export interface Region { town: string; /** Where rides begin: on the main road unless another is named, or without at_m at the town's starting point of that name. */ start: { name: string; road?: string; at_m?: number; back?: boolean }; intro: string; card: string; finish: string; roads: (Pace & { from_km: number; name: string })[]; streets: Pace; highways: Pace; snow?: { road: string; from_km: number; full_km: number; reach: number; fade: number } }
 
 export interface Style { from_km: number; name: string; width_m: number; lines: boolean; edge: "rail_striped" | "blocks" | "none"; surface?: "asphalt" | "concrete" | "paving" }
 export interface Range { from_m: number; to_m: number; side: "left" | "right"; height_m?: number }
@@ -24,6 +41,7 @@ export interface RouteFile {
   segments: { from_m: number; to_m: number; bridge?: string }[];
   places: Place[]; styles: Style[]; walls: Range[]; barriers: Range[]; tunnels?: Tunnel[];
   /** Joins another road at its far end, so arriving there is no finish. */ through?: boolean;
+  /** The start of a neighbour's road, drawn by that neighbour. */ to?: string; pace?: Pace;
 }
 export interface Sign {
   type: string; at_m: number; side: "left" | "right"; street?: number; name?: string; name_hi?: string | null; km?: number; percent?: number; kmh?: string; feature_at_m?: number; lines?: string[];
@@ -32,7 +50,8 @@ export interface Box { west: number; south: number; east: number; north: number;
 export interface GroundFile { near: Box; far: Box; cover: Box & { width: number; height: number } }
 export interface TileInfo { file: string; east: number; north: number; base_m: number; size: number }
 export interface Features {
-  buildings: [number, number, number, number, number, number, number, number][];
+  /** East, north, length, depth, angle, storeys (0 unknown), lowest and highest ground, and the way the front faces. */
+  buildings: [number, number, number, number, number, number, number, number, number][];
   rivers: { width: number; points: [number, number, number][] }[];
 }
 
@@ -48,19 +67,12 @@ export interface BazaarFile {
   poles: { e: number; n: number; h: number; line?: number }[];
 }
 export interface StreetsFile {
-  streets: { name: string | null; kind: string; width_m: number; surface: string | null; step_m: number; points: [number, number, number][]; bridges: { from_m: number; to_m: number; river: string | null; osm_way: number; style?: string }[]; through?: boolean; walls?: Range[]; barriers?: Range[]; tunnels?: Tunnel[]; places?: Place[] }[];
+  streets: { name: string | null; kind: string; width_m: number; surface: string | null; step_m: number; points: [number, number, number][]; bridges: { from_m: number; to_m: number; river: string | null; osm_way: number; style?: string }[]; through?: boolean; walls?: Range[]; barriers?: Range[]; tunnels?: Tunnel[]; places?: Place[]; to?: string; pace?: Pace; styles?: Style[] }[];
   rivers: { name: string; width: number; points: [number, number, number][] }[];
 }
-export interface House { e: number; n: number; yaw: number; width: number; depth: number; low: number; high: number; floor: number; levels: number; zone: "village" | "bazaar" | "hotels"; shop: boolean; name?: string; what?: string; generated: boolean }
-export interface TownFile extends BazaarFile { houses: House[]; marks: { kind: string; name: string; e: number; n: number; h: number }[]; spots: { name: string; street: number; at_m: number; back: boolean }[] }
+export interface House { e: number; n: number; yaw: number; width: number; depth: number; low: number; high: number; floor: number; levels: number; /** old: a British hill station. flats: pale houses of several floors stacked on a slope. */ zone: "village" | "bazaar" | "hotels" | "old" | "flats"; shop: boolean; name?: string; what?: string; generated: boolean; /** A road runs along the wall, so nothing may stand out from it. */ tight?: boolean }
+export interface TownFile extends BazaarFile { houses: House[]; /** Famous buildings, some with their footprint. */ marks: { kind: string; name: string; what?: string; e: number; n: number; h: number; angle?: number; length?: number; depth?: number; lamps?: [number, number, number][]; flag?: [number, number, number] }[]; spots: { name: string; street: number; at_m: number; back: boolean }[] }
 
-export async function json<T>(file: string): Promise<T> {
-  return JSON.parse(await (await load(at(file))).text()) as T;
-}
-export async function binary(file: string): Promise<ArrayBuffer> {
-  return (await load(at(file))).arrayBuffer();
-}
-export const blob = (file: string) => load(at(file));
 /** A file that every route uses: rock, stones and turf look the same in any valley. */
 export const shared = (file: string) => load(`shared/${file}`);
 

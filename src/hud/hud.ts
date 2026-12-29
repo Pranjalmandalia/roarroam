@@ -2,7 +2,7 @@ import type { Dash } from "../bike/dash";
 import type { Bike } from "../bike/physics";
 import type { Route } from "../world/route";
 import type { Streets } from "../world/streets";
-import type { Poi } from "../nav/atlas";
+import type { Poi } from "../nav/sheet";
 import { SECTIONS, type Section } from "../nav/legend";
 import { metres, minutes, type Nav } from "../nav/nav";
 import { touching, words } from "../input/touch";
@@ -22,7 +22,10 @@ const $ = (id: string) => document.getElementById(id)!;
 
 export class Hud {
   private readonly map = $("map") as HTMLCanvasElement;
-  private readonly line: { e: number; n: number; s: number }[] = [];
+  private line: { e: number; n: number; s: number }[] = [];
+  private route!: Route;
+  private streets!: Streets;
+  private nav!: Nav;
   private dash?: Dash;
   private level = 1;
   private beat = 0;
@@ -30,7 +33,10 @@ export class Hud {
   private marks: Poi[] = [];
   private shows: (s: Section) => boolean = () => true;
 
-  constructor(private readonly route: Route, private readonly streets: Streets, private readonly nav: Nav) {
+  /** Show another place. */
+  enter(streets: Streets, nav: Nav) {
+    const route = streets.main;
+    this.streets = streets; this.route = route; this.nav = nav; this.line = []; this.bounds = undefined;
     for (let s = 0; s <= route.length; s += 12) { const q = route.at(s); this.line.push({ e: q.e, n: q.n, s }); }
   }
 
@@ -57,7 +63,7 @@ export class Hud {
     box.textContent = back ? "↶" : !t || t.far > SOON ? "↑" : sharp > 2.4 ? (right ? "↷" : "↶") : sharp > 1 ? (right ? "→" : "←") : right ? "↗" : "↖";
     const text = back ? words("Turn around, press U") : t ? `${sharp > 1 ? "Turn" : "Keep"} ${right ? "right" : "left"} ${t.far < 18 ? "now" : `in ${metres(t.far)}`}${t.onto ? `, ${t.onto}` : ""}` : "";
     $("turn").textContent = text; box.setAttribute("aria-label", text || "Straight on");
-    $("next").textContent = `${goal.name} in ${metres(this.nav.left)}`; $("done").textContent = `about ${minutes(this.nav.left, b.mode.usual)}`;
+    $("next").textContent = `${goal.name} in ${metres(this.nav.left + this.nav.beyond)}`; $("done").textContent = `about ${minutes(this.nav.left + this.nav.beyond, b.mode.usual)}`;
   }
 
   update(b: Bike) {

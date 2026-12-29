@@ -1,42 +1,35 @@
 """Shared settings and geometry helpers for the map pipeline."""
+import importlib
 import json
+import os
 from pathlib import Path
 import numpy as np
 import rasterio
+from rasterio.merge import merge
 from rasterio.warp import transform as warp
+from regions.stages import STAGES
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "pipeline/cache"
-OUT = ROOT / "public/routes/manali-rohtang"
 SHARED = ROOT / "public/shared"          # pictures that every route uses
-OSM_FILE = CACHE / "osm.json"             # Manali and the old Rohtang road
-OSM_TUNNEL = CACHE / "osm_tunnel.json"    # Solang, the Atal Tunnel and Sissu
-OSM_SOUTH = CACHE / "osm_south.json"      # the left bank from Jagatsukh to Manali
-DEM_FILE = CACHE / "N32E077.tif"
+PLACE = os.environ.get("REGION", "manali")
+R = STAGES.get(PLACE) or importlib.import_module("regions." + PLACE)      # everything that is particular to one place
+OUT = ROOT / "public/routes" / R.ID
 
-LAT0, LON0 = 32.31, 77.20  # origin of the local metre grid
+LAT0, LON0 = R.ORIGIN                     # of the local metre grid
 LOCAL = f"+proj=tmerc +lat_0={LAT0} +lon_0={LON0} +k=1 +datum=WGS84 +units=m"
-PLACES = ["Manali", "Palchan", "Kothi", "Gulaba", "Marhi", "Rohtang Pass"]
 
 STEP = 2.0            # metres between stored route points
 FINE = 0.25           # metres between road samples the game evaluates
 MAX_GRADE = 0.10      # design limit used when fitting (check limit is 0.15)
 MIN_RADIUS = 4.2      # metres, centre line
-# Road character by distance, judged by eye from open photos taken along the road on 2022-09-07
-# (Wikimedia Commons, "Rohtang Pass from Manali vrtmrgmpksk", Vinayaraj, CC BY-SA 4.0).
-# OpenStreetMap has no width for this road, so widths are estimates.
-STYLES = [
-    {"from_km": 0.0, "name": "highway", "width_m": 7.0, "lines": True, "edge": "rail_striped"},
-    {"from_km": 9.6, "name": "old road", "width_m": 5.5, "lines": False, "edge": "blocks"},
-    {"from_km": 33.0, "name": "upper road", "width_m": 7.0, "lines": True, "edge": "blocks"},
-]
 HALF_WIDTH = 3.5      # metres, widest style
 
 
 def half_widths(s):
     """Half the road width at each distance in metres, easing over 60 m where the style changes."""
-    x, y = [0.0], [STYLES[0]["width_m"] / 2]
-    for a, b in zip(STYLES, STYLES[1:]):
+    x, y = [0.0], [R.STYLES[0]["width_m"] / 2]
+    for a, b in zip(R.STYLES, R.STYLES[1:]):
         x += [b["from_km"] * 1000 - 30, b["from_km"] * 1000 + 30]
         y += [a["width_m"] / 2, b["width_m"] / 2]
     return np.interp(s, x, y)
@@ -55,7 +48,7 @@ def to_lonlat(e, n):
 def load_osm():
     """Nodes and ways by id. The reply repeats some ways without tags, so keep the tagged copy."""
     nodes, ways = {}, {}
-    for el in (e for f in (OSM_FILE, OSM_TUNNEL, OSM_SOUTH) for e in json.loads(f.read_text())["elements"]):
+    for el in (e for f in R.OSM for e in json.loads((CACHE / f).read_text())["elements"]):
         store = nodes if el["type"] == "node" else ways if el["type"] == "way" else None
         if store is not None and (el["id"] not in store or "tags" in el):
             store[el["id"]] = el
@@ -75,9 +68,16 @@ def open_runs(street):
 
 
 class Dem:
+    """Heights of the bare map, from as many one-degree tiles as the place needs."""
     def __init__(self):
-        with rasterio.open(DEM_FILE) as r:
-            self.z, self.inv = r.read(1).astype(float), ~r.transform
+        box = R.FAR
+        lon, lat = to_lonlat([box["west"], box["east"], box["west"], box["east"]], [box["south"], box["south"], box["north"], box["north"]])
+        files = [CACHE / f for f in R.DEM]
+        z, t = merge(files, bounds=(lon.min() - .01, lat.min() - .01, lon.max() + .01, lat.max() + .01)) if len(files) > 1 else (None, None)
+        if z is None:
+            with rasterio.open(files[0]) as r:
+                z, t = r.read(), r.transform
+        self.z, self.inv = z[0].astype(float), ~t
 
     def at(self, lon, lat, order=1):
         from scipy.ndimage import map_coordinates

@@ -2,7 +2,7 @@ import * as T from "three";
 import { snow } from "./snow";
 import type { Tunnel } from "../data";
 import type { Route } from "./route";
-import { menuPicture } from "./textures";
+import { menuPicture, once } from "./textures";
 
 const PIECE = 64, LAMPS = 8, EXITS = 500;
 /** How far in the open world stops being drawn. */
@@ -25,7 +25,7 @@ export class Tunnels {
   private readonly pipe = new T.MeshBasicMaterial({ color: 0x4a1c14, side: T.DoubleSide });
   private readonly concrete = new T.MeshStandardMaterial({ color: 0x9c988e, roughness: 0.95, side: T.DoubleSide });
   private readonly shed = snow.cover(new T.MeshStandardMaterial({ color: 0x9c988e, roughness: 0.95, side: T.DoubleSide }), { up: "abs(normalize(vSnowUp).y)" });
-  private readonly exit = new T.MeshBasicMaterial({ map: menuPicture(["← EXIT →"], 384, 192, "#0d8a72", "#f2fffb") });
+  private readonly exit = new T.MeshBasicMaterial({ map: exits() });
   private readonly lampShape = new T.BoxGeometry(0.22, 0.07, 1.1);
 
   constructor(ways: Route[], noise: T.Texture) {
@@ -193,20 +193,21 @@ function picture(w: number, h: number, draw: (g: CanvasRenderingContext2D) => vo
   t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = T.RepeatWrapping;
   return t;
 }
+const exits = once(() => menuPicture(["← EXIT →"], 384, 192, "#0d8a72", "#f2fffb"));
 /** Grey stone with pale bands, as on the pillars. */
-const bands = () => picture(128, 512, (g) => {
+const bands = once(() => picture(128, 512, (g) => {
   for (let y = 0; y < 512; y += 16) for (let x = -16; x < 128; x += 32) {
     const pale = Math.floor(y / 64) % 3 === 2, v = (pale ? 196 : 104) + ((x * 7 + y * 13) % 31) - 12;
     g.fillStyle = `rgb(${v},${v - 4},${v - 12})`; g.fillRect(x + (y % 32 ? 16 : 0), y, 31, 15);
   }
-});
-const planks = () => {
+}));
+const planks = once(() => {
   const t = picture(256, 256, (g) => {
     for (let y = 0; y < 256; y += 21) { const v = (y * 37) % 23; g.fillStyle = `rgb(${134 + v},${72 + v * 0.6},${42 + v * 0.4})`; g.fillRect(0, y, 256, 21); g.fillStyle = "rgba(40,18,10,.6)"; g.fillRect(0, y, 256, 2); }
   });
   t.repeat.set(0.35, 0.35);
   return t;
-};
+});
 const lettering = (lines: string[]) => picture(1024, lines.length > 2 ? 484 : 196, (g) => {
   const big = lines.reduce((a, t, i) => (t.length > 14 && i ? i : a), lines.length - 1), room = g.canvas.height / (lines.length + 0.6);
   g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#f3f4f4"; g.shadowColor = "rgba(0,0,0,.55)"; g.shadowOffsetX = g.shadowOffsetY = 4;

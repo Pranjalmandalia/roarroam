@@ -12,8 +12,10 @@ export class Meal {
   private table?: Stop;
 
   /** moved: the rider sat down or got up. */
-  constructor(private readonly stops: Stops, private readonly bike: Bike, private readonly stats: Stats, private readonly sound: Sound,
+  constructor(private stops: Stops, private readonly bike: Bike, private readonly stats: Stats, private readonly sound: Sound,
     private readonly tell: (text: string, seconds: number) => void, private readonly moved: () => void) {}
+
+  enter(stops: Stops) { this.stops = stops; }
 
   get on() { return this.bites >= 0; }
   /** Where the eyes and the plate are while eating. */

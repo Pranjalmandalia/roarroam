@@ -1,8 +1,8 @@
-"""Checks for Manali's streets and the highway: ground, slopes and bridges. Run after town.py."""
+"""Checks for a town's streets and the highway: ground, slopes and bridges. Run after town.py."""
 import json
 import numpy as np
 from scipy.ndimage import map_coordinates
-from common import OUT
+from common import OUT, R
 from features import Ground
 from streets import GRADE
 
@@ -44,7 +44,7 @@ def main():
     say(len(over) / total < .005, "Ground stays under the streets", f"{len(over)} of {total} spots touch, highest {max([o[2] for o in over], default=0)} m {over[:3]}")
     say(floats == 0, "No raised street without a wall", f"{floats} spots")
     top = max(steep)
-    say(top[0] < .2, "No street steeper than 20%", f"steepest {top[0]:.1%} on {top[2] or 'an unnamed ' + top[1]}; trunk road {max(s[0] for s in steep if s[1] in ('trunk', 'highway')):.1%}")
+    say(top[0] < R.STEEPEST_STREET, f"No street steeper than {R.STEEPEST_STREET:.0%}", f"steepest {top[0]:.1%} on {top[2] or 'an unnamed ' + top[1]}; trunk road {max((s[0] for s in steep if s[1] in ('trunk', 'highway')), default=0):.1%}")
     clear = []
     for s in d["streets"]:
         for b in s["bridges"]:
@@ -52,7 +52,8 @@ def main():
                 q = s["points"][int((b["from_m"] + b["to_m"]) / 2 / s["step_m"])]
                 w = min((w for r in d["rivers"] for w in r["points"]), key=lambda a: np.hypot(a[0] - q[0], a[1] - q[1]))
                 clear.append((round(q[2] - w[2] - .75, 1), b["river"]))
-    say(min(clear)[0] > 2, "Bridges stand clear of the water", str(clear))
+    if clear:
+        say(min(clear)[0] > 2, "Bridges stand clear of the water", str(clear))
     return ok
 
 

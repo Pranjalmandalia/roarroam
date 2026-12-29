@@ -1,18 +1,13 @@
-"""Shopfronts, roadside stalls, parked vehicles and power lines around Palchan.
+"""Shopfronts, roadside stalls, parked vehicles and power lines along the long roads.
 
 Shop names come only from OpenStreetMap. Everything the map does not have is marked "generated": true.
 """
 import json
 import numpy as np
 from scipy.spatial import cKDTree
-from common import OUT, half_widths, load_osm, to_local
+from common import OUT, R, half_widths, load_osm, to_local
 from features import Ground
 
-# Per road, in metres along it. busy: roadside stalls here. fronts: buildings that face the road get a shopfront.
-# parking: from, to, how full. rows: open shops seen in a photo (side, start, widths).
-MAIN = dict(busy=[(8600, 9780)], fronts=[(7000, 13000), (33700, 34400)], parking=[(8450, 9900, .5), (12150, 12950, .22), (33880, 34330, .5)], poles=[(7300, 11300)],
-            rows=[(-1, 9058, (4.6, 5.4, 4.2, 5.0)), (1, 9078, (6.0, 4.4))])          # km 9.05, Palchan
-HIGHWAY = dict(near={"Solang Valley": 420, "Sissu": 380}, front=900)                   # stalls this far, and shopfronts this far, around these places
 KINDS = ("shop", "amenity", "tourism")
 SELLS = {"restaurant", "cafe", "fast_food", "general", "convenience", "supermarket", "bakery"}
 
@@ -158,17 +153,23 @@ def dress(route, half, plan, rng):
     return shops, vehicles, poles
 
 
+def roadside(places, length, near, front):
+    """What stands by the road round each named place. near: metres of stalls either way. front: metres in which houses may have shopfronts."""
+    at = {q["name"]: q["at_m"] for q in places}
+    around = lambda far: [(max(20, at[k] - v), min(length - 20, at[k] + v)) for k, v in far.items() if k in at]
+    busy = around(near)
+    return dict(busy=busy, fronts=around({k: front for k in near}), parking=[(a, z, .4) for a, z in busy], poles=busy, rows=[])
+
+
 def main():
     rng = np.random.default_rng(21)
     route, lanes = (json.loads((OUT / f).read_text()) for f in ("route.json", "streets.json"))
-    got = [dress(route, half_widths(np.arange(len(route["points"])) * route["step_m"]), {**MAIN, "closed": [g for g in route["segments"] if g.get("bridge") == "yes"]}, rng)]
+    plan = R.DRESS if "near" not in R.DRESS else roadside(route["places"], route["length_m"], **R.DRESS)
+    closed = [g for g in route["segments"] if g.get("bridge")] + route.get("tunnels", []) if "near" in R.DRESS else [g for g in route["segments"] if g.get("bridge") == "yes"]
+    got = [dress(route, half_widths(np.arange(len(route["points"])) * route["step_m"]), {**plan, "closed": closed}, rng)]
     for st in lanes["streets"]:
         if st["kind"] == "highway" and not st.get("through"):      # town.py dresses the village road
-            at = {q["name"]: q["at_m"] for q in st["places"]}
-            around = lambda far: [(at[k] - v, at[k] + v) for k, v in far.items()]
-            busy = around(HIGHWAY["near"])
-            got.append(dress(st, np.full(len(st["points"]), st["width_m"] / 2), dict(busy=busy, fronts=around({k: HIGHWAY["front"] for k in HIGHWAY["near"]}),
-                             parking=[(a, z, .4) for a, z in busy], poles=busy, rows=[], closed=st["bridges"] + st["tunnels"]), rng))
+            got.append(dress(st, np.full(len(st["points"]), st["width_m"] / 2), dict(roadside(st["places"], len(st["points"]) * st["step_m"], **R.DRESS_HIGHWAY), closed=st["bridges"] + st["tunnels"]), rng))
     shops, vehicles, poles = (sum((g[k] for g in got), []) for k in range(3))
     for f, d in (("route.json", route), ("streets.json", lanes)):
         (OUT / f).write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")))

@@ -5,6 +5,7 @@ import { vehicleModels } from "../world/bazaar";
 import { detail } from "../world/ground";
 import type { Route } from "../world/route";
 import type { Streets } from "../world/streets";
+import type { Crossing } from "../game/crossing";
 import type { Nav } from "./nav";
 
 const COUNT = 22, OUT = 470, WIDE_ENOUGH = 5.4;
@@ -17,13 +18,13 @@ export class Traffic {
   readonly cars: Car[] = [];
   private readonly models = vehicleModels();
   private readonly meshes: { mesh: T.InstancedMesh; tinted: boolean }[][];
-  private readonly roads: Route[];
+  private roads!: Route[];
   private fresh = true;
   /** Seconds for which the rider wants past, by horn or by pulling out: those near keep to the edge and ease off. */
   asked = 0;
 
-  constructor(private readonly streets: Streets, private readonly nav: Nav) {
-    this.roads = streets.ways.filter((w) => w === streets.main || w.half(0) * 2 >= WIDE_ENOUGH && w.length > 120);
+  constructor(private streets: Streets, private nav: Nav) {
+    this.settle(streets, nav);
     this.meshes = this.models.map((k) => k.parts.map(([m, tinted]) => {
       const mesh = new T.InstancedMesh(m.geometry, m.material, COUNT);
       mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.count = 0;
@@ -31,6 +32,21 @@ export class Traffic {
       return { mesh, tinted };
     }));
     for (let i = 0; i < COUNT; i++) this.cars.push({ way: streets.main, s: 0, dir: 1, v: 0, kind: 0, colour: 0, x: 0, want: 0, stuck: 0, e: 0, n: 0, h: 0, yaw: 0, tilt: 0, alive: false });
+  }
+
+  settle(streets: Streets, nav: Nav) { this.streets = streets; this.nav = nav; this.roads = streets.ways.filter((w) => w === streets.main || w.half(0) * 2 >= WIDE_ENOUGH && w.length > 120); }
+
+  /** Everyone drives on in the next place, on the same roads under their new names. */
+  enter(streets: Streets, nav: Nav, over: Crossing) {
+    this.settle(streets, nav);
+    for (const c of this.cars) {
+      if (!c.alive) continue;
+      Object.assign(c, over.spot(c)); c.yaw += over.turn;
+      const on = streets.find(c.e, c.n, c.h);
+      if (!on || on.inside < 0 || !this.roads.includes(on.way)) { c.alive = false; continue; }
+      const q = on.way.at(on.s), was = c.dir;
+      c.way = on.way; c.s = on.s; c.dir = Math.sin(c.yaw) * q.te + Math.cos(c.yaw) * q.tn < 0 ? -1 : 1; c.x = on.side; c.want *= was * c.dir;
+    }
   }
 
   /** The rider was moved somewhere else: bring the traffic along. */

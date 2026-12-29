@@ -1,4 +1,8 @@
-"""Run the whole pipeline: python pipeline/run.py"""
+"""Run the whole pipeline: python pipeline/run.py, or REGION=shimla python pipeline/run.py for another place in regions/.
+
+Places that meet are built one after the other. Once their roads are done, run joins.py level so their ends match, then the later steps; joins.py
+itself comes last, after every place, and has to run again whenever one of them was rebuilt.
+"""
 import sys
 import fetch, route, streets, highway, terrain, signs, satellite, detail, features, bazaar, town, fun, views, draw, check, check_town
 

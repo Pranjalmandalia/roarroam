@@ -14,7 +14,10 @@ export class Auto {
   private throttle = 0;
   private brake = 0;
 
-  constructor(private readonly nav: Nav, private readonly traffic: Traffic, private readonly streets: Streets) {}
+  constructor(private nav: Nav, private readonly traffic: Traffic, private streets: Streets) {}
+
+  /** The road goes on in another place. */
+  enter(nav: Nav, streets: Streets) { this.nav = nav; this.streets = streets; }
 
   start() { this.on = true; this.passing = false; this.shift = this.throttle = this.brake = 0; }
 

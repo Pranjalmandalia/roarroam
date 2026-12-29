@@ -1,70 +1,49 @@
 import { touching, words } from "../input/touch";
 import type { Bike } from "../bike/physics";
-import { at, clamp, type BazaarFile, type Box, type Features, type Sign, type GroundFile, type StreetsFile, type TownFile } from "../data";
+import { clamp, type Index, type WorldFile } from "../data";
 import { url } from "../files";
-import type { Route } from "../world/route";
-import type { Stop } from "../world/stops";
-import type { View } from "../world/views";
-import type { Streets } from "../world/streets";
-import { Legend, SECTIONS, sectionOf, type Section } from "./legend";
-import { metres, minutes, type Nav, type Node, type Tree } from "./nav";
+import type { Land } from "../game/lands";
+import type { Journey, Way } from "./journey";
+import { Legend, SECTIONS } from "./legend";
+import { metres, minutes, type Tree } from "./nav";
+import { label, off, onto, Sheet, type Frame, type Poi } from "./sheet";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
-const KINDS: Record<string, string> = { guest_house: "Guest house", fast_food: "Fast food", place_of_worship: "Temple or shrine", yes: "Shop", clothes: "Clothes shop", hostel: "Hostel", hotel: "Hotel", cafe: "Café", restaurant: "Restaurant" };
-const label = (what?: string) => (what ? KINDS[what] ?? what[0].toUpperCase() + what.slice(1).replace(/_/g, " ") : "Building");
-
-export interface Poi { name: string; what: string; e: number; n: number; h?: number; section: Section; node?: number }
 type Leave = "" | "ride" | "auto" | "start";
-interface Pick { name: string; what: string; e: number; n: number; h?: number; node: number }
+/** A place chosen on the map; e and n on the grid of its own place, x and y on the map. */
+export interface Pick { name: string; what: string; place: string; e: number; n: number; x: number; y: number; h?: number }
+/** A way to what is chosen: how far, and the line on the map. */
+interface Plan { way: Way; far: number; last: number; line: { x: number; y: number }[][] }
+const LEAST = 0.0035, DETAIL = 0.035, SHEETS = 4;           // widest zoom, zoom from which a place shows its streets, places kept in full
 
-/** The full map: drag, zoom, rest the cursor for details, click to choose where to go. */
+/** One map of every road in the game: drag, zoom, rest the cursor for details, click to choose where to go. */
 export class Atlas {
   private readonly box = $<HTMLDialogElement>("atlas");
   private readonly canvas = $<HTMLCanvasElement>("atlas-map");
   private readonly note = $("atlas-note");
   private readonly find = $<HTMLInputElement>("atlas-find");
   private readonly found = $("atlas-found");
-  private readonly pictures: { image: HTMLImageElement; box: Box }[] = [];
-  readonly pois: Poi[] = [];
+  private readonly picture = new Image();
+  /** Places shown with all their streets, the last used at the end. The rest show their main road. */
+  private readonly sheets = new Map<string, Sheet>();
+  private readonly loading = new Map<string, Promise<Sheet>>();
+  private here!: Sheet;
+  private pois: Poi[] = [];
   readonly legend: Legend;
   /** The markers on screen, as last drawn. */
   private shown: Poi[] = [];
-  private readonly lines: { way: Route; box: [number, number, number, number]; path: Path2D }[];
-  private readonly water: { path: Path2D; width: number }[];
-  private view = { e: 0, n: 0, z: 0.06 };
+  /** The middle of the view on the map, and pixels to a metre. */
+  private view = { x: 0, y: 0, z: 0.06 };
   private tree?: Tree;
   private chosen?: Pick;
-  private preview: Node[] = [];
+  private plans: Plan[] = [];
+  private plan = 0;
   private timer = 0;
   private waiting = false;
 
-  constructor(private readonly route: Route, private readonly streets: Streets, private readonly nav: Nav, private readonly bike: Bike, private readonly town: TownFile, bazaar: BazaarFile,
-    private readonly features: Features, lanes: StreetsFile, ground: GroundFile, stops: Stop[], jokes: Sign[], views: View[], private readonly closed: (go: Leave, at: { name: string; way: Route; s: number }) => void) {
-    for (const [file, box] of [["ground-far.jpg", ground.far], ["ground-near.jpg", ground.near]] as const) {
-      const image = new Image();
-      image.onload = () => this.ask(); image.src = url(at(file)); this.pictures.push({ image, box });
-    }
-    for (const way of streets.ways) for (const p of way.sights) { const q = way.at(p.at_m); this.pois.push({ name: p.name, what: p.name.includes("Pass") ? "Mountain pass" : p.name.includes("portal") ? "Tunnel entrance" : "Place on the road", e: q.e, n: q.n, h: p.height_m, section: "sight" }); }
-    for (const s of stops) this.pois.push({ name: s.name, what: `Stop here for ${s.dish.name}. ${s.real ? "Real place on OpenStreetMap, menu made up" : "Stall made up for the game"}`, e: s.e, n: s.n, h: s.h, section: "food" });
-    for (const j of jokes) { const q = streets.ways[j.street === undefined ? 0 : j.street + 1].at(j.at_m); this.pois.push({ name: "Joke board", what: (j.lines ?? []).join(" ").replaceAll("~", " "), e: q.e, n: q.n, h: q.h, section: "joke" }); }
-    for (const v of views) this.pois.push({ name: v.name, what: `Auto ride looks this way as it goes by. ${v.named ? "Name from OpenStreetMap" : "Found from the shape of the land"}`, e: v.e, n: v.n, h: v.h, section: "view" });
-    for (const t of town.marks) this.pois.push({ name: t.name, what: "Temple", e: t.e, n: t.n, h: t.h, section: "sight" });
-    for (const p of town.spots) if (!town.marks.some((t) => t.name === p.name)) { const q = streets.ways[p.street + 1].at(p.at_m); this.pois.push({ name: p.name, what: `Part of ${streets.region.town}`, e: q.e, n: q.n, h: q.h, section: "sight" }); }
-    for (const h of town.houses) if (h.name) this.pois.push({ name: h.name, what: label(h.what), e: h.e, n: h.n, h: h.floor, section: sectionOf(h.what) });
-    for (const s of bazaar.shops) if (s.name) this.pois.push({ name: s.name, what: label(s.what), e: s.e, n: s.n, h: s.h, section: sectionOf(s.what) });
-    this.lines = streets.ways.map((way) => {
-      const path = new Path2D(), b: [number, number, number, number] = [1e9, 1e9, -1e9, -1e9];
-      way.file.points.forEach(([e, n], i) => { if (i) path.lineTo(e, n); else path.moveTo(e, n); b[0] = Math.min(b[0], e); b[1] = Math.min(b[1], n); b[2] = Math.max(b[2], e); b[3] = Math.max(b[3], n); });
-      return { way, box: b, path };
-    });
-    this.water = [...features.rivers, ...lanes.rivers].map((r) => {
-      const path = new Path2D();
-      let pen = false;
-      for (const [e, n, h] of r.points) { if (h === null) { pen = false; continue; } if (pen) path.lineTo(e, n); else path.moveTo(e, n); pen = true; }
-      return { path, width: r.width };
-    });
-
-    this.legend = new Legend($("atlas-legend"), this.pois, (p) => metres(this.reach(p)), (p) => this.reach(p), (p) => this.visit(p), () => this.ask());
+  constructor(private readonly world: WorldFile, private readonly index: Index, private readonly journey: Journey, private readonly bike: Bike, private readonly closed: (go: Leave, at?: Pick) => void) {
+    this.picture.onload = () => this.ask(); this.picture.src = url("routes/world.jpg");
+    this.legend = new Legend($("atlas-legend"), () => this.pois, (p) => metres(this.reach(p)), (p) => this.reach(p), (p) => this.visit(p), () => this.ask());
 
     this.box.addEventListener("keydown", (e) => {
       e.stopPropagation();                                              // keys here must not ride the bike
@@ -72,20 +51,20 @@ export class Atlas {
       const d = 90 / this.view.z;
       if (e.code === "KeyN") this.box.close();
       else if (e.key === "+" || e.key === "=") this.zoom(1.5); else if (e.key === "-") this.zoom(1 / 1.5);
-      else if (e.key === "ArrowUp") this.view.n += d; else if (e.key === "ArrowDown") this.view.n -= d;
-      else if (e.key === "ArrowLeft") this.view.e -= d; else if (e.key === "ArrowRight") this.view.e += d;
+      else if (e.key === "ArrowUp") this.view.y += d; else if (e.key === "ArrowDown") this.view.y -= d;
+      else if (e.key === "ArrowLeft") this.view.x -= d; else if (e.key === "ArrowRight") this.view.x += d;
       else return;
       e.preventDefault(); this.ask();
     });
     let result: Leave = "";
-    this.box.addEventListener("close", () => { clearTimeout(this.timer); const r = result, q = this.nav.nodes[this.chosen?.node ?? 0]; result = ""; this.closed(r, { name: this.chosen?.name ?? "", way: q.way, s: q.s }); });
-    const leave = (r: "ride" | "auto") => { if (!this.chosen) return; this.nav.start(this.chosen.name, this.chosen.node, this.bike); result = r; this.box.close(); };
+    this.box.addEventListener("close", () => { clearTimeout(this.timer); const r = result; result = ""; this.closed(r, this.chosen); });
+    const leave = (r: "ride" | "auto") => { const p = this.chosen, plan = this.plans[this.plan]; if (!p || !plan) return; this.journey.start(p, plan.way, plan.last); result = r; this.box.close(); };
     $("atlas-start").onclick = () => { if (this.chosen) { result = "start"; this.box.close(); } };
     $("atlas-go").onclick = () => leave("ride"); $("atlas-auto").onclick = () => leave("auto");
-    $("atlas-stop").onclick = () => { this.nav.stop(); this.chosen = undefined; this.preview = []; this.panel(); this.ask(); };
+    $("atlas-stop").onclick = () => { this.journey.stop(); this.here.nav.stop(); this.chosen = undefined; this.plans = []; this.panel(); this.ask(); };
     $("atlas-close").onclick = () => this.box.close();
     $("atlas-in").onclick = () => this.zoom(1.6); $("atlas-out").onclick = () => this.zoom(1 / 1.6);
-    $("atlas-me").onclick = () => { this.view = { e: this.bike.e, n: this.bike.n, z: 0.7 }; this.ask(); };
+    $("atlas-me").onclick = () => { this.view = { ...this.me, z: 0.7 }; this.ask(); };
     $("atlas-all").onclick = () => this.whole();
     this.find.oninput = () => this.search();
     this.pointers();
@@ -93,42 +72,78 @@ export class Atlas {
   }
 
   get open() { return this.box.open; }
-  private get street() { return `Street in ${this.streets.region.town}`; }
+  private get me() { return onto(this.here.site, this.bike.e, this.bike.n); }
+
+  /** The rider is in this place now. */
+  enter(land: Land) {
+    this.here = Sheet.of(this.journey.site(land.id), land);
+    this.sheets.set(land.id, this.here); this.gather();
+  }
+
+  /** What stands close by, for the small map. */
+  get around() { return this.here.pois; }
+
+  private gather() {
+    this.pois = this.index.places.flatMap(({ id }) => this.sheets.get(id)?.pois ?? this.journey.site(id).sights.map((s) => ({ ...s, place: id, ...onto(this.journey.site(id), s.e, s.n) })));
+  }
+
+  /** All of a place, read when it is first needed. */
+  private sheet(id: string): Promise<Sheet> {
+    const had = this.sheets.get(id);
+    if (had) { this.sheets.delete(id); this.sheets.set(id, had); return Promise.resolve(had); }
+    let job = this.loading.get(id);
+    if (!job) {
+      job = Sheet.open(this.journey.site(id), this.index).then((s) => {
+        for (const old of this.sheets.keys()) if (this.sheets.size >= SHEETS && old !== this.here.site.id && old !== this.chosen?.place) this.sheets.delete(old);
+        this.sheets.set(id, s); this.gather(); if (this.open) { this.legend.draw(); this.ask(); }
+        return s;
+      }).finally(() => this.loading.delete(id));
+      this.loading.set(id, job);
+    }
+    return job;
+  }
 
   show() {
     if (this.open) return;
-    this.tree = this.nav.spread(this.nav.node(this.bike.way, this.bike.s));
+    this.tree = this.here.nav.spread(this.here.nav.node(this.bike.way, this.bike.s));
     this.find.value = ""; this.found.replaceChildren();
-    const goal = this.nav.goal;
-    this.chosen = undefined; this.preview = [];
+    this.chosen = undefined; this.plans = [];
     this.box.showModal(); this.canvas.focus();
-    if (goal) { const q = this.nav.nodes[goal.node]; this.choose({ name: goal.name, what: "Your destination", e: q.e, n: q.n, h: q.h, node: goal.node }); } else this.panel();
-    this.view = { e: this.bike.e, n: this.bike.n, z: this.bike.way.long ? 0.16 : 0.5 };
+    const { goal } = this.journey;
+    if (goal) void this.choose({ ...goal, what: "Your destination", ...onto(this.journey.site(goal.place), goal.e, goal.n) }); else this.panel();
+    this.view = { ...this.me, z: this.bike.way.long ? 0.16 : 0.5 };
     this.legend.draw();
     this.ask();
   }
 
-  /** The road point beside a place, found once. */
-  private node(p: Poi) { return p.node ??= this.nav.nearest(p.e, p.n).node; }
-  private reach(p: Poi) { return this.tree?.cost[this.node(p)] ?? Infinity; }
-  private visit(p: Poi) { this.choose({ ...p, node: this.node(p) }); this.view = { e: p.e, n: p.n, z: Math.max(this.view.z, 0.5) }; this.ask(); }
+  /** Metres by road: exact where the streets are open, a fair guess elsewhere. */
+  private reach(p: Pick): number {
+    const s = this.sheets.get(p.place), { site } = this.here;
+    if (p.place === site.id) return this.tree?.cost[this.here.nav.nearest(p.e, p.n).node] ?? Infinity;
+    return this.journey.ways(site.id, p.place).reduce((least, { legs, middle }) => {
+      const before = legs[legs.length - 2], [e, n] = this.journey.site(p.place).doors[before].at, to = this.here.nav.nearest(site.doors[legs[1]].at[0], site.doors[legs[1]].at[1]).node;
+      return Math.min(least, (this.tree?.cost[to] ?? Infinity) + middle + (s ? s.from(before).cost[s.nav.nearest(p.e, p.n).node] : Math.hypot(p.e - e, p.n - n) * 1.4));
+    }, Infinity);
+  }
+  private visit(p: Pick) { void this.choose(p); this.view = { x: p.x, y: p.y, z: Math.max(this.view.z, 0.5) }; this.ask(); }
 
-  /** Fit every long road. */
+  /** Fit every road. */
   private whole() {
-    const all = this.lines.filter((l) => l.way.long).map((l) => l.box), b = [0, 1, 2, 3].map((k) => all.map((o) => o[k]).reduce((x, y) => (k < 2 ? Math.min(x, y) : Math.max(x, y)))), w = this.canvas.clientWidth, h = this.canvas.clientHeight;
-    this.view = { e: (b[0] + b[2]) / 2, n: (b[1] + b[3]) / 2, z: Math.min(w / (b[2] - b[0]), h / (b[3] - b[1])) * 0.88 };
+    const all = this.index.places.map((p) => this.journey.site(p.id)).flatMap((s) => s.main.map(([e, n]) => onto(s, e, n))), x = all.map((p) => p.x), y = all.map((p) => p.y), w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    const [a, b, c, d] = [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)];
+    this.view = { x: (a + b) / 2, y: (c + d) / 2, z: Math.min(w / (b - a), h / (d - c)) * 0.88 };
     this.ask();
   }
 
   private zoom(by: number, x = this.canvas.clientWidth / 2, y = this.canvas.clientHeight / 2) {
     const a = this.spot(x, y);
-    this.view.z = clamp(this.view.z * by, 0.02, 9);
+    this.view.z = clamp(this.view.z * by, LEAST, 9);
     const b = this.spot(x, y);
-    this.view.e += a.e - b.e; this.view.n += a.n - b.n;
+    this.view.x += a.x - b.x; this.view.y += a.y - b.y;
     this.hush(); this.ask();
   }
 
-  private spot(x: number, y: number) { const v = this.view; return { e: v.e + (x - this.canvas.clientWidth / 2) / v.z, n: v.n - (y - this.canvas.clientHeight / 2) / v.z }; }
+  private spot(x: number, y: number) { const v = this.view; return { x: v.x + (x - this.canvas.clientWidth / 2) / v.z, y: v.y - (y - this.canvas.clientHeight / 2) / v.z }; }
   private hush() { clearTimeout(this.timer); this.note.hidden = true; }
 
   private pointers() {
@@ -148,39 +163,56 @@ export class Atlas {
         const o = [...held].find(([k]) => k !== e.pointerId)![1], a = Math.hypot(p.x - o.x, p.y - o.y), b = Math.hypot(e.offsetX - o.x, e.offsetY - o.y);
         if (a > 8 && b > 8) this.zoom(b / a, o.x, o.y);
         moved += 9;
-      } else { moved += Math.hypot(dx, dy); if (moved > 5) { this.view.e -= dx / this.view.z; this.view.n += dy / this.view.z; this.ask(); } }
+      } else { moved += Math.hypot(dx, dy); if (moved > 5) { this.view.x -= dx / this.view.z; this.view.y += dy / this.view.z; this.ask(); } }
       p.x = e.offsetX; p.y = e.offsetY;
     });
     const up = (e: PointerEvent) => {
       if (!held.delete(e.pointerId) || held.size || moved > 5 || e.type === "pointercancel") return;
       const at = this.pick(e.offsetX, e.offsetY, true);
-      if (at) { this.choose(at); this.ask(); }
+      if (at) { void this.choose(at); this.ask(); }
     };
     c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
     c.addEventListener("pointerleave", () => this.hush());
     c.addEventListener("wheel", (e) => { e.preventDefault(); this.zoom(Math.exp(-clamp(e.deltaY, -120, 120) * (e.ctrlKey ? 0.012 : 0.0028)), e.offsetX, e.offsetY); }, { passive: false });
   }
 
+  /** The point of a place's main road closest to a point on the map, for places whose streets are not open. */
+  private along(id: string, x: number, y: number) {
+    const site = this.journey.site(id), at = off(site, x, y);
+    let best = site.main[0], d = Infinity;
+    for (let i = 1; i < site.main.length; i++) {
+      const [a, b] = [site.main[i - 1], site.main[i]], u = b[0] - a[0], v = b[1] - a[1], t = clamp(((at.e - a[0]) * u + (at.n - a[1]) * v) / (u * u + v * v || 1), 0, 1), q: [number, number] = [a[0] + u * t, a[1] + v * t], far = Math.hypot(q[0] - at.e, q[1] - at.n);
+      if (far < d) { d = far; best = q; }
+    }
+    return { e: best[0], n: best[1], far: d };
+  }
+
   /** What lies under the cursor. A click may also land on open ground; it then takes the nearest road. */
-  private pick(x: number, y: number, click = false): Pick | undefined {
-    const at = this.spot(x, y), z = this.view.z, road = this.nav.nearest(at.e, at.n), q = this.nav.nodes[road.node];
+  private pick(px: number, py: number, click = false): Pick | undefined {
+    const at = this.spot(px, py), z = this.view.z;
     let best: Poi | undefined, d = (touching() ? 24 : 14) / z;
-    for (const p of this.shown) { const r = Math.hypot(p.e - at.e, p.n - at.n); if (r < d) { d = r; best = p; } }
-    if (best) return { ...best, node: this.node(best) };
-    if (z > 0.3) for (const h of this.town.houses) {
-      const s = Math.sin(h.yaw), c = Math.cos(h.yaw), a = at.e - h.e, b = at.n - h.n;
-      if (Math.abs(a * c - b * s) < h.width / 2 && Math.abs(a * s + b * c) < h.depth / 2)
-        return { name: h.name ?? "Building", what: h.name ? label(h.what) : h.generated ? "Filled in for the game, not on the map" : "On OpenStreetMap, no name given", e: h.e, n: h.n, h: h.floor, node: this.nav.nearest(h.e, h.n).node };
+    for (const p of this.shown) { const r = Math.hypot(p.x - at.x, p.y - at.y); if (r < d) { d = r; best = p; } }
+    if (best) return best;
+    // The place whose road is closest.
+    const near = this.index.places.map(({ id }) => {
+      const s = this.sheets.get(id), site = this.journey.site(id), q = off(site, at.x, at.y);
+      if (!s) return { id, site, s, q, road: this.along(id, at.x, at.y) };
+      const { node, far } = s.nav.nearest(q.e, q.n), p = s.nav.nodes[node];
+      return { id, site, s, q, road: { e: p.e, n: p.n, h: p.h, far, way: p.way, m: p.s } };
+    }).sort((a, b) => a.road.far - b.road.far)[0], { id, site, s, q, road } = near;
+    if (z > 0.3 && s) for (const h of s.pack.town.houses) {
+      const sin = Math.sin(h.yaw), c = Math.cos(h.yaw), a = q.e - h.e, b = q.n - h.n;
+      if (Math.abs(a * c - b * sin) < h.width / 2 && Math.abs(a * sin + b * c) < h.depth / 2)
+        return { name: h.name ?? "Building", what: h.name ? label(h.what) : h.generated ? "Filled in for the game, not on the map" : "On OpenStreetMap, no name given", place: id, e: h.e, n: h.n, ...onto(site, h.e, h.n), h: h.floor };
     }
-    if (click || road.far < 12 / z) {
-      const on = this.streets.name(q.way, q.s), what = q.way === this.route ? `${(q.s / 1000).toFixed(1)} km from ${this.route.file.places[0].name}` : q.way.file.through ? `${((q.way.length - q.s) / 1000).toFixed(1)} km from ${this.route.file.places[0].name}` : q.way.long ? `${(q.s / 1000).toFixed(1)} km from where it leaves the old road` : this.street;
-      return { name: on, what: road.far < 12 / z ? what : words(`${what}, the nearest road to where you clicked`), e: q.e, n: q.n, h: q.h, node: road.node };
-    }
-    return undefined;
+    if (!click && road.far > 12 / z) return undefined;
+    const what = "way" in road && road.way ? road.way.long ? `${(road.m / 1000).toFixed(1)} km from ${road.way.file.places[0].name}` : `Street in ${site.town}` : `Road near ${site.town}`;
+    return { name: "way" in road && road.way ? s!.roads.name(road.way, road.m) : this.index.places.find((p) => p.id === id)!.name, what: road.far < 12 / z ? what : words(`${what}, the nearest road to where you clicked`),
+      place: id, e: road.e, n: road.n, ...onto(site, road.e, road.n), h: "h" in road ? road.h : undefined };
   }
 
   private facts(p: Pick) {
-    const far = this.tree?.cost[p.node] ?? Infinity;
+    const far = p === this.chosen && this.plans.length ? this.plans[this.plan].far : this.reach(p);
     return [p.what, p.h ? `${Math.round(p.h).toLocaleString("en-IN")} m high` : "", far < Infinity ? `${metres(far)} by road, about ${minutes(far, this.bike.mode.usual)}` : "No road there from here"].filter(Boolean);
   }
 
@@ -195,26 +227,51 @@ export class Atlas {
     this.note.style.top = `${Math.min(y + 16, this.canvas.clientHeight - this.note.offsetHeight - 8)}px`;
   }
 
-  private choose(p: Pick) { this.chosen = p; this.preview = this.tree ? this.nav.follow(this.tree, p.node) : []; this.hush(); this.panel(); }
+  /** Take a place as the goal, and find the ways there. */
+  private async choose(p: Pick) {
+    this.chosen = p; this.plans = []; this.plan = 0; this.hush(); this.panel();
+    const s = await this.sheet(p.place);
+    if (this.chosen !== p) return;
+    const { nav, site } = this.here, line = (o: Sheet, tree: Tree, node: number) => o.nav.follow(tree, node).map((q) => onto(o.site, q.e, q.n)), goal = s.nav.nearest(p.e, p.n).node, spot = s.nav.nodes[goal];
+    this.chosen = { ...p, e: spot.e, n: spot.n };                      // the road beside it
+    this.plans = this.journey.ways(site.id, p.place).map((way) => {
+      const { legs, middle } = way;
+      if (legs.length === 1) return { way, far: this.tree!.cost[goal], last: 0, line: [line(this.here, this.tree!, goal)] };
+      const [e, n] = site.doors[legs[1]].at, door = nav.nearest(e, n).node, tree = s.from(legs[legs.length - 2]), last = tree.cost[goal];
+      const between = legs.slice(1, -1).map((id, i) => { const o = this.journey.site(id); return o.doors[legs[i]].to[legs[i + 2]][1].map(([a, b]) => onto(o, a, b)); });
+      return { way, last, far: this.tree!.cost[door] + middle + last, line: [line(this.here, this.tree!, door), ...between, line(s, tree, goal)] };
+    }).filter((o) => o.far < Infinity).sort((a, b) => a.far - b.far);
+    this.plans = this.plans.filter((o) => o.far < this.plans[0].far * 1.6 + 3000).slice(0, 3);
+    const on = this.journey.goal?.place === p.place ? this.plans.findIndex((o) => o.way.legs[1] === this.journey.after(site.id)) : 0;
+    this.plan = Math.max(0, on);
+    this.panel(); this.ask();
+  }
 
   private panel() {
     const p = this.chosen;
     $("atlas-name").textContent = p ? p.name : "Where to?";
     $("atlas-facts").textContent = p ? this.facts(p).join(" · ") : words("Click a place or any road to ride there, or to start from there.");
-    for (const id of ["atlas-go", "atlas-auto"]) $<HTMLButtonElement>(id).disabled = !p || !this.preview.length;
+    $("atlas-ways").replaceChildren(...(this.plans.length > 1 ? this.plans : []).map((o, i) => {
+      const b = document.createElement("button");
+      b.textContent = `${o.way.name || "Another road"}, ${metres(o.far)}`; b.setAttribute("aria-pressed", String(i === this.plan));
+      b.onclick = () => { this.plan = i; this.panel(); this.ask(); };
+      return b;
+    }));
+    for (const id of ["atlas-go", "atlas-auto"]) $<HTMLButtonElement>(id).disabled = !p || !this.plans.length;
     $<HTMLButtonElement>("atlas-start").disabled = !p;
-    $("atlas-stop").hidden = !this.nav.goal;
+    $("atlas-stop").hidden = !this.journey.goal;
   }
 
   private search() {
     const t = this.find.value.trim().toLowerCase();
-    const streets = this.streets.ways.filter((w) => !w.long && w.file.name).map((w) => { const q = w.at(w.length / 2); return { name: w.file.name, what: this.street, e: q.e, n: q.n, h: q.h, section: undefined }; });
-    const seen = new Set<string>(), hits = t ? [...this.pois.filter((p) => p.section !== "joke"), ...streets].filter((p) => p.name.toLowerCase().includes(t) && !seen.has(p.name) && seen.add(p.name))
+    const streets = [...this.sheets.values()].flatMap(({ site, roads }) => roads.ways.filter((w) => !w.long && !w.file.to && w.file.name).map((w) => { const q = w.at(w.length / 2); return { name: w.file.name, what: `Street in ${site.town}`, place: site.id, e: q.e, n: q.n, ...onto(site, q.e, q.n), h: q.h, section: undefined }; }));
+    const towns = this.world.places.filter((s) => this.index.places.some((p) => p.id === s.id)).map((s) => { const [e, n] = s.main[0]; return { name: s.town, what: "Town", place: s.id, e, n, ...onto(s, e, n), h: undefined, section: "sight" as const }; });
+    const seen = new Set<string>(), hits = t ? [...towns, ...this.pois.filter((p) => p.section !== "joke"), ...streets].filter((p) => p.name.toLowerCase().includes(t) && !seen.has(p.name) && seen.add(p.name))
       .sort((a, b) => Number(b.name.toLowerCase().startsWith(t)) - Number(a.name.toLowerCase().startsWith(t))).slice(0, 7) : [];
     this.found.replaceChildren(...hits.map((p) => {
       const b = document.createElement("button");
       b.textContent = p.name;
-      b.onclick = () => { this.choose({ ...p, node: this.nav.nearest(p.e, p.n).node }); this.view = { e: p.e, n: p.n, z: Math.max(this.view.z, p.section === "sight" ? 0.3 : 1.4) }; this.found.replaceChildren(); this.find.value = p.name; this.ask(); };
+      b.onclick = () => { void this.choose(p); this.view = { x: p.x, y: p.y, z: Math.max(this.view.z, p.section === "sight" ? 0.3 : 1.4) }; this.found.replaceChildren(); this.find.value = p.name; this.ask(); };
       return b;
     }));
     if (t && !hits.length) this.found.textContent = "No match on this map";
@@ -224,50 +281,33 @@ export class Atlas {
   private ask() { if (this.waiting) return; this.waiting = true; requestAnimationFrame(() => { this.waiting = false; if (this.open) this.draw(); }); }
 
   private draw() {
-    const c = this.canvas, ratio = Math.min(2, devicePixelRatio), w = c.clientWidth, h = c.clientHeight, { e, n, z } = this.view;
+    const c = this.canvas, ratio = Math.min(2, devicePixelRatio), w = c.clientWidth, h = c.clientHeight, { x: mx, y: my, z } = this.view;
     if (c.width !== Math.round(w * ratio) || c.height !== Math.round(h * ratio)) { c.width = Math.round(w * ratio); c.height = Math.round(h * ratio); }
-    const g = c.getContext("2d")!, X = (a: number) => w / 2 + (a - e) * z, Y = (b: number) => h / 2 - (b - n) * z;
+    const g = c.getContext("2d")!, X = (a: number) => w / 2 + (a - mx) * z, Y = (b: number) => h / 2 - (b - my) * z;
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.fillStyle = "#223036"; g.fillRect(0, 0, w, h);
-    for (const { image, box } of this.pictures) if (image.complete && image.naturalWidth) g.drawImage(image, X(box.west), Y(box.north), (box.east - box.west) * z, (box.north - box.south) * z);
+    const { picture: image, world: { picture: all } } = this;
+    if (image.complete && image.naturalWidth) g.drawImage(image, X(all.west), Y(all.north), (all.east - all.west) * z, (all.north - all.south) * z);
     g.fillStyle = `rgba(20,30,34,${clamp(0.42 + z * 0.4, 0.42, 0.86)})`; g.fillRect(0, 0, w, h);
 
-    const west = e - w / 2 / z, east = e + w / 2 / z, south = n - h / 2 / z, north = n + h / 2 / z;
-    const inside = (b: [number, number, number, number]) => b[0] < east && b[2] > west && b[1] < north && b[3] > south;
-    g.save();
-    g.translate(w / 2, h / 2); g.scale(z, -z); g.translate(-e, -n);
+    const west = mx - w / 2 / z, east = mx + w / 2 / z, south = my - h / 2 / z, north = my + h / 2 / z;
+    const trace = (line: { x: number; y: number }[]) => { g.beginPath(); line.forEach((p, i) => { if (i) g.lineTo(X(p.x), Y(p.y)); else g.moveTo(X(p.x), Y(p.y)); }); };
     g.lineJoin = g.lineCap = "round";
-    g.strokeStyle = "#5fa3c4";
-    for (const r of this.water) { g.lineWidth = Math.max(r.width, 1.4 / z); g.stroke(r.path); }
-    if (z > 0.22) {
-      const block = (x: number, y: number, a: number, b: number, turn: number, fill: string) => {
-        if (x < west - 30 || x > east + 30 || y < south - 30 || y > north + 30) return;
-        const s = Math.sin(turn), k = Math.cos(turn);
-        g.fillStyle = fill; g.beginPath();
-        for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = (u * a) / 2, q = (v * b) / 2; g.lineTo(x + p * k - q * s, y + p * s + q * k); }
-        g.fill();
-      };
-      for (const b of this.features.buildings) block(b[0], b[1], b[2], b[3], b[4], "#7d8a8c");
-      for (const b of this.town.houses) block(b.e, b.n, b.width, b.depth, -b.yaw, b.generated ? "#56646a" : "#97a19d");
+    const seen: { sheet: Sheet; inside: (b: Frame) => boolean }[] = [];
+    let fetch: string | undefined, middle = Infinity;
+    for (const { id } of this.index.places) {
+      const site = this.journey.site(id), c = off(site, mx, my), room = Math.hypot(w, h) / 2 / z, inside = (b: Frame) => b[0] < c.e + room && b[2] > c.e - room && b[1] < c.n + room && b[3] > c.n - room;
+      if (!inside(site.box)) continue;
+      const sheet = this.sheets.get(id);
+      if (sheet && (z > DETAIL || id === this.here.site.id)) { this.paint(g, sheet, z, inside); seen.push({ sheet, inside }); continue; }
+      const line = site.main.map(([a, b]) => onto(site, a, b)), far = line.reduce((least, p) => Math.min(least, Math.hypot(p.x - mx, p.y - my)), Infinity);
+      trace(line); g.strokeStyle = "#10191d"; g.lineWidth = 6.5; g.stroke(); g.strokeStyle = "#f0b45a"; g.lineWidth = 3.4; g.stroke();
+      if (z > DETAIL && far < middle && far < room) { middle = far; fetch = id; }
     }
-    for (const [k, pad, main, street] of [[0, 2.4, "#10191d", "#10191d"], [1, 0, "#f0b45a", "#dfe5e2"]] as const) {
-      void k;
-      for (const l of this.lines.slice().reverse()) if (inside(l.box)) {
-        const big = l.way.long;
-        if (!big && z < 0.05) continue;
-        g.strokeStyle = big ? main : street; g.lineWidth = Math.max(l.way.half(0) * 2, (big ? 3.4 : 1.5) / z) + pad / z; g.stroke(l.path);
-      }
-    }
-    g.strokeStyle = "#10191d"; g.lineCap = "butt";                       // tunnels are dashed
-    for (const l of this.lines) for (const t of l.way.file.tunnels ?? []) if (!t.shed) {
-      g.beginPath();
-      for (let s = t.from_m; s < t.to_m; s += 40) { const q = l.way.at(s); if (s === t.from_m) g.moveTo(q.e, q.n); else g.lineTo(q.e, q.n); }
-      g.lineWidth = Math.max(4, 2.4 / z); g.setLineDash([6 / z, 6 / z]); g.stroke(); g.setLineDash([]);
-    }
-    g.lineCap = "round";
-    const trail = this.preview.length ? this.preview : this.nav.goal ? this.nav.path : [];
-    if (trail.length) { g.beginPath(); trail.forEach((p, i) => { if (i) g.lineTo(p.e, p.n); else g.moveTo(p.e, p.n); }); g.strokeStyle = "#2f8dff"; g.lineWidth = Math.max(4.5, 5 / z); g.stroke(); }
-    g.restore();
+    if (fetch && !this.loading.size) this.sheet(fetch).catch((error) => console.error(error));
+    const now = this.here.nav.goal ? [this.here.nav.path.map((p) => onto(this.here.site, p.e, p.n))] : [], trail = this.plans.length ? this.plans[this.plan].line : now;
+    this.plans.forEach((o, i) => { if (i !== this.plan) for (const l of o.line) { trace(l); g.strokeStyle = "rgba(126,178,240,.7)"; g.lineWidth = 3.5; g.stroke(); } });
+    for (const l of trail) if (l.length) { trace(l); g.strokeStyle = "#2f8dff"; g.lineWidth = Math.max(5, 4.5 * z); g.stroke(); }
 
     // Names, biggest first, never on top of each other.
     const used: [number, number, number, number][] = [];
@@ -277,30 +317,64 @@ export class Atlas {
       if (x > w || r[2] < 0 || y < 0 || r[1] > h || used.some((u) => u[0] < r[2] && u[2] > r[0] && u[1] < r[3] && u[3] > r[1])) return;
       used.push(r); g.lineWidth = 4; g.strokeStyle = "rgba(12,20,24,.85)"; g.lineJoin = "round"; g.strokeText(text, x, y); g.fillStyle = colour; g.fillText(text, x, y);
     };
-    const dot = (p: { e: number; n: number }, r: number, colour: string) => { g.beginPath(); g.arc(X(p.e), Y(p.n), r, 0, 7); g.fillStyle = colour; g.fill(); g.lineWidth = 2; g.strokeStyle = "#10191d"; g.stroke(); };
+    const dot = (p: { x: number; y: number }, r: number, colour: string) => { g.beginPath(); g.arc(X(p.x), Y(p.y), r, 0, 7); g.fillStyle = colour; g.fill(); g.lineWidth = 2; g.strokeStyle = "#10191d"; g.stroke(); };
     // Markers, one section after another. Where two would cover each other the first one stays.
     this.shown = [];
     const taken = new Set<string>(), room = 13;
-    for (const s of SECTIONS) if (this.legend.shows(s.key) && z >= s.near) for (const p of this.pois) if (p.section === s.key && p.e > west && p.e < east && p.n > south && p.n < north) {
-      const x = X(p.e), y = Y(p.n), cx = Math.round(x / room), cy = Math.round(y / room);
+    for (const s of SECTIONS) if (this.legend.shows(s.key) && z >= (s.key === "sight" ? 0 : Math.max(s.near, 0.012))) for (const p of this.pois) if (p.section === s.key && p.x > west && p.x < east && p.y > south && p.y < north) {
+      const x = X(p.x), y = Y(p.y), cx = Math.round(x / room), cy = Math.round(y / room);
       let free = true;
       for (let a = -1; a <= 1 && free; a++) for (let b = -1; b <= 1; b++) if (taken.has(`${cx + a},${cy + b}`)) { free = false; break; }
       if (!free) continue;
       taken.add(`${cx},${cy}`); this.shown.push(p); used.push([x - 12, y - 12, x + 12, y + 12]);
       dot(p, 12, s.colour); g.font = "13px system-ui, sans-serif"; g.textAlign = "center"; g.fillText(s.icon, x, y + 4.5); g.textAlign = "left";
     }
-    for (const p of this.shown) if (p.section === "sight") write(p.name, X(p.e) + 16, Y(p.n) + 5, 16, "#fff");
-    if (z > 0.4) for (const l of this.lines) if (!l.way.long && l.way.file.name && inside(l.box) && l.way.length * z > 90) { const q = l.way.at(l.way.length / 2); write(l.way.file.name, X(q.e) + 6, Y(q.n) - 5, 13, "#ffe2ae"); }
-    if (z > 1.1) for (const p of this.shown) if (p.section !== "sight" && p.section !== "joke") write(p.name, X(p.e) + 16, Y(p.n) + 4, 13, "#e9efec");
+    for (const p of this.shown) if (p.section === "sight") write(p.name, X(p.x) + 16, Y(p.y) + 5, 16, "#fff");
+    if (z > 0.4) for (const { sheet, inside } of seen) for (const l of sheet.lines) if (!l.way.long && l.way.file.name && inside(l.box) && l.way.length * z > 90) { const q = l.way.at(l.way.length / 2), p = onto(sheet.site, q.e, q.n); write(l.way.file.name, X(p.x) + 6, Y(p.y) - 5, 13, "#ffe2ae"); }
+    if (z > 1.1) for (const p of this.shown) if (p.section !== "sight" && p.section !== "joke") write(p.name, X(p.x) + 16, Y(p.y) + 4, 13, "#e9efec");
     if (this.chosen) {
-      const x = X(this.chosen.e), y = Y(this.chosen.n);
+      const x = X(this.chosen.x), y = Y(this.chosen.y);
       g.fillStyle = "#ff5a47"; g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y - 22, 11, Math.PI * 0.85, Math.PI * 0.15); g.lineTo(x, y); g.closePath(); g.fill(); g.stroke();
       g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y - 22, 4, 0, 7); g.fill();
     }
-    g.save(); g.translate(X(this.bike.e), Y(this.bike.n)); g.rotate(this.bike.heading);
+    g.save(); g.translate(X(this.me.x), Y(this.me.y)); g.rotate(this.bike.heading);
     g.fillStyle = "#2f8dff"; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -14); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.stroke(); g.fill(); g.restore();
     // Scale bar
-    const size = [50, 100, 200, 500, 1000, 2000, 5000].find((s) => s * z > 60) ?? 5000;
+    const size = [50, 100, 200, 500, 1000, 2000, 5000, 10000].find((s) => s * z > 60) ?? 20000;
     g.fillStyle = "#fff"; g.fillRect(16, h - 22, size * z, 3); g.font = "600 13px system-ui, sans-serif"; g.fillText(size < 1000 ? `${size} m` : `${size / 1000} km`, 16, h - 28);
+  }
+
+  /** The streets, houses and streams of one place, on its own grid. */
+  private paint(g: CanvasRenderingContext2D, sheet: Sheet, z: number, inside: (b: Frame) => boolean) {
+    const { at: [turn, e, n] } = sheet.site, { x, y } = this.view, { features, town } = sheet.pack;
+    g.save();
+    g.translate(this.canvas.clientWidth / 2, this.canvas.clientHeight / 2); g.scale(z, -z); g.translate(e - x, n - y); g.rotate(turn);
+    g.strokeStyle = "#5fa3c4";
+    for (const r of sheet.water) { g.lineWidth = Math.max(r.width, 1.4 / z); g.stroke(r.path); }
+    if (z > 0.22) {
+      const block = (x: number, y: number, a: number, b: number, turn: number, fill: string) => {
+        if (!inside([x - 30, y - 30, x + 30, y + 30])) return;
+        const s = Math.sin(turn), k = Math.cos(turn);
+        g.fillStyle = fill; g.beginPath();
+        for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = (u * a) / 2, q = (v * b) / 2; g.lineTo(x + p * k - q * s, y + p * s + q * k); }
+        g.fill();
+      };
+      for (const b of features.buildings) block(b[0], b[1], b[2], b[3], b[4], "#7d8a8c");
+      for (const b of town.houses) block(b.e, b.n, b.width, b.depth, -b.yaw, b.generated ? "#56646a" : "#97a19d");
+    }
+    for (const [pad, main, street] of [[2.4, "#10191d", "#10191d"], [0, "#f0b45a", "#dfe5e2"]] as const) {
+      for (const l of sheet.lines.slice().reverse()) if (inside(l.box)) {
+        const big = l.way.long;
+        if (!big && z < 0.05) continue;
+        g.strokeStyle = big ? main : street; g.lineWidth = Math.max(l.way.half(0) * 2, (big ? 3.4 : 1.5) / z) + pad / z; g.stroke(l.path);
+      }
+    }
+    g.strokeStyle = "#10191d"; g.lineCap = "butt";                       // tunnels are dashed
+    for (const l of sheet.lines) for (const t of l.way.file.tunnels ?? []) if (!t.shed) {
+      g.beginPath();
+      for (let s = t.from_m; s < t.to_m; s += 40) { const q = l.way.at(s); if (s === t.from_m) g.moveTo(q.e, q.n); else g.lineTo(q.e, q.n); }
+      g.lineWidth = Math.max(4, 2.4 / z); g.setLineDash([6 / z, 6 / z]); g.stroke(); g.setLineDash([]);
+    }
+    g.restore();
   }
 }

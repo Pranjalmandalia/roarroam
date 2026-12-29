@@ -1,21 +1,21 @@
 # RoarRoam
 
-Ride a motorcycle on real Himalayan roads, in your browser. All of Manali, the village road up from Jagatsukh, the old climb to Rohtang Pass, and the highway through the Atal Tunnel to Sissu.
+Ride a motorcycle on real Himalayan roads, in your browser. From Shimla to Manali by either real road, over Jalori Pass or through Bilaspur and Mandi, then up to Rohtang Pass or through the Atal Tunnel to Sissu. It is one connected world on one map.
 
-![Riding up to Manali from Arjun Gupha](docs/ride.jpg)
+![Riding on the Ridge in Shimla](docs/ride.jpg)
 
 ## Play
 
-**[Play in the browser](https://pranjalmandalia.github.io/roarroam/)**: nothing to install. It starts after about 11 MB, and the rest of the road arrives as you ride. The loading screen shows how much has come and about how long is left.
+**[Play in the browser](https://pranjalmandalia.github.io/roarroam/)**: nothing to install. It starts after about 26 MB, and the rest of the road arrives as you ride. The loading screen shows how much has come and about how long is left.
 
-**[Download RoarRoam.html](https://github.com/Pranjalmandalia/roarroam/releases/latest/download/RoarRoam.html)** (44 MB) to play without internet: double-click the file.
+**[Download RoarRoam.html](https://github.com/Pranjalmandalia/roarroam/releases/latest/download/RoarRoam.html)** (132 MB) to play without internet: double-click the file. It has Shimla and Manali with their roads; the road between the two towns is only in the browser version.
 
 Works on laptops, phones and tablets; best on a laptop in Chrome. The game draws less by itself on slower machines to stay smooth.
 
 ## How to play
 
-1. Press **Ride**. You start near the village of Arjun Gupha, 4.7 km below Manali, facing the snow peaks. To start somewhere else, press **Change start**, click a place or road, then **Start here**.
-2. Press **N** for the map. Click any place or road, then **Start navigation**, or **Auto ride there** to sit back and watch.
+1. Press **Ride**. You start on the Ridge in Shimla. To start somewhere else, press **Change start**, click any place or road between Shimla and Sissu, then **Start here**.
+2. Press **N** for the map. Click any place or road, then **Start navigation**, or **Auto ride there** to sit back and watch. Where two roads lead there, the map shows both with their distance.
 3. Stop at a food stall and press **F** to eat. Press **G** for your ride card.
 4. The tunnel road has winter snow. The rest is as it looks in September.
 
@@ -54,6 +54,13 @@ Press **Garage** on the start screen. It has 15 bikes grouped by the company who
 ![Riders, helmets and gear](docs/riders.jpg)
 
 ## What's new
+
+**1.4.0** (29 December 2026)
+- Shimla: the Ridge, Mall Road, the Cart Road, Jakhoo and the outskirts, free to ride, with hill-station buildings, stacked houses, arches and rounded corners. Rides now start on the Ridge
+- The whole way from Shimla to Manali, about 250 km, by either real road and in both directions: the valley road by Bilaspur, Mandi and Pandoh, or the mountain road by Narkanda, Ani and Jalori Pass
+- One world on one map. Pick any start or destination on it, and choose the road when there is more than one
+- The next stretch loads while you ride, timed from your speed and your internet, so there is no loading screen between places. If the internet is too slow, the ride waits a moment and goes on by itself
+- Food stops, joke boards and view points along all of it
 
 **1.3.0** (29 December 2026)
 - New road: 7 km up the left bank of the Beas through Jagatsukh, Mujuri, Arjun Gupha, Prini and Aleo to Manali. Rides now start there
@@ -108,17 +115,18 @@ The game code knows no place names. Everything about one route is a folder of da
 
 - `src/game/`: loads a route pack, sets up the picture and its light (`stage.ts`), holds the frame rate, runs the cameras
 - `src/bike/`, `src/audio/`: how the bike rides, looks and sounds. Each bike has one id with two halves: how it rides in `src/bike/specs.ts` and how it looks in `src/bike/looks.ts`. [docs/bike-looks.md](docs/bike-looks.md) lists what every drawn bike must get right. `rider.ts` draws the rider; bodies, hair and gear colours are lists at its top, and each goes with every other
-- `src/nav/`: road network and turns (`nav.ts`), map page (`atlas.ts`), moving traffic, auto ride
+- `src/nav/`: road network and turns inside a place (`nav.ts`), the ride from place to place (`journey.ts`), the one map (`atlas.ts`, with a `Sheet` per place), moving traffic, auto ride
+- `src/game/lands.ts`: keeps the place the rider is in, and the one the road leads to. The next one is fetched in time for the speed and the connection, built a little each frame and put on the graphics chip before it is needed. Riding over a join swaps the grid (`crossing.ts`), nothing else
 - `src/world/`: roads, ground, plants, houses, rivers, shops. `world.ts` holds all that stands still in one route and knows nothing of bikes or screens. Crowded layers go through `cells.ts`, which builds only what is near the rider, so a bigger map does not need more memory
 - `src/hud/`, `src/ride/`, `src/input/`: on-screen display, ride card, stats and meals, keys
 - `src/main.ts`: joins these together
 
 A bike is drawn from its `Motion` (`src/bike/physics.ts`): place, lean, revs and so on. It does not matter who rides it, so other players can use the same models later.
 
-### Add a route
+### Add a place
 
 1. Make a folder in `public/routes/` with the same files as `manali-rohtang`. Rock, stone and turf pictures are in `public/shared/` for every route. `region.json` holds its names, words and road speeds.
-2. Add the folder name to `public/routes/index.json`. The first one listed opens by default; `?route=name` opens another.
+2. Add the folder name to `public/routes/index.json`. The first one listed opens by default; `?route=name` opens another. Give the places it meets in `pipeline/joins.py`; that script writes how neighbours lie on each other's grid, which land belongs to whom, and the map of the whole world.
 3. Every route has food stops, joke boards and the ride card. `pipeline/fun.py` places them by rule on every street and long road, near each start and village first. The map lists them by itself.
    `pipeline/views.py` finds the places with a wide view; auto ride rises to a drone view and looks that way as it goes by.
 
@@ -128,8 +136,7 @@ A long road beside the main one (like the highway to Sissu) is a street in `stre
 one from a road number, an end point and a list of places. The game draws a lit lining for each tunnel, a building at each named mouth, and a roof where
 the map has a tunnel but no hill above it.
 
-The scripts in `pipeline/` are still written for Manali: area, start points and landmarks are set at the top of `streets.py`, `highway.py` and in `town.py`,
-and need changing for a new place.
+What differs between places (area, roads, towns, landmarks) is in `pipeline/regions/`. The stages between Shimla and Manali share one file, `stages.py`.
 
 ## Rebuild the route files
 

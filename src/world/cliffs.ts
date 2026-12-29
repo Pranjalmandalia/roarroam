@@ -15,14 +15,14 @@ export class Cliffs {
   constructor(private readonly ground: Ground, private readonly route: { clearance(e: number, n: number): number }) {
     const g = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
     g.canvas.width = WIDE; g.canvas.height = TALL;
-    g.drawImage(ground.rock.shape.image as HTMLImageElement, 0, 0, WIDE, TALL);
+    g.drawImage(ground.rock.shape.image as ImageBitmap, 0, 0, WIDE, TALL);
     this.shape = g.getImageData(0, 0, WIDE, TALL).data;
     this.noise = ground.noise.image.data as Uint8Array;
   }
 
   /** How far the rock picture stands out at a point on it, 0 to 1. */
   private out(u: number, v: number): number {
-    const x = (u - Math.floor(u)) * WIDE, y = (1 - (v - Math.floor(v))) * TALL, i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, d = this.shape;
+    const x = (u - Math.floor(u)) * WIDE, y = (v - Math.floor(v)) * TALL, i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, d = this.shape;
     const at = (a: number, b: number) => d[((b & (TALL - 1)) * WIDE + (a & (WIDE - 1))) * 4 + 2];
     return ((at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g) / 255;
   }
@@ -106,7 +106,7 @@ export class Cliffs {
     };
     for (let y = 0; y < CELLS; y++) for (let x = 0; x < CELLS; x++) {
       const k = (y * w + x) * 5 + 3;
-      if (Math.max(node[k], node[k + 5], node[k + w * 5], node[k + w * 5 + 5]) < 0.05) continue;
+      if (Math.max(node[k], node[k + 5], node[k + w * 5], node[k + w * 5 + 5]) < 0.05 || !this.ground.mine(east + x * 2 + 1, north + y * 2 + 1)) continue;
       for (let j = y * detail; j < (y + 1) * detail; j++) for (let i = x * detail; i < (x + 1) * detail; i++) {
         const a = vertex(i, j), b = vertex(i + 1, j), c = vertex(i, j + 1), d = vertex(i + 1, j + 1);
         ids.push(a, b, c, b, d, c);

@@ -1,0 +1,25 @@
+{
+  "town": "Shimla",
+  "start": {
+    "name": "The Ridge"
+  },
+  "intro": "The old hill capital: the Ridge and the Mall, Cart Road round the town, and steep lanes among the deodars. Ride any road here, or open the map and pick where to go.",
+  "card": "Cart Road, Shimla",
+  "finish": "You made it. Press G for your ride card.",
+  "roads": [
+    {
+      "from_km": 0,
+      "name": "Cart Road",
+      "cruise": 10,
+      "traffic": 9
+    }
+  ],
+  "streets": {
+    "cruise": 7,
+    "traffic": 6
+  },
+  "highways": {
+    "cruise": 8,
+    "traffic": 7.5
+  }
+}

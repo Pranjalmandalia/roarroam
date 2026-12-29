@@ -1,0 +1,1155 @@
+{
+ "direction": "Leaving Fagu",
+ "signs": [
+  {
+   "type": "place_name",
+   "at_m": 0.0,
+   "side": "left",
+   "source": "osm",
+   "name": "Fagu",
+   "name_hi": null,
+   "osm_node": 956634983
+  },
+  {
+   "type": "speed_limit",
+   "at_m": 0.0,
+   "side": "left",
+   "source": "osm",
+   "kmh": "50",
+   "osm_way": 55447567
+  },
+  {
+   "type": "bend_right",
+   "at_m": 66.0,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 135.0,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "distance",
+   "at_m": 150.0,
+   "side": "left",
+   "source": "calculated",
+   "name": "Theog",
+   "name_hi": "ठियोग",
+   "name_source": "osm",
+   "km": 9
+  },
+  {
+   "type": "bend_right",
+   "at_m": 249.0,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 1000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 1
+  },
+  {
+   "type": "bend_left",
+   "at_m": 1743.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 2000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 2
+  },
+  {
+   "type": "bend_left",
+   "at_m": 2259.8,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 3000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 3
+  },
+  {
+   "type": "bend_left",
+   "at_m": 3715.7,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 4000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 4
+  },
+  {
+   "type": "bend_right",
+   "at_m": 4304.7,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 5000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 5
+  },
+  {
+   "type": "bend_left",
+   "at_m": 5527.6,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 6000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 6
+  },
+  {
+   "type": "bend_right",
+   "at_m": 6764.5,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 7000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 7
+  },
+  {
+   "type": "bend_left",
+   "at_m": 7189.5,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 7718.5,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 8000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 8
+  },
+  {
+   "type": "bend_right",
+   "at_m": 8340.4,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 9000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 9
+  },
+  {
+   "type": "bend_left",
+   "at_m": 9008.4,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "place_name",
+   "at_m": 9303.4,
+   "side": "left",
+   "source": "osm",
+   "name": "Theog",
+   "name_hi": "ठियोग",
+   "osm_node": 245771265
+  },
+  {
+   "type": "distance",
+   "at_m": 9453.4,
+   "side": "left",
+   "source": "calculated",
+   "name": "Sandhu",
+   "name_hi": null,
+   "name_source": "osm",
+   "km": 7
+  },
+  {
+   "type": "bend_left",
+   "at_m": 9454.4,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 9790.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 9856.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 10000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 10
+  },
+  {
+   "type": "bend_left",
+   "at_m": 10417.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "series_of_bends",
+   "at_m": 10561.3,
+   "side": "left",
+   "source": "calculated",
+   "count": 3
+  },
+  {
+   "type": "km_stone",
+   "at_m": 11000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 11
+  },
+  {
+   "type": "bend_right",
+   "at_m": 11086.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 11319.2,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 11389.2,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 11493.2,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 11799.2,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 12000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 12
+  },
+  {
+   "type": "bend_right",
+   "at_m": 12055.2,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 13000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 13
+  },
+  {
+   "type": "bend_right",
+   "at_m": 13265.1,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 14000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 14
+  },
+  {
+   "type": "bend_right",
+   "at_m": 14148.0,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 14436.0,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "series_of_bends",
+   "at_m": 14732.0,
+   "side": "left",
+   "source": "calculated",
+   "count": 3
+  },
+  {
+   "type": "km_stone",
+   "at_m": 15000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 15
+  },
+  {
+   "type": "km_stone",
+   "at_m": 16000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 16
+  },
+  {
+   "type": "place_name",
+   "at_m": 16602.9,
+   "side": "left",
+   "source": "osm",
+   "name": "Sandhu",
+   "name_hi": null,
+   "osm_node": 5811120459
+  },
+  {
+   "type": "bend_right",
+   "at_m": 16611.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "distance",
+   "at_m": 16752.9,
+   "side": "left",
+   "source": "calculated",
+   "name": "Matiana",
+   "name_hi": null,
+   "name_source": "osm",
+   "km": 8
+  },
+  {
+   "type": "km_stone",
+   "at_m": 17000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 17
+  },
+  {
+   "type": "bend_left",
+   "at_m": 17162.8,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 17792.8,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 18000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 18
+  },
+  {
+   "type": "series_of_bends",
+   "at_m": 18423.8,
+   "side": "left",
+   "source": "calculated",
+   "count": 3
+  },
+  {
+   "type": "hairpin_right",
+   "at_m": 18854.0,
+   "side": "left",
+   "source": "calculated",
+   "feature_at_m": 18944.0
+  },
+  {
+   "type": "km_stone",
+   "at_m": 19000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 19
+  },
+  {
+   "type": "bend_left",
+   "at_m": 19391.7,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 19960.7,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 20000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 20
+  },
+  {
+   "type": "bend_right",
+   "at_m": 20371.6,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 20444.6,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 20535.6,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 20689.6,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 20800.6,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 21000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 21
+  },
+  {
+   "type": "bend_left",
+   "at_m": 21062.6,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 21423.6,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 21914.5,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 22000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 22
+  },
+  {
+   "type": "bend_right",
+   "at_m": 22165.5,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 22511.5,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 23000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 23
+  },
+  {
+   "type": "bend_left",
+   "at_m": 23989.4,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 24000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 24
+  },
+  {
+   "type": "bend_left",
+   "at_m": 24182.4,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 24611.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 24692.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "place_name",
+   "at_m": 24900.3,
+   "side": "left",
+   "source": "osm",
+   "name": "Matiana",
+   "name_hi": null,
+   "osm_node": 1427336854
+  },
+  {
+   "type": "km_stone",
+   "at_m": 25000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 25
+  },
+  {
+   "type": "distance",
+   "at_m": 25050.3,
+   "side": "left",
+   "source": "calculated",
+   "name": "Shilaru",
+   "name_hi": null,
+   "name_source": "osm",
+   "km": 5
+  },
+  {
+   "type": "bend_right",
+   "at_m": 25173.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 25587.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 25638.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 25741.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 26000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 26
+  },
+  {
+   "type": "bend_right",
+   "at_m": 26255.2,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 26776.2,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 26980.2,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 27000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 27
+  },
+  {
+   "type": "bend_right",
+   "at_m": 27071.2,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 27232.2,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 27533.1,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 27693.1,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 27937.1,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 27979.1,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 28000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 28
+  },
+  {
+   "type": "bend_right",
+   "at_m": 28107.1,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 28274.1,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 28753.1,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 28896.1,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 29000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 29
+  },
+  {
+   "type": "bend_left",
+   "at_m": 29242.0,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 29884.0,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 30000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 30
+  },
+  {
+   "type": "place_name",
+   "at_m": 30014.0,
+   "side": "left",
+   "source": "osm",
+   "name": "Shilaru",
+   "name_hi": null,
+   "osm_node": 1834255262
+  },
+  {
+   "type": "bend_right",
+   "at_m": 30061.0,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "distance",
+   "at_m": 30164.0,
+   "side": "left",
+   "source": "calculated",
+   "name": "Narkanda",
+   "name_hi": "नारकंडा",
+   "name_source": "osm",
+   "km": 11
+  },
+  {
+   "type": "bend_right",
+   "at_m": 30637.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 30753.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 31000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 31
+  },
+  {
+   "type": "hairpin_right",
+   "at_m": 31071.5,
+   "side": "left",
+   "source": "calculated",
+   "feature_at_m": 31161.5
+  },
+  {
+   "type": "bend_left",
+   "at_m": 31303.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 31563.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 31603.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "steep_ascent",
+   "at_m": 31713.9,
+   "side": "left",
+   "source": "calculated",
+   "percent": 9
+  },
+  {
+   "type": "bend_right",
+   "at_m": 31733.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 31779.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 32000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 32
+  },
+  {
+   "type": "bend_left",
+   "at_m": 32168.8,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 32374.8,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 33000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 33
+  },
+  {
+   "type": "series_of_bends",
+   "at_m": 33248.8,
+   "side": "left",
+   "source": "calculated",
+   "count": 3
+  },
+  {
+   "type": "bend_right",
+   "at_m": 33488.7,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 33527.7,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 33690.7,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 33772.7,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 33910.7,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 34000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 34
+  },
+  {
+   "type": "bend_right",
+   "at_m": 34147.7,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 34179.7,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 34344.7,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "series_of_bends",
+   "at_m": 34856.7,
+   "side": "left",
+   "source": "calculated",
+   "count": 5
+  },
+  {
+   "type": "km_stone",
+   "at_m": 35000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 35
+  },
+  {
+   "type": "bend_left",
+   "at_m": 35225.6,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 35321.6,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 35603.6,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "hairpin_right",
+   "at_m": 35947.0,
+   "side": "left",
+   "source": "calculated",
+   "feature_at_m": 36037.0
+  },
+  {
+   "type": "km_stone",
+   "at_m": 36000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 36
+  },
+  {
+   "type": "bend_right",
+   "at_m": 36182.6,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 36347.6,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 36582.5,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 36665.5,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 36821.5,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 36897.5,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 37000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 37
+  },
+  {
+   "type": "bend_left",
+   "at_m": 37028.5,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 37289.5,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 37379.5,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 37548.5,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 37635.5,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 38000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 38
+  },
+  {
+   "type": "bend_left",
+   "at_m": 38220.4,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 38665.4,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 38886.4,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 39000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 39
+  },
+  {
+   "type": "bend_right",
+   "at_m": 39090.4,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 39241.4,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 39314.4,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "hairpin_left",
+   "at_m": 39367.5,
+   "side": "left",
+   "source": "calculated",
+   "feature_at_m": 39457.5
+  },
+  {
+   "type": "bend_left",
+   "at_m": 39628.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 39747.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 39841.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 39881.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 39993.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 40000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 40
+  },
+  {
+   "type": "bend_left",
+   "at_m": 40051.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 40463.3,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 40902.2,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 41000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 41
+  },
+  {
+   "type": "hairpin_left",
+   "at_m": 41113.0,
+   "side": "left",
+   "source": "calculated",
+   "feature_at_m": 41203.0
+  },
+  {
+   "type": "speed_limit",
+   "at_m": 41197.2,
+   "side": "left",
+   "source": "osm",
+   "kmh": "40",
+   "osm_way": 45748761
+  },
+  {
+   "type": "place_name",
+   "at_m": 41203.2,
+   "side": "left",
+   "source": "osm",
+   "name": "Narkanda",
+   "name_hi": "नारकंडा",
+   "osm_node": 582671315
+  },
+  {
+   "type": "bend_right",
+   "at_m": 41330.2,
+   "side": "left",
+   "source": "calculated"
+  }
+ ]
+}

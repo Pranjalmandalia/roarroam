@@ -1,7 +1,7 @@
-"""Signs for riders leaving Manali, on the main road and the highway. Every entry says where it came from."""
+"""Signs for riders leaving town, on the main road and the highway. Every entry says where it came from."""
 import json
 import numpy as np
-from common import OUT, hairpins
+from common import OUT, R, hairpins
 
 
 def along(p, step, places, speeds, tunnels=(), **where):
@@ -73,12 +73,12 @@ def along(p, step, places, speeds, tunnels=(), **where):
 
 def main():
     route, lanes = (json.loads((OUT / f).read_text()) for f in ("route.json", "streets.json"))
-    signs = along(np.array(route["points"]), route["step_m"], route["places"], route["segments"])
+    signs = along(np.array(route["points"]), route["step_m"], route["places"], route["segments"], route.get("tunnels", []))
     for k, s in enumerate(lanes["streets"]):
         if s["kind"] == "highway":
             signs += along(np.array(s["points"]), s["step_m"], s["places"], s.get("limits", s["tunnels"]), s["tunnels"], street=k)
     (OUT / "signs.json").write_text(json.dumps(
-        {"direction": "Leaving Manali", "signs": signs}, ensure_ascii=False, indent=1))
+        {"direction": f"Leaving {R.LEAVING}", "signs": signs}, ensure_ascii=False, indent=1))
     (OUT / "attribution.json").write_text(json.dumps({"credits": [
         {"data": "Roads, places, buildings and rivers", "short": "© OpenStreetMap contributors",
          "text": "© OpenStreetMap contributors",

@@ -1,28 +1,18 @@
-"""Manali's buildings, shopfronts, parked vehicles and power lines along the streets.
+"""The town's buildings, shopfronts, parked vehicles and power lines along the streets.
 
 Footprints and names come from OpenStreetMap. The map has no heights or looks, and misses many houses: those are
 filled in and marked generated. Styles follow open photos and street videos of each part of town, by eye.
 """
 import json
+from collections import defaultdict
 import numpy as np
 from scipy.spatial import cKDTree
-from common import OUT, half_widths, load_osm, to_local
+from common import OUT, R, half_widths, load_osm, to_local
 from features import Ground
-from streets import TOWN, in_town
+from streets import in_boxes, in_town
 
 KINDS = ("shop", "amenity", "tourism")
 SKIP = {"viewpoint", "toilets", "parking", "information", "attraction", "picnic_site", "atm", "caravan_site", "drinking_water", "bench", "shelter", "place_of_worship", "school", "hospital"}
-BUSY = {"The Mall", "The Mall Road", "Peddler Street", "Manu Mandir Street", "Model Town Road", "Gurudwara Road", "School Road", "Vashisht Temple Road", "Ardarsh Market", "Siyali Mahadev Market"}
-MARKS = {"Hadimba Devi Temple": "hadimba"}
-
-
-def zone(q):
-    e, n = q
-    if n < -7990 or n > -6400 and e < -1850 or n > -5150 and e > -1350 or e < -1950 and n < -7050 or e < -1300 and n < -7450:
-        return "village"                              # Old Manali, Vashisht, Dhungri, Siyal: stone, timber and slate among the guest houses
-    if -1420 < e < -880 and -7700 < n < -7000:
-        return "bazaar"                               # Mall Road and Model Town: brick and plaster, three to five floors
-    return "hotels"
 
 
 def box_of(g):
@@ -64,19 +54,27 @@ def main():
     route = json.loads((OUT / "route.json").read_text())
     rp = np.array(route["points"])
     rh = half_widths(np.arange(len(rp)) * route["step_m"])
-    keep = in_town(rp)
-    lines = [dict(name="Manali-Leh", kind="trunk", p=rp[keep], half=rh[keep][0], bridges=[(g["from_m"], g["to_m"]) for g in route["segments"] if g.get("bridge") == "yes"], step=route["step_m"])]
+    keep, step = in_town(rp), route["step_m"]
+    for t in route.get("tunnels", []):
+        keep[int(t["from_m"] / step):int(t["to_m"] / step) + 2] = False
+    kept = np.flatnonzero(keep)
+    local = lambda m: float(np.searchsorted(kept, m / step) * step)        # the main road may pass through town in several pieces
+    gaps = [(k * step, k * step) for k in np.flatnonzero(np.diff(kept) > 1)]
+    lines = [dict(name=route["name"], kind="trunk", p=rp[keep], half=rh[keep][0], bridges=gaps + [(local(g["from_m"]), local(g["to_m"])) for g in route["segments"] if g.get("bridge") == "yes"], step=step)]
     lines += [dict(name=s["name"], kind=s["kind"], p=np.array(s["points"]), half=s["width_m"] / 2, bridges=[(b["from_m"], b["to_m"]) for b in s["bridges"]], step=s["step_m"]) for s in town["streets"] if s["kind"] != "highway" or s.get("through")]
     P = np.vstack([s["p"] for s in lines])
     H = np.concatenate([np.full(len(s["p"]), s["half"]) for s in lines])
     who = np.concatenate([np.full(len(s["p"]), k) for k, s in enumerate(lines)])
     first = np.cumsum([0] + [len(s["p"]) for s in lines])
     tree, ground = cKDTree(P[:, :2]), Ground()
-    wet = np.vstack([np.array(r["points"])[:, :2] for r in town["rivers"]])
-    wet_half = np.concatenate([np.full(len(r["points"]), r["width"] / 2) for r in town["rivers"]])
+    wet = np.vstack([np.array(r["points"])[:, :2] for r in town["rivers"]] or [[[1e6, 1e6]]])
+    wet_half = np.concatenate([np.full(len(r["points"]), r["width"] / 2) for r in town["rivers"]] or [[0.]])
     river = cKDTree(wet)
     spec = json.loads((OUT / "ground.json").read_text())["cover"]
     cover = np.fromfile(OUT / "cover.bin", "u1").reshape(spec["height"], spec["width"])
+
+    def zone(q):
+        return R.zone(*q, lines[who[tree.query(q)[1]]]["name"])
 
     def cover_at(q):
         return cover[int((spec["north"] - q[1]) / spec["cell"]), int((q[0] - spec["west"]) / spec["cell"])]
@@ -90,10 +88,15 @@ def main():
     ids = list(nodes)
     xy = dict(zip(ids, to_local([nodes[i]["lat"] for i in ids], [nodes[i]["lon"] for i in ids])))
     houses, shapes, moved, dropped = [], [], 0, 0
+    blocks = defaultdict(list)                       # outlines by 60 m square, to find neighbours quickly
+
+    def close(q):
+        a, b = (q // 60).astype(int)
+        return [s for x in (a - 1, a, a + 1) for y in (b - 1, b, b + 1) for s in blocks[x, y]]
 
     def add(c, a, size, levels, name, what, osm, generated, face=None):
         feet = [ground.at(*q) for q in rim(c, a, size)]
-        if None in feet or max(feet) - min(feet) > 9:
+        if None in feet or max(feet) - min(feet) > R.STEEPEST:
             return None
         i = int(tree.query(c)[1])
         out = (P[i, :2] if face is None else face) - c
@@ -106,8 +109,10 @@ def main():
                  zone=zone(c), gap=float(np.hypot(*(P[j, :2] - front)) - H[j]), road=float(P[j, 2]), street=int(who[j]), name=name, what=what, osm=osm, generated=generated)
         houses.append(o)
         shapes.append(corners(c, a, size))
+        blocks[tuple((shapes[-1][0] // 60).astype(int))].append(shapes[-1])
         return o
 
+    own = {m.get("way") for m in R.MARKS.values()}
     for key, w in ways.items():
         t = w.get("tags", {})
         g = np.array([xy[i] for i in w["nodes"] if i in xy])
@@ -116,7 +121,7 @@ def main():
         c, a, size = box_of(g)
         if size.min() < 2.5 or size.max() > 90:
             continue
-        if t.get("name") in MARKS or np.hypot(*(c - [-1792, -6832])) < 16:
+        if t.get("name") in R.MARKS or key in own or any(np.hypot(c[0] - e, c[1] - n) < r for e, n, r in R.CLEAR):
             continue
         # Map footprints and estimated street widths can overlap a little: trim, then nudge the house back.
         need = .25 - room(rim(c, a, size)).min()
@@ -135,11 +140,31 @@ def main():
         levels = t.get("building:levels", "")
         area = size.prod()
         z = zone(c)
-        guess = 1 if area < 45 else {"village": 2, "hotels": 3, "bazaar": 4}[z] - (area < 90) + int(rng.random() < .35)
+        guess = 1 if area < 45 else R.FLOORS[z] - (area < 90) + int(rng.random() < .35)
         add(c, a, size, int(levels) if levels.isdigit() else guess, t.get("name"), None, f"way/{key}", False)
     real = len(houses)
 
-    marks, pois = [], []
+    # Famous buildings, made one by one in the game. The footprint is a better guide than a pin.
+    marks, pois, yards = [], [], []
+    for name, m in R.MARKS.items():
+        found = [(kind, key, o) for kind, items in (("way", ways), ("node", nodes)) for key, o in items.items() if o.get("tags", {}).get("name") == name]
+        kind, key, o = ("way", m["way"], ways[m["way"]]) if "way" in m else found[0]
+        g = np.array([xy[i] for i in o["nodes"] if i in xy] if kind == "way" else [xy[key]])
+        q = g.mean(0)
+        marks.append(dict(kind=m["kind"], name=m["name"], what=m.get("what"), e=q[0], n=q[1], h=ground.at(*q), osm=f"{kind}/{key}"))
+        if m.get("box"):
+            c, a, size = box_of(g)
+            marks[-1].update(e=c[0], n=c[1], angle=a, length=size[0], depth=size[1])
+            yards.append(corners(c, a, size))
+        if "yard" in m:                                                 # kept free of trees
+            marks[-1].update(length=m["yard"], depth=m["yard"])
+        if "way" in m:                                                  # stands on the street, its front to it
+            c, a, size = box_of(g)
+            i = tree.query(rim(c, a, size))[1]
+            i = i[np.argmin(np.hypot(*(P[i, :2] - rim(c, a, size)).T) - H[i])]
+            a += np.pi * ((P[i, :2] - c) @ [-np.sin(a), np.cos(a)] > 0)
+            marks[-1].update(e=c[0], n=c[1], h=P[i, 2], angle=a, length=size[0], depth=size[1])
+            yards.append(corners(c, a, size))
     for kind, items in (("node", nodes), ("way", ways)):
         for key, o in items.items():
             t = o.get("tags", {})
@@ -150,15 +175,12 @@ def main():
             if not ll or not in_town(np.mean(ll, 0))[0]:
                 continue
             q = np.mean(ll, 0)
-            if t["name"] in MARKS:
-                if any(m["kind"] == MARKS[t["name"]] for m in marks):
-                    if kind == "way":                             # the footprint is a better guide than the pin
-                        marks[:] = []
-                    else:
-                        continue
-                marks.append(dict(kind=MARKS[t["name"]], name="Hadimba Temple", e=q[0], n=q[1], h=ground.at(*q), osm=f"{kind}/{key}"))
+            if t["name"] in R.MARKS:
+                continue
             elif what not in SKIP:
                 pois.append(dict(name=t.get("name:en", t["name"]), what=what, q=q, osm=f"{kind}/{key}"))
+
+    yards += [corners(np.array([q["e"], q["n"]]), q["angle"], (q["length"], q["depth"])) for q in R.SQUARES]
 
     def fits(c, a, size, gap=.35):
         box = corners(c, a, size, gap)
@@ -167,7 +189,7 @@ def main():
         d, i = river.query(rim(c, a, size))
         if (d < wet_half[i] + 3).any():
             return False
-        return not any(abs(s[0] - box[0]).max() < 60 and clash(s, box) for s in shapes) and all(np.hypot(m["e"] - c[0], m["n"] - c[1]) > 26 for m in marks)
+        return not any(abs(s[0] - box[0]).max() < 60 and clash(s, box) for s in close(box[0]) + yards) and all(np.hypot(m["e"] - c[0], m["n"] - c[1]) > R.MARKS[k]["clear"] for k, m in zip(R.MARKS, marks))
 
     def tangent(i):
         s = lines[who[i]]["p"]
@@ -196,7 +218,7 @@ def main():
                 for w, dep in ((8.5, 8.), (6., 6.5), (4.6, 5.)):
                     c = P[i, :2] + v * shift + nrm * (max(H[i] + 1.4 + dep / 2, d if d > H[i] + 5 else 0))
                     a = np.arctan2(v[1], v[0])
-                    if fits(c, a, np.array([w, dep])) and add(c, a, np.array([w, dep]), {"village": 2, "hotels": 3, "bazaar": 3}[zone(c)], m["name"], m["what"], m["osm"], True):
+                    if fits(c, a, np.array([w, dep])) and add(c, a, np.array([w, dep]), min(3, R.FLOORS[zone(c)]), m["name"], m["what"], m["osm"], True):
                         placed, done = placed + 1, True
                         break
                 if done:
@@ -204,7 +226,8 @@ def main():
         lost += not done
 
     # Houses the map misses, along streets in built-up ground.
-    for k, s in enumerate(lines):
+    mapped = cKDTree([[h["e"], h["n"]] for h in houses[:real]]) if real else None
+    for k, s in enumerate(lines if R.FILL else []):
         if s["kind"] in ("trunk", "trunk_link") and k:
             continue
         for side in (-1, 1):
@@ -214,27 +237,32 @@ def main():
                 q, v = P[i, :2], tangent(i)
                 nrm = np.array([v[1], -v[0]]) * side
                 w, dep, back = rng.uniform(6, 11.5), rng.uniform(6.5, 9.5), rng.uniform(1.1, 2.4)
-                near = sum(np.hypot(h["e"] - q[0], h["n"] - q[1]) < 45 for h in houses[:real])
+                near = len(mapped.query_ball_point(q, 45)) if real else 0
                 built = near + 2 * (cover_at(q + nrm * 12) == 50)
-                want = .95 if s["name"] in BUSY else .75 if built >= 4 else .45 if built >= 2 else 0
+                if isinstance(R.FILL, tuple) and in_boxes(q, [R.FILL])[0]:      # the map has all the houses here
+                    u += 10
+                    continue
+                want = .95 if s["name"] in R.BUSY else .75 if built >= 4 else .45 if built >= 2 else 0
                 bridge = any(a - 9 < u < b + 9 for a, b in s["bridges"])
                 c = q + nrm * (s["half"] + back + dep / 2)
                 a = np.arctan2(v[1], v[0])
                 if rng.random() < want and not bridge and fits(c, a, np.array([w, dep])):
-                    base = {"village": 2, "hotels": 2, "bazaar": 3}[zone(c)]
+                    base = max(2, R.FLOORS[zone(c)] - 1)
                     add(c, a, np.array([w, dep]), base + int(rng.random() < .5) - int(rng.random() < .25), None, None, None, True, face=q)
-                u += w + rng.uniform(.5, 2.5) if s["name"] in BUSY else w + rng.uniform(1, 9)
+                u += w + rng.uniform(.5, 2.5) if s["name"] in R.BUSY else w + rng.uniform(1, 9)
 
     # Open shops: ground floors on the busy streets, and anything with a name on the map.
     shops = []
     for h in houses:
         name = lines[h["street"]]["name"]
-        open_ = h["what"] or name in BUSY and rng.random() < .85 or h["zone"] == "bazaar" and rng.random() < .5
+        open_ = h["what"] or name in R.BUSY and rng.random() < .85 or h["zone"] == "bazaar" and rng.random() < .5
         h["shop"] = bool(open_ and h["gap"] < (22 if h["what"] else 7) and abs(h["road"] - h["low"]) < 3.2 and h["width"] > 3.4)
         nx, ny = np.sin(h["yaw"]), np.cos(h["yaw"])
         f = np.array([h["e"] + nx * h["depth"] / 2, h["n"] + ny * h["depth"] / 2])
         z = ground.at(*(f + np.array([nx, ny]) * .8))
         h["floor"] = max(h["low"], min(h["road"] + .1, h["high"] + .3)) if h["gap"] < 7 else h["high"]
+        if h["floor"] - h["low"] > 9 or R.STEEPEST > 9:                        # on a steep slope part of the storeys lie below the street
+            h["levels"] = max(1 + (h["gap"] < 7), h["levels"] - int((h["floor"] - h["low"]) / 4))
         if h["shop"] and z is not None:
             what = h["what"] or str(rng.choice(["clothes", "general", "gift", "cafe", "clothes"]))
             shops.append(dict(e=f[0], n=f[1], h=h["floor"], yaw=h["yaw"], width=min(h["width"], 13), depth=0, name=h["name"] if h["what"] else None, what=what, osm=h["osm"], generated=not h["what"]))
@@ -262,7 +290,7 @@ def main():
                         kept.append({**r, "from_m": round(float(run), 1), "to_m": round(float(m), 1)})
                     run = None
         road["barriers"] = kept
-    clear_rails(route, rp, rh, cKDTree(P[first[1]:, :2]), False, 9000)
+    clear_rails(route, rp, rh, cKDTree(P[first[1]:, :2]), False, np.inf)
     for k, s in enumerate(town["streets"]):
         if s.get("through"):
             p = np.array(s["points"])
@@ -287,7 +315,7 @@ def main():
                     z = ground.at(*q)
                     other = [j for j in tree.query_ball_point(q, 5) if who[j] != k]
                     bridge = any(a - 8 < u < b + 8 for a, b in s["bridges"])
-                    if free and not other and not bridge and z is not None and abs(z - P[i, 2]) < .7 and rng.random() < (.5 if s["name"] in BUSY or s["kind"] == "tertiary" else .22) and s["kind"] != "pedestrian" and (s["kind"] != "highway" or H2.query(q)[0] < 14):
+                    if free and not other and not bridge and z is not None and abs(z - P[i, 2]) < .7 and rng.random() < (.5 if s["name"] in R.BUSY or s["kind"] == "tertiary" else .22) and s["kind"] != "pedestrian" and (s["kind"] != "highway" or H2.query(q)[0] < 14):
                         way = v * (-side if rng.random() < .75 else side)
                         j = min(i + 1, first[k + 1] - 1)
                         slope = (P[j, 2] - P[max(first[k], i - 1), 2]) / (2 * s["step"])
@@ -311,10 +339,17 @@ def main():
         i = int(cKDTree(P[first[1]:, :2]).query(q)[1]) + first[1]
         k = who[i]
         spots.append(dict(name=label, street=int(k - 1), at_m=round(float((i - first[k]) * lines[k]["step"]), 1), back=bool(tangent(i) @ (np.array(look) - P[i, :2]) < 0)))
-    spot("Mall Road", (-985, -7180), (-1010, -7380))
-    spot("Old Manali bridge", (-1912.5, -6339), (-1900.5, -6354))      # on the Old Manali side, about to cross towards Sissu
-    spot("Hadimba Temple", (-1700, -6915), (-1792, -6832))
-    spot("Vashisht", (-1155, -5080), (-1152, -4949))
+    for name, at, look in R.SPOTS:
+        spot(name, at, look)
+
+    # Open squares, with lamps along both long sides where no road runs.
+    squares = []
+    for q in R.SQUARES:
+        c = np.array([q["e"], q["n"]])
+        rows = [c + [x, side * (q["depth"] / 2 - 4)] for side in (-1, 1) for x in np.arange(6 - q["length"] / 2, q["length"] / 2, 18)]
+        squares.append(dict(q, h=ground.at(*c), lamps=[[round(float(v), 2) for v in (*p, ground.at(*p))] for p in rows if room([p]).min() > .8],
+                            flag=[*q["flag"], round(float(ground.at(*q["flag"])), 2)]))
+        print("  flag stands", round(float(room([q["flag"]]).min()), 1), "m from the road")
 
     def tidy(o):
         return {k: round(float(v), 3 if k in ("yaw", "pitch") else 2) if isinstance(v, (float, np.floating)) else int(v) if isinstance(v, np.integer) else v for k, v in o.items() if v is not None}
@@ -323,9 +358,9 @@ def main():
             h.pop(k)
     (OUT / "town.json").write_text(json.dumps(dict(
         source="OpenStreetMap footprints and names. Floors, styles and items marked generated are invented to fill the scene.",
-        spots=spots, marks=[tidy(m) for m in marks], houses=[tidy(h) for h in houses], shops=[tidy(o) for o in shops], vehicles=[tidy(o) for o in vehicles], poles=[tidy(o) for o in poles]),
+        spots=spots, marks=[tidy(m) for m in marks + squares], houses=[tidy(h) for h in houses], shops=[tidy(o) for o in shops], vehicles=[tidy(o) for o in vehicles], poles=[tidy(o) for o in poles]),
         ensure_ascii=False, separators=(",", ":")))
-    print(f"{len(houses)} buildings in Manali: {real} from the map ({moved} trimmed off the street, {dropped} left out), {len(houses) - real} filled in; "
+    print(f"{len(houses)} buildings in town: {real} from the map ({moved} trimmed off the street, {dropped} left out), {len(houses) - real} filled in; "
           f"{placed} named places, {lost} with no room; {len(shops)} shopfronts, {len(vehicles)} parked vehicles, {len(poles)} poles")
     print("  start points:", spots, "| landmarks:", [m["kind"] for m in marks])
 

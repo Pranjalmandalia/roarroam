@@ -1,0 +1,26 @@
+{
+  "town": "Mandi",
+  "start": {
+    "name": "Bilaspur",
+    "at_m": 60
+  },
+  "intro": "Low green hills and the plain of Sundernagar, on to the old temple town of Mandi on the Beas.",
+  "card": "Bilaspur to Mandi",
+  "finish": "You made it. Press G for your ride card.",
+  "roads": [
+    {
+      "from_km": 0,
+      "name": "Bilaspur to Mandi",
+      "cruise": 15,
+      "traffic": 14
+    }
+  ],
+  "streets": {
+    "cruise": 7,
+    "traffic": 6
+  },
+  "highways": {
+    "cruise": 10,
+    "traffic": 9
+  }
+}

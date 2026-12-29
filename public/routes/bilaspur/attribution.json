@@ -1,0 +1,37 @@
+{
+ "credits": [
+  {
+   "data": "Roads, places, buildings and rivers",
+   "short": "© OpenStreetMap contributors",
+   "text": "© OpenStreetMap contributors",
+   "licence": "ODbL 1.0",
+   "url": "https://www.openstreetmap.org/copyright"
+  },
+  {
+   "data": "Elevation, modified: smoothed along the road, with cut and fill and added fine relief",
+   "short": "Elevation: Copernicus WorldDEM-30 © DLR, Airbus",
+   "text": "Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+   "url": "https://registry.opendata.aws/copernicus-dem/"
+  },
+  {
+   "data": "Ground colour, median of cloud-free scenes",
+   "short": "Contains modified Copernicus Sentinel data 2021-2026",
+   "text": "Contains modified Copernicus Sentinel data 2021-2026",
+   "url": "https://registry.opendata.aws/sentinel-2-l2a-cogs/"
+  },
+  {
+   "data": "Land cover, used to place trees, bushes and rocks",
+   "short": "© ESA WorldCover 2021",
+   "text": "© ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+   "licence": "CC BY 4.0",
+   "url": "https://esa-worldcover.org/"
+  },
+  {
+   "data": "Rock and loose stone surfaces: marble_cliff_02, rock_ground_02",
+   "short": "Textures: Poly Haven (CC0)",
+   "text": "marble_cliff_02 and rock_ground_02 by Poly Haven",
+   "licence": "CC0",
+   "url": "https://polyhaven.com/license"
+  }
+ ]
+}

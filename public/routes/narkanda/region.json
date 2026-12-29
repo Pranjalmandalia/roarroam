@@ -1,0 +1,26 @@
+{
+  "town": "Narkanda",
+  "start": {
+    "name": "Fagu",
+    "at_m": 60
+  },
+  "intro": "Apple country: along the high ridge from Fagu through Theog to Narkanda.",
+  "card": "Hindustan–Tibet Road, Fagu to Narkanda",
+  "finish": "You made it. Press G for your ride card.",
+  "roads": [
+    {
+      "from_km": 0,
+      "name": "Hindustan–Tibet Road, Fagu to Narkanda",
+      "cruise": 15,
+      "traffic": 14
+    }
+  ],
+  "streets": {
+    "cruise": 7,
+    "traffic": 6
+  },
+  "highways": {
+    "cruise": 10,
+    "traffic": 9
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "town": "Bilaspur",
+  "start": {
+    "name": "Ghanaharet",
+    "at_m": 60
+  },
+  "intro": "Down from the pine hills of Shimla to the wide Sutlej at Bilaspur.",
+  "card": "Shimla to Bilaspur",
+  "finish": "You made it. Press G for your ride card.",
+  "roads": [
+    {
+      "from_km": 0,
+      "name": "Shimla to Bilaspur",
+      "cruise": 15,
+      "traffic": 14
+    }
+  ],
+  "streets": {
+    "cruise": 7,
+    "traffic": 6
+  },
+  "highways": {
+    "cruise": 10,
+    "traffic": 9
+  }
+}

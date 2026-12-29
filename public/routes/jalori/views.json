@@ -1,0 +1,207 @@
+{
+ "note": "Worked out from the heights. Names are from OpenStreetMap where named is true.",
+ "views": [
+  {
+   "at_m": 10143.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    9739.6,
+    -13833.9,
+    1620.5
+   ]
+  },
+  {
+   "at_m": 12262.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    10123.5,
+    -14778.9,
+    1554.3
+   ]
+  },
+  {
+   "at_m": 13702.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    9966.6,
+    -15705.2,
+    1556.1
+   ]
+  },
+  {
+   "at_m": 15142.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    10211.0,
+    -14480.5,
+    1484.9
+   ]
+  },
+  {
+   "at_m": 17302.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    7896.9,
+    -11923.7,
+    2026.3
+   ]
+  },
+  {
+   "at_m": 18822.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    7135.0,
+    -9408.6,
+    2147.6
+   ]
+  },
+  {
+   "at_m": 21102.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    8522.8,
+    -11845.9,
+    1898.7
+   ]
+  },
+  {
+   "at_m": 22982.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    7658.0,
+    -10173.0,
+    2172.9
+   ]
+  },
+  {
+   "at_m": 24301.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    8672.3,
+    -9969.5,
+    1945.7
+   ]
+  },
+  {
+   "at_m": 26141.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    6986.8,
+    -8453.0,
+    2092.8
+   ]
+  },
+  {
+   "at_m": 27941.6,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    9225.3,
+    -10119.1,
+    2118.8
+   ]
+  },
+  {
+   "at_m": 29501.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    10760.6,
+    -12835.5,
+    2033.9
+   ]
+  },
+  {
+   "at_m": 30861.4,
+   "name": "View of Sakirn Top",
+   "named": true,
+   "target": [
+    5689.5,
+    1871.2,
+    3320.2
+   ]
+  },
+  {
+   "at_m": 33141.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    1215.6,
+    419.2,
+    2420.1
+   ]
+  },
+  {
+   "at_m": 34701.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2856.5,
+    -647.0,
+    2136.9
+   ]
+  },
+  {
+   "at_m": 36100.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    3411.7,
+    -1960.9,
+    2397.8
+   ]
+  },
+  {
+   "at_m": 46860.0,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    1491.5,
+    2441.0,
+    1789.5
+   ]
+  },
+  {
+   "at_m": 48419.9,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    1233.4,
+    3356.2,
+    1789.0
+   ]
+  },
+  {
+   "street": 2,
+   "at_m": 303.0,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    1406.4,
+    5024.7,
+    1638.2
+   ]
+  },
+  {
+   "street": 5,
+   "at_m": 442.3,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    -5000.8,
+    12411.7,
+    1170.9
+   ]
+  }
+ ]
+}

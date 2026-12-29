@@ -4,15 +4,12 @@ import json
 import numpy as np
 from scipy.linalg import solveh_banded
 from scipy.ndimage import gaussian_filter1d
-from common import (Dem, LAT0, LOCAL, LON0, MAX_GRADE, MIN_RADIUS, OUT, STYLES, PLACES, STEP,
+from scipy.spatial import cKDTree
+from common import (Dem, LAT0, LOCAL, LON0, MAX_GRADE, MIN_RADIUS, OUT, R, STEP,
                     chainage, load_osm, to_local, to_lonlat)
 
+SHORT_BORE, LONG_BRIDGE = 40, 100                      # metres
 MAIN = {"trunk", "primary", "secondary", "tertiary"}  # keeps the route off back lanes
-
-
-def is_old_highway(t):
-    """NH3 up to the Palchan fork, then the road tagged old_ref=NH3."""
-    return t.get("ref") == "NH3" or t.get("old_ref") == "NH3"
 
 
 def find_route(nodes, ways):
@@ -26,20 +23,20 @@ def find_route(nodes, ways):
             continue
         for a, b in zip(w["nodes"], w["nodes"][1:]):
             d = float(np.hypot(*(xy[a] - xy[b])))
-            cost = d if is_old_highway(t) else 3 * d  # stay on the highway where there is one
+            cost = d * R.CLASS.get(t["highway"], 2) if hasattr(R, "CLASS") else d if R.is_main(t) else 3 * d  # stay on the highway where there is one
             graph.setdefault(a, []).append((b, cost, w["id"]))
             graph.setdefault(b, [])
             if t.get("oneway") != "yes":
                 graph[b].append((a, cost, w["id"]))
-            if is_old_highway(t):
+            if R.is_main(t):
                 highway |= {a, b}
     place = {n["tags"]["name"]: n for n in nodes.values()
-             if n.get("tags", {}).get("name") in PLACES
-             and ("place" in n["tags"] or "mountain_pass" in n["tags"])}
+             if n.get("tags", {}).get("name") in R.PLACES
+             and ("place" in n["tags"] or "mountain_pass" in n["tags"] or n["tags"].get("amenity") == "bus_station")}
     stops = []
-    for name in PLACES:
-        p = to_local(place[name]["lat"], place[name]["lon"])[0]
-        pool = graph if name == "Manali" else highway
+    for at in getattr(R, "VIA", None) or [(place[name]["lat"], place[name]["lon"]) for name in R.PLACES] + ([R.END] if R.END else []):
+        p = to_local(*at)[0]
+        pool = highway if stops else graph
         stops.append(min(pool, key=lambda i: np.hypot(*(xy[i] - p))))
 
     path, used = [stops[0]], []
@@ -64,7 +61,37 @@ def find_route(nodes, ways):
         for n, w in reversed(leg):
             path.append(n)
             used.append(w)
+    if hasattr(R, "VIA"):                               # a point on the way may lie off the road: leave out the trip there and back
+        first, k = {}, 0
+        while k < len(path):
+            if path[k] in first:
+                j = first[path[k]]
+                for n in path[j + 1:k]:
+                    first.pop(n, None)
+                del path[j + 1:k + 1], used[j:k]
+                k = j
+            first[path[k]] = k
+            k += 1
     return path, used, stops, place, np.array([xy[i] for i in path])
+
+
+def passed(nodes, line, step, h):
+    """The named places a road stage goes by, each where it is closest."""
+    out = []
+    for name in R.PLACES:
+        near = []
+        for n in nodes.values():
+            t = n.get("tags", {})
+            if t.get("name") == name and ("place" in t or "mountain_pass" in t or t.get("natural") == "saddle"):
+                d = np.hypot(*(line - to_local(n["lat"], n["lon"])[0]).T)
+                near.append((float(d.min()), int(d.argmin()), n))
+        if not near or min(near, key=lambda q: q[0])[0] > 900:
+            print("  not by the road:", name)
+            continue
+        _, i, n = min(near, key=lambda q: q[0])
+        out.append({"name": R.SHORT.get(name, name), "name_hi": n["tags"].get("name:hi"), "at_m": round(i * step, 1),
+                    "height_m": round(float(h[i]), 1), "osm_node": n["id"], "source": "osm"})
+    return sorted(out, key=lambda p: p["at_m"])
 
 
 def smooth_line(p):
@@ -173,9 +200,6 @@ def main():
     s = chainage(line)
     step = float(s[-1] / (len(line) - 1))
     lon, lat = to_lonlat(line[:, 0], line[:, 1])
-    dem = Dem().at(lon, lat)
-    h = fit_heights(dem, step)
-
     # Chainage on the fitted line of each map vertex, searched forwards only so that
     # neighbouring legs of a switchback are never confused.
     raw_s, at, k = chainage(raw), [], 0
@@ -186,6 +210,20 @@ def main():
         k = lo + int(np.argmin(np.hypot(*(line[lo:hi] - p).T)))
         at.append(k * step)
     at[-1] = s[-1]
+
+    # Heights: straight through tunnels and over long bridges, where the height data shows something else.
+    dem, tunnels = Dem().at(lon, lat), []
+    for a, b, wid in runs(used):
+        t, a, b = ways[wid]["tags"], at[a], at[b]
+        bore = t.get("tunnel") == "yes" and b - a > SHORT_BORE
+        if bore or t.get("bridge") and b - a > LONG_BRIDGE:
+            i, j = max(0, int(a / step) - 4), min(len(dem) - 1, int(b / step) + 4)
+            dem[i:j + 1] = np.linspace(dem[i], dem[j], j - i + 1)
+        if bore and tunnels and a - tunnels[-1]["to_m"] < 5:
+            tunnels[-1]["to_m"] = round(b, 1)
+        elif bore:
+            tunnels.append(dict(name=t.get("name"), from_m=round(a, 1), to_m=round(b, 1), maxspeed=t.get("maxspeed"), osm_way=wid, shed=False, portals=[]))
+    h = fit_heights(dem, step)
 
     segments = []
     for a, b, wid in runs(used):
@@ -201,26 +239,38 @@ def main():
         segments.append(seg)
 
     places = []
-    for name, stop in zip(PLACES, stops):
+    for name, stop in zip(R.PLACES, stops) if not hasattr(R, "VIA") else ():
         i = path.index(stop)
         t = place[name]["tags"]
-        places.append({"name": name, "name_hi": t.get("name:hi"), "at_m": round(at[i], 1),
+        places.append({"name": R.SHORT.get(name, name), "name_hi": t.get("name:hi"), "at_m": round(at[i], 1),
                        "height_m": round(float(np.interp(at[i], s, h)), 1),
                        "osm_node": place[name]["id"], "source": "osm"})
 
+    villages = []
+    if hasattr(R, "VIA"):
+        places = passed(nodes, line, step, h)
+        homes = [n for n in nodes.values() if n.get("tags", {}).get("place") in ("town", "village", "hamlet", "suburb")]
+        q = to_local([n["lat"] for n in homes], [n["lon"] for n in homes])
+        villages = q[cKDTree(line).query(q)[0] < 260].round().tolist()
+        print(f"  {len(villages)} villages by the road")
+
     OUT.mkdir(parents=True, exist_ok=True)
+    if hasattr(R, "ABOUT"):
+        (OUT / "region.json").write_text(json.dumps(R.ABOUT, ensure_ascii=False, indent=2) + "\n")
     (OUT / "route.json").write_text(json.dumps({
-        "id": "manali-rohtang", "name": "Manali to Rohtang Pass",
+        "id": R.ID, "name": R.NAME,
         "projection": LOCAL, "origin": {"lat": LAT0, "lon": LON0},
         "axes": "points are [east m, north m, height m]; interpolate with Catmull-Rom",
         "step_m": step, "length_m": round(float(s[-1]), 1),
         "points": [[round(float(x), 3), round(float(y), 3), round(float(z), 4)]
                    for (x, y), z in zip(line, h)],
-        "segments": segments, "places": places,
-        "styles": STYLES, "styles_source": "estimated from open photos",
+        "segments": segments, "places": places, **({"tunnels": tunnels} if tunnels else {}), **({"villages": villages} if villages else {}),
+        "styles": R.STYLES, "styles_source": R.STYLES_SOURCE,
         "osm_node_path": path}, ensure_ascii=False, separators=(",", ":")))
     np.savez(OUT.parent.parent.parent / "pipeline/cache/debug.npz", raw=raw, dem=dem, h=h, line=line)
     print(f"route {s[-1]/1000:.2f} km, {len(line)} points, {len(raw)} map vertices")
+    for t in tunnels:
+        print(f"  tunnel {t['name']} km {t['from_m'] / 1000:.2f} to {t['to_m'] / 1000:.2f}")
     for p in places:
         print(f"  {p['name']:13} {p['at_m']/1000:6.2f} km  {p['height_m']:7.1f} m")
 

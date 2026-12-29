@@ -22,6 +22,7 @@ export class Heap {
     }
     if (g.index) for (const i of g.index.array) this.ids.push(at + i); else for (let i = 0; i < p.count; i++) this.ids.push(at + i);
   }
+  get size() { return this.ids.length; }
   mesh(material: T.Material, shadow = true): T.Mesh {
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(this.pos, 3));
@@ -38,22 +39,28 @@ export class Heap {
 export const BOX = new T.BoxGeometry(1, 1, 1), PLANE = new T.PlaneGeometry(1, 1), TUBE = new T.CylinderGeometry(0.5, 0.5, 1, 8), BALL = new T.IcosahedronGeometry(0.5, 1);
 const CELL = 256;                              // shops this close together share a mesh
 
+/** Sorted into the squares of the map they stand in, with the south-west corner of each. */
+function squares<V extends { e: number; n: number }>(all: V[]): [number, number, V[]][] {
+  const found = new Map<string, [number, number, V[]]>();
+  for (const v of all) {
+    const a = Math.floor(v.e / CELL), b = Math.floor(v.n / CELL), key = `${a},${b}`, had = found.get(key);
+    if (had) had[2].push(v); else found.set(key, [a * CELL, b * CELL, [v]]);
+  }
+  return [...found.values()];
+}
+
 /** Shopfronts, stalls, parked vehicles and power lines. Only names from OpenStreetMap are written on the boards. */
 export class Bazaar {
   readonly group = new T.Group();
   private readonly shops: Cells;
-  private readonly far: { e: number; n: number; o: T.Object3D }[] = [];
+  private readonly parked: Cells;
+  private readonly lines: Cells;
 
   constructor(file: BazaarFile) {
     const paint = snow.cover(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: T.DoubleSide }), { from: 0.75, to: 0.95 });
     const goods = new T.MeshStandardMaterial({ vertexColors: true, map: goodsPicture(), roughness: 0.75 });
-    const cells = new Map<string, Shop[]>();
-    for (const s of file.shops) {
-      const key = `${Math.floor(s.e / CELL)},${Math.floor(s.n / CELL)}`;
-      cells.set(key, [...(cells.get(key) ?? []), s]);
-    }
-    this.shops = new Cells([...cells].map(([key, list]): Cell => {
-      const [e, n] = key.split(",").map((v) => Number(v) * CELL), shop = this.shop.bind(this);
+    this.shops = new Cells(squares(file.shops).map(([e, n, list]): Cell => {
+      const shop = this.shop.bind(this);
       return { e: e + CELL / 2, n: n + CELL / 2, *build() {
         const solid = new Heap(), stock = new Heap(), holder = new T.Group();
         holder.position.set(e, 0, -n);
@@ -67,16 +74,18 @@ export class Bazaar {
       m.geometry.dispose();
       if (m.material !== paint && m.material !== goods) { m.material.map.dispose(); m.material.dispose(); }      // its name board
     }));
-    this.group.add(this.shops.group);
-    this.vehicles(file);
-    this.wires(file);
+    this.parked = new Cells(squares(file.vehicles).map(([e, n, list]): Cell => ({ e: e + CELL / 2, n: n + CELL / 2, build: () => this.vehicles(list) })), (o) => { for (const m of o.children as T.InstancedMesh[]) m.dispose(); });
+    const pole = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), wire = new T.LineBasicMaterial({ color: 0x202326, transparent: true, opacity: 0.75 });
+    this.lines = new Cells(squares(file.poles.map((p, i) => ({ e: p.e, n: p.n, i }))).map(([e, n, list]): Cell => ({ e: e + CELL / 2, n: n + CELL / 2, build: () => this.wires(file.poles, list.map((p) => p.i), pole, wire) })),
+      (o) => { for (const m of o.children as T.Mesh[]) m.geometry.dispose(); });
+    this.group.add(this.shops.group, this.parked.group, this.lines.group);
   }
 
   /** Shop goods and parked cars are too small to see from far off. Returns true once the shops in sight stand. */
   update(e: number, n: number, hurry: boolean): boolean {
     const reach = [900, 520, 330][detail.level];
-    for (const f of this.far) f.o.visible = Math.hypot(f.e - e, f.n - n) < reach;
-    return this.shops.update(e, n, reach, hurry);
+    this.lines.update(e, n, reach * 1.5, hurry);
+    return this.parked.update(e, n, reach, hurry) && this.shops.update(e, n, reach, hurry);
   }
 
   private shop(s: Shop, x: number, y: number, solid: Heap, stock: Heap, holder: T.Group) {
@@ -167,35 +176,29 @@ export class Bazaar {
     }
   }
 
-  private vehicles(file: BazaarFile) {
-    const o = new T.Object3D(), c = new T.Color();
-    o.rotation.order = "YXZ";
+  private *vehicles(all: BazaarFile["vehicles"]): Generator<void, T.Object3D> {
+    const o = new T.Object3D(), c = new T.Color(), holder = new T.Group(), at = all[0];
+    holder.position.set(at.e, 0, -at.n); o.rotation.order = "YXZ";
     for (const k of vehicleModels()) {
-      const list = file.vehicles.filter((v) => v.kind === k.kind);
-      if (!list.length) continue;
-      const cells = new Map<string, typeof list>();
-      for (const v of list) { const key = `${Math.floor(v.e / CELL)},${Math.floor(v.n / CELL)}`; cells.set(key, [...(cells.get(key) ?? []), v]); }
-      for (const [mesh, tinted] of k.parts) {
-        for (const [key, mine] of cells) {
-        const m = new T.InstancedMesh(mesh.geometry, mesh.material, mine.length);
-        mine.forEach((v, i) => {
-          o.position.set(v.e, v.h, -v.n); o.rotation.set(v.pitch, -v.yaw, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
+      const list = all.filter((v) => v.kind === k.kind);
+      if (list.length) for (const [mesh, tinted] of k.parts) {
+        const m = new T.InstancedMesh(mesh.geometry, mesh.material, list.length);
+        list.forEach((v, i) => {
+          o.position.set(v.e - at.e, v.h, at.n - v.n); o.rotation.set(v.pitch, -v.yaw, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
           if (tinted) m.setColorAt(i, c.set(k.colours[Math.floor(random(Math.round(v.e * 11 + v.n)) () * k.colours.length)]));
         });
-        m.castShadow = m.receiveShadow = true; m.computeBoundingSphere();
-        const [a, b] = key.split(",").map((v) => (Number(v) + 0.5) * CELL);
-        this.group.add(m); this.far.push({ e: a, n: b, o: m });
-        }
+        m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); holder.add(m); yield;
       }
     }
+    return holder;
   }
 
-  private wires(file: BazaarFile) {
-    const n = file.poles.length, heap = new Heap(), m = new T.Matrix4(), at: number[] = [];
-    if (!n) return;
-    const { e: oe, n: on } = file.poles[0], q = new T.Quaternion(), none = new T.Vector3(1, 1, 1);
-    file.poles.forEach((p, i) => {
-      const a = file.poles[Math.min(n - 1, i + 1)], b = file.poles[Math.max(0, i - 1)], yaw = Math.atan2(a.e - b.e, a.n - b.n);
+  /** mine: which of all the poles stand here. */
+  private *wires(all: BazaarFile["poles"], mine: number[], pole: T.Material, wire: T.Material): Generator<void, T.Object3D> {
+    const n = all.length, heap = new Heap(), m = new T.Matrix4(), at: number[] = [], holder = new T.Group();
+    const { e: oe, n: on } = all[mine[0]], q = new T.Quaternion(), none = new T.Vector3(1, 1, 1);
+    for (const i of mine) {
+      const p = all[i], a = all[Math.min(n - 1, i + 1)], b = all[Math.max(0, i - 1)], yaw = Math.atan2(a.e - b.e, a.n - b.n);
       const x = p.e - oe, z = -(p.n - on), arm = new T.Vector3(Math.cos(yaw), 0, Math.sin(yaw));
       heap.add(TUBE, m.compose(new T.Vector3(x, p.h + 3.8, z), q.identity(), none.clone().set(0.17, 8.6, 0.17)), 0x8c9094);
       q.setFromEuler(new T.Euler(0, -yaw, 0));
@@ -203,17 +206,18 @@ export class Bazaar {
       if (i % 6 === 3) heap.add(BOX, m.compose(new T.Vector3(x, p.h + 5.6, z), q, new T.Vector3(0.8, 0.95, 0.6)), 0x6f7d78);
       for (const d of [-0.65, 0, 0.65]) {
         heap.add(TUBE, m.compose(new T.Vector3(x + arm.x * d, p.h + 7.82, z + arm.z * d), q, new T.Vector3(0.07, 0.18, 0.07)), 0x7a3b2a);
-        const next = file.poles[i + 1];
+        const next = all[i + 1];
         if (!next || next.line !== p.line || Math.hypot(next.e - p.e, next.n - p.n) > 75) continue;
-        const nx = next.e - oe, nz = -(next.n - on), after = file.poles[Math.min(n - 1, i + 2)], turn = Math.atan2(after.e - p.e, after.n - p.n);
+        const nx = next.e - oe, nz = -(next.n - on), after = all[Math.min(n - 1, i + 2)], turn = Math.atan2(after.e - p.e, after.n - p.n);
         const from = [x + arm.x * d, p.h + 7.9, z + arm.z * d], to = [nx + Math.cos(turn) * d, next.h + 7.9, nz + Math.sin(turn) * d];
         for (let k = 0; k < 10; k++) for (const u of [k / 10, (k + 1) / 10]) at.push(...from.map((v, j) => v + (to[j] - v) * u - (j === 1 ? 4 * 0.7 * u * (1 - u) : 0)));
       }
-    });
-    const poles = heap.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })), g = new T.BufferGeometry();
+      yield;
+    }
+    const g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(at, 3));
-    const lines = new T.LineSegments(g, new T.LineBasicMaterial({ color: 0x202326, transparent: true, opacity: 0.75 }));
-    for (const o of [poles, lines]) { o.position.set(oe, 0, -on); this.group.add(o); }
+    holder.position.set(oe, 0, -on); holder.add(heap.mesh(pole), new T.LineSegments(g, wire));
+    return holder;
   }
 }
 

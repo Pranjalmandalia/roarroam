@@ -1,6 +1,15 @@
 import * as T from "three";
 import type { Stop } from "./stops";
-import { menuPicture } from "./textures";
+import { menuPicture, once } from "./textures";
+
+/** One soft cloud of steam. */
+const puff = once(() => {
+  const g = document.createElement("canvas").getContext("2d")!;
+  g.canvas.width = g.canvas.height = 64;
+  const f = g.createRadialGradient(32, 32, 2, 32, 32, 32); f.addColorStop(0, "rgba(255,255,255,.55)"); f.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = f; g.fillRect(0, 0, 64, 64);
+  return new T.CanvasTexture(g.canvas);
+});
 
 export const BITES = 6;
 type Put = (g: T.BufferGeometry, m: T.Material, x: number, y: number, z: number, parent?: T.Object3D) => T.Mesh;
@@ -69,13 +78,8 @@ export class Stall {
     if (dish.look === "noodles" || dish.look === "soup") for (let i = 0; i < 5; i++) put(curl, strand, 0, 0, -0.03 + i * 0.006, this.fork).rotation.y = 0.15 * i;
     plate.add(this.fork);
 
-    const g = document.createElement("canvas").getContext("2d")!;
-    g.canvas.width = g.canvas.height = 64;
-    const f = g.createRadialGradient(32, 32, 2, 32, 32, 32); f.addColorStop(0, "rgba(255,255,255,.55)"); f.addColorStop(1, "rgba(255,255,255,0)");
-    g.fillStyle = f; g.fillRect(0, 0, 64, 64);
-    const puff = new T.CanvasTexture(g.canvas);
     for (let i = 0; i < 16; i++) {
-      const s = new T.Sprite(new T.SpriteMaterial({ map: puff, transparent: true, depthWrite: false, opacity: 0 }));
+      const s = new T.Sprite(new T.SpriteMaterial({ map: puff(), transparent: true, depthWrite: false, opacity: 0 }));
       s.userData.from = i < 10 ? new T.Vector3(2.58, 0.85, -0.18) : new T.Vector3(-1.6, 1.25, -0.95);
       s.userData.size = i < 10 ? 0.09 : 0.3;
       this.steam.push(s); this.group.add(s);

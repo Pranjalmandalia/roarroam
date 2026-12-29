@@ -4,7 +4,7 @@ import sys
 import numpy as np
 from scipy.ndimage import map_coordinates
 from scipy.spatial import cKDTree
-from common import FINE, HALF_WIDTH, OUT, chainage, hairpins, half_widths, hermite, load_osm, to_local
+from common import FINE, HALF_WIDTH, OUT, R, chainage, hairpins, half_widths, hermite, load_osm, to_local
 
 rows = []
 
@@ -24,11 +24,14 @@ def main():
     road = hermite(pts, step, s)
     length = chainage(road)[-1] / 1000
     raw_km = chainage(raw)[-1] / 1000
-    check("Route length within 5% of 51 km", abs(length / 51 - 1) <= .05,
-          f"{length:.2f} km ({(length/51-1)*100:+.1f}%); raw map line {raw_km:.2f} km")
-    a, b = road[0, 2], road[-1, 2]
-    check("Start height within 60 m of 2,050 m", abs(a - 2050) <= 60, f"{a:.0f} m ({a-2050:+.0f} m)")
-    check("Finish height within 60 m of 3,978 m", abs(b - 3978) <= 60, f"{b:.0f} m ({b-3978:+.0f} m)")
+    a, b, want = road[0, 2], road[-1, 2], R.EXPECT
+    if want:
+        check(f"Route length within 5% of {want['length_km']} km", abs(length / want["length_km"] - 1) <= .05,
+              f"{length:.2f} km ({(length/want['length_km']-1)*100:+.1f}%); raw map line {raw_km:.2f} km")
+        for name, h, w in (("Start", a, want["start_m"]), ("Finish", b, want["finish_m"])):
+            check(f"{name} height within 60 m of {w:,} m", abs(h - w) <= 60, f"{h:.0f} m ({h-w:+.0f} m)")
+    else:
+        print(f"{length:.2f} km, map line {raw_km:.2f} km, {a:.0f} m to {b:.0f} m high")
     dh, ds = np.diff(road[:, 2]), np.hypot(*np.diff(road[:, :2], axis=0).T)
     g = np.abs(dh / ds)
     check("No gradient over 15%", g.max() <= .15,
@@ -59,8 +62,8 @@ def main():
     path_ways = {q["osm_way"] for q in route["segments"]}
     tags = [ways[w]["tags"] for w in path_ways]
     order = [p["at_m"] for p in route["places"]]
-    check("Places in order, no tunnel, not via Solang",
-          order == sorted(order) and not any("tunnel" in t for t in tags)
+    check("Places in order, no tunnel, not via Solang" if want else "Places in order",
+          order == sorted(order) and (not want or not any("tunnel" in t for t in tags))
           and not any(w in path_ways for w in (62062063, 406136392)),
           " > ".join(f"{p['name']} {p['at_m']/1000:.1f}" for p in route["places"]) + " km", False)
 
@@ -79,8 +82,11 @@ def main():
 
     bridge = np.zeros(len(s), bool)
     for q in route["segments"]:
-        if q.get("bridge") == "yes":
+        if q.get("bridge"):
             bridge |= (s >= q["from_m"] - 15) & (s <= q["to_m"] + 15)
+    under_hill = np.zeros(len(s), bool)
+    for q in route.get("tunnels", []):
+        under_hill |= (s >= q["from_m"] - 3) & (s <= q["to_m"] + 3)
     nv = np.gradient(road[:, :2], axis=0)
     nv /= np.hypot(*nv.T)[:, None]
     for w in route["walls"]:
@@ -93,12 +99,14 @@ def main():
         h = np.full(len(q), np.nan)
         for e, n in {tuple(x) for x in key}:
             m = (key == (e, n)).all(1)
-            z = tiles[(e, n)]
+            z = tiles.get((e, n))
+            if z is None:
+                continue                                     # deep inside a tunnel no ground is written
             C = T / (len(z) - 1)
             h[m] = map_coordinates(z, [(q[m, 1]-n)/C, (q[m, 0]-e)/C], order=1)
         gap.append(road[::4, 2] - h)
-    gap = np.array(gap)
-    flat = gap[:, ~bridge[::4]]
+    gap = np.array(gap)[:, ~under_hill[::4]]
+    flat = gap[:, ~bridge[::4][~under_hill[::4]]]
     over, under = (gap < 0).any(0), (flat > 1).any(0)
     check("Ground never covers the road", not over.any(), f"{over.sum()} of {len(over)} positions; worst {-gap.min():.2f} m above", False)
     check("Road never floats more than 1 m, bridges and walls aside", not under.any(), f"{under.sum()} of {len(under)} positions; worst {flat.max():.2f} m", False)

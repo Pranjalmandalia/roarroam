@@ -20,7 +20,8 @@ WIDE = np.radians(18)
 def roads():
     """[(street index or None, distances, points, long road, roofed parts)], tunnels left out."""
     main = json.loads((OUT / "route.json").read_text())
-    out = [(None, main["step_m"], np.array(main["points"]), 0, True, [])]
+    roofs = [(t["from_m"], t["to_m"]) for t in main.get("tunnels", [])]
+    out = [(None, main["step_m"], p, a, True, roofs) for p, a in open_runs(main)]
     for k, s in enumerate(json.loads((OUT / "streets.json").read_text())["streets"]):
         out += [(k, s["step_m"], p, a, s["kind"] == "highway", [(t["from_m"], t["to_m"]) for t in s.get("tunnels", [])]) for p, a in open_runs(s)]
     return out
@@ -93,7 +94,7 @@ def main():
                 at_m = (part[k] + first) * step
                 if any(a - 110 < at_m < b + 110 for a, b in roofs):
                     continue
-                post = min(posts, key=lambda o: np.hypot(*(o[1] - q[k, :2])))
+                post = min(posts, key=lambda o: np.hypot(*(o[1] - q[k, :2])), default=(None, np.array([1e9, 1e9])))
                 by = np.hypot(*(post[1] - q[k, :2])) < 90
                 a = int(score[k].argmax())
                 found.append(dict(street=road, long=long, at_m=round(float(at_m), 1), q=q[k], line=line[k], az=AZ[a], score=score[k, a] + .35 * by, scores=score[k], drop=drop[k, a], snow=snow[k, a],

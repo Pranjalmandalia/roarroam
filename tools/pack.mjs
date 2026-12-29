@@ -3,8 +3,10 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
 const DIST = new URL("../dist/", import.meta.url), read = (f) => readFileSync(new URL(f, DIST));
+// The stages of the long roads would make the file far too big: it holds the towns, and the browser version has everything.
+const places = JSON.parse(read("routes/index.json")), stages = places.places.filter((p) => p.road).map((p) => `routes/${p.id}/`);
 const files = ["routes", "shared", "audio"].flatMap((d) => readdirSync(new URL(d, DIST), { recursive: true, withFileTypes: true })
-  .filter((f) => f.isFile() && !f.name.startsWith(".")).map((f) => `${f.parentPath}/${f.name}`.split("/dist/").pop().replace(/\/+/g, "/")));
+  .filter((f) => f.isFile() && !f.name.startsWith(".")).map((f) => `${f.parentPath}/${f.name}`.split("/dist/").pop().replace(/\/+/g, "/"))).filter((f) => !stages.some((s) => f.startsWith(s)));
 
 let html = read("index.html").toString(), code = "";
 html = html.replace(/<script type="module"[^>]*src="\.\/([^"]+)"[^>]*><\/script>/, (_, f) => { code = f; return ""; })
@@ -13,7 +15,9 @@ html = html.replace(/<script type="module"[^>]*src="\.\/([^"]+)"[^>]*><\/script>
 if (!code || /(src|href)="\.\//.test(html)) throw new Error("The built page still points at files outside itself");
 
 files.push(code);
-const parts = files.map(read), index = files.map((f, i) => [f, parts[i].length]);
+const towns = Buffer.from(JSON.stringify({ ...places, places: places.places.filter((p) => !p.road), trips: [] }));
+const alone = Buffer.from(JSON.stringify({ joins: [], borders: [] }));       // no neighbours in this file, so a town keeps the land up to its edge
+const parts = files.map((f) => (f === "routes/index.json" ? towns : f.endsWith("/joins.json") ? alone : read(f))), index = files.map((f, i) => [f, parts[i].length]);
 
 /** Runs in the page: unpack every file, then start the game. */
 async function open(index, code) {

@@ -1,26 +1,26 @@
-"""Download the inputs once and keep them in pipeline/cache."""
+"""Download the inputs of one place once and keep them in pipeline/cache."""
 import urllib.parse
 import urllib.request
-from common import CACHE, DEM_FILE, OSM_FILE, OSM_SOUTH, OSM_TUNNEL, ROOT
+from common import CACHE, R, ROOT
 
 UA = {"User-Agent": "route-pipeline/0.1"}
-TILE = "Copernicus_DSM_COG_10_N32_00_E077_00_DEM"
-DEM_URL = f"https://copernicus-dem-30m.s3.amazonaws.com/{TILE}/{TILE}.tif"
+DEM_URL = "https://copernicus-dem-30m.s3.amazonaws.com/{0}/{0}.tif"
 OVERPASS = "https://overpass-api.de/api/interpreter"
 
 
 def main():
     CACHE.mkdir(parents=True, exist_ok=True)
-    jobs = [(DEM_FILE, DEM_URL, None),
-            *((file, OVERPASS, urllib.parse.urlencode({"data": (ROOT / "pipeline" / query).read_text()}).encode())
-              for file, query in ((OSM_FILE, "overpass_query.ql"), (OSM_TUNNEL, "overpass_tunnel.ql"), (OSM_SOUTH, "overpass_south.ql")))]
-    for path, url, data in jobs:
+    query = (ROOT / "pipeline/overpass.ql").read_text()
+    jobs = [(name, DEM_URL.format(f"Copernicus_DSM_COG_10_{tile}_00_DEM"), None) for name, tile in R.DEM.items()]
+    jobs += [(name, OVERPASS, urllib.parse.urlencode({"data": query.replace("BBOX", box)}).encode()) for name, box in R.OSM.items()]
+    for name, url, data in jobs:
+        path = CACHE / name
         if path.exists():
-            print("cached", path.name)
+            print("cached", name)
             continue
         with urllib.request.urlopen(urllib.request.Request(url, data, UA), timeout=300) as r:
             path.write_bytes(r.read())
-        print("fetched", path.name)
+        print("fetched", name)
 
 
 if __name__ == "__main__":

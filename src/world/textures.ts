@@ -1,6 +1,23 @@
 import * as T from "three";
 import { random } from "../data";
 
+/** Draw a picture once and share it: every place that is opened later uses the same one. */
+export function once<A extends unknown[], P extends T.Texture>(draw: (...of: A) => P): (...of: A) => P {
+  const done = new Map<string, P>();
+  return (...of) => {
+    const key = of.join();
+    let p = done.get(key);
+    if (!p) { p = draw(...of); p.userData.shared = true; done.set(key, p); }
+    return p;
+  };
+}
+/** Give back a material, with its picture unless others use that too. */
+export function discard(m: T.Material) {
+  const { map } = m as T.MeshStandardMaterial;
+  if (map && !map.userData.shared) map.dispose();
+  m.dispose();
+}
+
 function canvas(w: number, h: number): CanvasRenderingContext2D {
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
@@ -58,7 +75,7 @@ function needles(g: CanvasRenderingContext2D, x: number, y: number, dx: number, 
   }
 }
 
-export function coniferPicture(seed: number): T.CanvasTexture {
+export const coniferPicture = once((seed: number): T.CanvasTexture => {
   const g = canvas(256, 512), r = random(seed);
   g.fillStyle = "#4a3b2e"; g.beginPath(); g.moveTo(121, 512); g.lineTo(135, 512); g.lineTo(129, 20); g.lineTo(127, 20); g.fill();
   const slim = 0.75 + r() * 0.3;
@@ -71,9 +88,9 @@ export function coniferPicture(seed: number): T.CanvasTexture {
     }
   }
   return finish(g, "#2b3a25");
-}
+});
 
-export function branchPicture(): T.CanvasTexture {
+export const branchPicture = once((): T.CanvasTexture => {
   const g = canvas(256, 128), r = random(12);
   g.strokeStyle = "#4a3b2e"; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 50); g.quadraticCurveTo(120, 48, 246, 78); g.stroke();
   for (let i = 0; i < 26; i++) {
@@ -82,7 +99,7 @@ export function branchPicture(): T.CanvasTexture {
   }
   needles(g, 0, 50, 246, 14, 12, r, 0.6);
   return finish(g, "#2b3a25");
-}
+});
 
 function leaves(g: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, n: number, r: () => number, hue: number, size = 5) {
   for (let i = 0; i < n; i++) {
@@ -93,7 +110,7 @@ function leaves(g: CanvasRenderingContext2D, x: number, y: number, rx: number, r
   }
 }
 
-export function broadleafPicture(seed: number): T.CanvasTexture {
+export const broadleafPicture = once((seed: number): T.CanvasTexture => {
   const g = canvas(256, 256), r = random(seed);
   g.strokeStyle = "#54473a"; g.lineCap = "round";
   g.lineWidth = 10; g.beginPath(); g.moveTo(128, 256); g.lineTo(126, 150); g.stroke();
@@ -103,15 +120,15 @@ export function broadleafPicture(seed: number): T.CanvasTexture {
     leaves(g, 128 + Math.cos(a) * q * 78, 105 + Math.sin(a) * q * 66, 34, 26, 210, r, 82 + seed % 9);
   }
   return finish(g, "#4a5c2a");
-}
+});
 
-export function leafPicture(): T.CanvasTexture {
+export const leafPicture = once((): T.CanvasTexture => {
   const g = canvas(128, 128), r = random(31);
   for (let i = 0; i < 9; i++) leaves(g, 64 + (r() - 0.5) * 60, 64 + (r() - 0.5) * 60, 28, 26, 60, r, 86, 3.6);
   return finish(g, "#4a5c2a");
-}
+});
 
-export function grassPicture(): T.CanvasTexture {
+export const grassPicture = once((): T.CanvasTexture => {
   const g = canvas(128, 128), r = random(8);
   for (let i = 0; i < 130; i++) {
     const x = 20 + r() * 88, h = 40 + r() * 80, lean = (r() - 0.5) * 46;
@@ -120,22 +137,7 @@ export function grassPicture(): T.CanvasTexture {
     g.beginPath(); g.moveTo(x, 128); g.quadraticCurveTo(x + lean * 0.2, 128 - h * 0.6, x + lean, 128 - h); g.stroke();
   }
   return finish(g, "#6a7038");
-}
-
-export function wallPicture(): T.CanvasTexture {
-  const g = canvas(256, 256), r = random(77);
-  g.fillStyle = "#cfc6b4"; g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(90,80,66,${r() * 0.07})`; g.fillRect(r() * 256, r() * 256, 2, 8 * r()); }
-  for (let y = 0; y < 2; y++) for (let x = 0; x < 3; x++) {
-    const a = 14 + x * 84, b = 34 + y * 128;
-    g.fillStyle = "#6b4a34"; g.fillRect(a, b, 56, 62);
-    g.fillStyle = r() < 0.25 ? "#c9b891" : "#26323b"; g.fillRect(a + 5, b + 5, 21, 52); g.fillRect(a + 30, b + 5, 21, 52);
-  }
-  g.fillStyle = "#a59a86"; g.fillRect(0, 122, 256, 7);
-  const t = new T.CanvasTexture(g.canvas);
-  t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping;
-  return t;
-}
+});
 
 /** Road signs follow the shapes and colours of IRC:67. */
 export function signPicture(kind: string, text: string[]): { map: T.CanvasTexture; w: number; h: number } {
@@ -205,7 +207,7 @@ export function signPicture(kind: string, text: string[]): { map: T.CanvasTextur
 }
 
 /** Shop stock. Top half: four shelves of packets, jars and bottles. Bottom half: four tea-stall and kitchen walls. No brands. */
-export function goodsPicture(): T.CanvasTexture {
+export const goodsPicture = once((): T.CanvasTexture => {
   const g = canvas(1024, 1024), r = random(91), colours = ["#c8322b", "#e0a21f", "#2c66ad", "#2f8a4e", "#e9e4d6", "#8b3a86", "#d9641e", "#f0d24a", "#1f8a94", "#5b3a26"];
   const pick = () => colours[Math.floor(r() * colours.length)];
   g.fillStyle = "#1d1812"; g.fillRect(0, 0, 1024, 1024);
@@ -237,7 +239,7 @@ export function goodsPicture(): T.CanvasTexture {
   const t = new T.CanvasTexture(g.canvas);
   t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
   return t;
-}
+});
 
 export function boardPicture(name: string): T.CanvasTexture {
   const g = canvas(768, 136), dark = name.length % 2 === 0;
@@ -269,17 +271,20 @@ export function menuPicture(lines: string[], w: number, h: number, back: string,
   return t;
 }
 
+/** Rows of the facade picture. */
+export const FACADE = { BRICK: 0, PLASTER: 1, STONE: 2, PLANK: 3, TIMBER: 4, GALLERY: 5, ARCH: 6, HALF: 7, ROWS: 8 };
+
 /** House walls, one bay and one storey per square. Rows: brick, plaster, stone, planks, timber and stone layers. Columns: window, wide window, door, blank. */
-export function facadePicture(): T.CanvasTexture {
-  const S = 256, g = canvas(S * 4, S * 5), r = random(123);
+export const facadePicture = once((): T.CanvasTexture => {
+  const S = 256, g = canvas(S * 4, S * FACADE.ROWS), r = random(123);
   const frames = ["#c98a3c", "#6b3f22", "#c4622d", "#3d6e93", "#5a3a24"];
-  for (let row = 0; row < 5; row++) for (let col = 0; col < 4; col++) {
+  for (let row = 0; row < FACADE.ROWS; row++) for (let col = 0; col < 4; col++) {
     const x = col * S, y = row * S, box = (a: number, b: number, w: number, h: number, c: string) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
     g.save(); g.beginPath(); g.rect(x, y, S, S); g.clip();
     if (row === 0) {
       box(0, 0, S, S, "#a59686");
       for (let j = 0; j < 32; j++) for (let i = -1; i < 11; i++) box(i * 25 + (j % 2) * 12, j * 8, 23.5, 6.8, `hsl(${10 + r() * 10},${38 + r() * 14}%,${34 + r() * 13}%)`);
-    } else if (row === 1) {
+    } else if (row === 1 || row === 6) {
       box(0, 0, S, S, "#ece8df");
       for (let i = 0; i < 260; i++) box(r() * S, r() * S, 2 + r() * 3, 10 + r() * 46, `rgba(90,82,70,${r() * 0.05})`);
       box(0, S - 26, S, 26, "rgba(90,80,68,.16)");
@@ -289,13 +294,26 @@ export function facadePicture(): T.CanvasTexture {
     } else if (row === 3) {
       for (let i = 0; i < 13; i++) { const v = 205 + r() * 45; box(i * 20, 0, 19, S, `rgb(${v},${v - 6},${v - 14})`); box(i * 20 + 18, 0, 2, S, "#6d6459"); }
       for (let i = 0; i < 90; i++) box(r() * S, r() * S, 1.5, 20 + r() * 60, "rgba(70,55,40,.13)");
+    } else if (row === 5) {                                                    // carved boards under a beam, as on the upper floor of an old house
+      for (let i = 0; i < 9; i++) { box(i * 29, 0, 28, S, `hsl(${16 + r() * 9},${34 + r() * 14}%,${27 + r() * 11}%)`); box(i * 29 + 27, 0, 3, S, "#22130b"); }
+      for (let i = 0; i < 80; i++) box(r() * S, r() * S, 1.5, 20 + r() * 70, "rgba(20,10,5,.16)");
+      box(0, 0, S, 26, "#4a2d1b"); box(0, 26, S, 5, "#1f120a"); box(0, S - 20, S, 20, "#4a2d1b"); box(0, S - 88, S, 9, "#5d3a22");
+    } else if (row === 7) {                                                    // cream panels between dark timbers, as in a British hill station
+      box(0, 0, S, S, "#efe8d6");
+      for (let i = 0; i < 160; i++) box(r() * S, r() * S, 2 + r() * 3, 8 + r() * 30, `rgba(90,82,70,${r() * 0.06})`);
+      for (const a of [0, 60, 122, 184, 246]) box(a, 0, 11, S, "#33261d");
+      for (const b of [0, 52, 186, 244]) box(0, b, S, 13, "#33261d");
+      g.strokeStyle = "#33261d"; g.lineWidth = 10; g.beginPath();
+      for (const [a, b] of [[11, 71], [195, 133]]) { g.moveTo(x + a, y + 244); g.lineTo(x + b, y + 192); }
+      if (col === 3) for (const [a, b] of [[11, 71], [71, 11], [195, 133], [133, 195]]) { g.moveTo(x + a, y + 186); g.lineTo(x + b, y + 62); }
+      g.stroke();
     } else {
       for (let j = 0; j < 6; j++) {
         for (let i = -r() * 30; i < S;) { const w = 20 + r() * 34; box(i, j * 43, w - 2, 14, `hsl(${32 + r() * 12},8%,${52 + r() * 20}%)`); box(i + 6, j * 43 + 15, w - 2, 13, `hsl(${32 + r() * 12},8%,${50 + r() * 20}%)`); i += w; }
         box(0, j * 43 + 29, S, 14, `hsl(26,${30 + r() * 10}%,${32 + r() * 9}%)`); box(0, j * 43 + 29, S, 2, "#2a1b10");
       }
     }
-    const frame = frames[row === 1 ? Math.floor(r() * 5) : row === 2 ? 2 : row === 4 ? 4 : Math.floor(r() * 3)];
+    const frame = frames[row === 1 || row === 6 ? Math.floor(r() * 5) : row === 2 ? 2 : row === 4 ? 4 : row === 7 ? 1 : Math.floor(r() * 3)];
     const pane = (a: number, b: number, w: number, h: number, cols: number) => {
       box(a - 9, b - 9, w + 18, h + 18, "rgba(0,0,0,.25)"); box(a - 7, b - 7, w + 14, h + 14, frame);
       for (let i = 0; i < cols; i++) {
@@ -307,11 +325,23 @@ export function facadePicture(): T.CanvasTexture {
       }
       box(a - 14, b + h + 7, w + 28, 8, "#b8b1a4");
     };
-    if (col === 0) pane(72, 74, 112, 104, 2);
-    if (col === 1) pane(30, 62, 196, 118, 4);
-    if (col === 2) {
-      box(40, 46, 84, 210, frame); box(47, 53, 70, 203, row === 4 ? "#3b2617" : "#7a4d2b"); box(52, 60, 60, 74, "#27343c"); box(80, 60, 4, 74, frame); box(104, 158, 7, 7, "#d8c27a");
-      pane(150, 74, 78, 104, 2);
+    /** An opening with a round top. */
+    const arch = (a: number, b: number, w: number, h: number, c: string) => { g.fillStyle = c; g.beginPath(); g.moveTo(x + a, y + b + h); g.lineTo(x + a, y + b + w / 2); g.arc(x + a + w / 2, y + b + w / 2, w / 2, Math.PI, 0); g.lineTo(x + a + w, y + b + h); g.fill(); };
+    if (row === 5) for (const a of [[92], [22, 92, 162], [36, 148], []][col]) {
+      arch(a - 8, 42, 88, 126, "#7a4a2a"); arch(a, 50, 72, 118, "#120c09");
+      if (r() < 0.3) arch(a + 8, 74, 56, 94, "#a9803f");                                                        // hay put up for the winter
+      for (let i = 0; i < 7; i++) box(a - 6 + i * 13, S - 80, 7, 60, "#8a5a34");
+    } else if (row === 6) for (const [a, w, b] of [[[78, 100, 0]], [[20, 96, 0], [140, 96, 0]], [[26, 96, 1], [156, 74, 0]], []][col]) {
+      const down = b ? 206 : 134;
+      arch(a - 12, 50 - 12, w + 24, down + 12, "#cfc4b0"); arch(a, 50, w, down, frame); arch(a + 7, 57, w - 14, down - (b ? 7 : 14), b ? "#5a3a24" : "#25323a");
+      box(a + w / 2 - 3, 50, 6, down, frame); if (!b) { box(a, 50 + w / 2, w, 6, frame); box(a - 14, 50 + down, w + 28, 9, "#b8b1a4"); }
+    } else {
+      if (col === 0) pane(72, 74, 112, 104, 2);
+      if (col === 1) pane(30, 62, 196, 118, 4);
+      if (col === 2) {
+        box(40, 46, 84, 210, frame); box(47, 53, 70, 203, row === 4 ? "#3b2617" : "#7a4d2b"); box(52, 60, 60, 74, "#27343c"); box(80, 60, 4, 74, frame); box(104, 158, 7, 7, "#d8c27a");
+        pane(150, 74, 78, 104, 2);
+      }
     }
     box(0, 0, S, 5, "rgba(0,0,0,.22)");
     g.restore();
@@ -319,18 +349,18 @@ export function facadePicture(): T.CanvasTexture {
   const t = new T.CanvasTexture(g.canvas);
   t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
   return t;
-}
+});
 
-export function tinPicture(): T.CanvasTexture {
+export const tinPicture = once((): T.CanvasTexture => {
   const g = canvas(256, 256), r = random(9);
   for (let x = 0; x < 256; x += 16) { const s = g.createLinearGradient(x, 0, x + 16, 0); s.addColorStop(0, "#9b9b9b"); s.addColorStop(0.35, "#ffffff"); s.addColorStop(1, "#8b8b8b"); g.fillStyle = s; g.fillRect(x, 0, 16, 256); }
   for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(96,58,30,${r() * 0.16})`; g.fillRect(r() * 256, r() * 256, 3 + r() * 12, 10 + r() * 60); }
   g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(0, 0, 256, 3);
   return wrapped(g);
-}
+});
 
 /** Big, uneven roofing slates, as on the old houses. */
-export function slatePicture(): T.CanvasTexture {
+export const slatePicture = once((): T.CanvasTexture => {
   const g = canvas(512, 512), r = random(19);
   g.fillStyle = "#35322e"; g.fillRect(0, 0, 512, 512);
   for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
@@ -339,10 +369,10 @@ export function slatePicture(): T.CanvasTexture {
     g.fillStyle = "rgba(0,0,0,.4)"; g.fillRect(x, y + 60, 62, 5);
   }
   return wrapped(g);
-}
+});
 
 /** Balcony rails: turned wood, steel bars, wooden panels. */
-export function railPicture(): T.CanvasTexture {
+export const railPicture = once((): T.CanvasTexture => {
   const g = canvas(256, 384);
   g.clearRect(0, 0, 256, 384); g.fillStyle = "#fff";
   g.fillRect(0, 0, 256, 16); g.fillRect(0, 108, 256, 12);
@@ -352,7 +382,7 @@ export function railPicture(): T.CanvasTexture {
   g.fillStyle = "#fff"; g.fillRect(0, 258, 256, 14); g.fillRect(0, 370, 256, 14);
   for (let x = 0; x < 256; x += 64) { g.fillRect(x, 256, 12, 128); g.beginPath(); g.moveTo(x + 12, 284); g.lineTo(x + 24, 272); g.lineTo(x + 64, 358); g.lineTo(x + 52, 370); g.fill(); g.beginPath(); g.moveTo(x + 52, 272); g.lineTo(x + 64, 284); g.lineTo(x + 24, 370); g.lineTo(x + 12, 358); g.fill(); }
   return wrapped(g);
-}
+});
 
 function wrapped(g: CanvasRenderingContext2D): T.CanvasTexture {
   const t = new T.CanvasTexture(g.canvas);

@@ -1,6 +1,7 @@
 import { MODES, type Mode } from "./modes";
 import { SPECS, type BikeId, type Spec } from "./specs";
 import { clamp } from "../data";
+import type { Crossing } from "../game/crossing";
 import type { Route } from "../world/route";
 import type { Footing, Streets } from "../world/streets";
 
@@ -50,12 +51,23 @@ export class Bike {
   private swing?: { aim: number; hand: 1 | -1; pace: number };
 
 
-  constructor(private readonly net: Streets, private kind: BikeId = "roadster-400") { this.way = net.main; }
+  constructor(private net: Streets, private kind: BikeId = "roadster-400") { this.way = net.main; }
 
   get id() { return this.kind; }
   get spec(): Spec { return SPECS[this.kind]; }
   /** Swap to another motorcycle, standing where this one stands. */
   ride(id: BikeId) { this.kind = id; this.gear = 1; this.rpm = this.spec.engine.idle; }
+
+  /** Ride on in the next place: the same spot on the same road, on that place's grid. */
+  enter(net: Streets, over: Crossing) {
+    Object.assign(this, over.spot(this)); this.heading += over.turn; if (this.swing) this.swing.aim += over.turn;
+    this.net = net;
+    const on = net.find(this.e, this.n, this.h)!;
+    this.way = on.way; this.s = on.s; this.side = on.side;
+  }
+
+  /** Stand somewhere else altogether; place() follows. */
+  moveTo(net: Streets) { this.net = net; }
 
   /** Put the bike in the left lane, facing along the road or back down it. */
   place(s: number, way = this.net.main, back = false) {

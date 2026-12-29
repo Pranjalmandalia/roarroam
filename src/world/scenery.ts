@@ -2,7 +2,8 @@ import * as T from "three";
 import { snow } from "./snow";
 import { clamp, mix, random, type Features } from "../data";
 import { detail, Ground, TILE, type Tile } from "./ground";
-import { branchPicture, broadleafPicture, coniferPicture, grassPicture, leafPicture, wallPicture } from "./textures";
+import type { Streets } from "./streets";
+import { branchPicture, broadleafPicture, coniferPicture, grassPicture, leafPicture } from "./textures";
 
 interface Plant { e: number; n: number; y: number; size: number; turn: number; kind: number; tint: number }
 const NEAR = 95;             // trees closer than this are drawn as full models
@@ -29,7 +30,7 @@ function cards(list: { at: [number, number, number]; w: number; h: number; ry: n
 }
 
 
-/** Trees, bushes, boulders and grass, placed from the land cover map; houses and rivers from OpenStreetMap. */
+/** Trees, bushes, boulders and grass, placed from the land cover map; streams from OpenStreetMap. */
 export class Scenery {
   readonly group = new T.Group();
   private readonly plants = new Map<Tile, Plant[]>();
@@ -58,7 +59,7 @@ export class Scenery {
   private treesAt = new T.Vector2(1e9, 0);
   private readonly eye = { value: new T.Vector3() };
 
-  constructor(private readonly ground: Ground, private readonly route: { clearance(e: number, n: number): number }, features: Features) {
+  constructor(private readonly ground: Ground, private readonly route: Pick<Streets, "clearance" | "region">, features: Features) {
     const leafy = (map: T.Texture, fade: boolean) => {
       const m = new T.MeshStandardMaterial({ map, alphaTest: 0.42, side: T.DoubleSide, roughness: 1 });
       m.onBeforeCompile = (s) => {
@@ -141,7 +142,6 @@ export class Scenery {
     this.grass = new T.InstancedMesh(cards([0, 1].map((i) => ({ at: [0, 0.45, 0], w: 1, h: 1, ry: i * 1.57 })), 0.95), leafy(grassPicture(), false), GRASS_MAX);
     this.grass.frustumCulled = false; this.grass.receiveShadow = true;
     this.group.add(this.grass);
-    this.houses(features);
     this.rivers(features);
     ground.onLoad = (t) => this.fill(t);
     ground.onDrop = (t) => this.clear(t);
@@ -152,6 +152,7 @@ export class Scenery {
     const rocks: Plant[] = [], bushes: Plant[] = [];
     for (let y = 0; y < TILE; y += 8) for (let x = 0; x < TILE; x += 8) {
       const u = x + r() * 8, v = y + r() * 8, e = east + u, n = north + v, roll = r(), size = r(), pick = r(), turn = r() * 6.28;
+      if (!this.ground.mine(e, n)) continue;
       const c = this.ground.coverAt(e, n), h = Ground.sample(t, u, v);
       const slope = Math.hypot(Ground.sample(t, u + 2, v) - h, Ground.sample(t, u, v + 2) - h) / 2;
       const room = this.route.clearance(e, n);
@@ -221,9 +222,6 @@ export class Scenery {
     return c.setRGB(1 + autumn * 0.4, 1.05 + autumn * 0.1, 0.95 - autumn * 0.25).multiplyScalar((p.kind < 2 && kind === "tree" ? 1.05 : 0.72) + (p.turn / 6.28) * 0.35);
   }
 
-  /** Sow the grass again, after snow came or went. */
-  resow() { this.patches.clear(); this.grassAt = ""; }
-
   private clear(t: Tile) {
     if (t.scenery) { this.group.remove(t.scenery); t.scenery.traverse((o) => { if (o instanceof T.InstancedMesh) o.dispose(); }); }
     this.plants.delete(t);
@@ -290,7 +288,7 @@ export class Scenery {
       const e = (ci + r()) * GRASS_CELL, n = (cj + r()) * GRASS_CELL, size = r(), turn = r(), dry = r();
       const h = this.ground.height(e, n);
       if (h === undefined) continue;
-      if (snow.on && snow.at(e, n, h) > 0.3) continue;
+      if (snow.at(this.route.region, e, n, h) > 0.3 || !this.ground.mine(e, n)) continue;
       const cover = this.ground.coverAt(e, n), high = clamp((h - 3300) / 500, 0, 1);
       if (dry > mix(1, 0.3, high) || (cover === 60 && dry > (h < 3300 ? 0.75 : 0.25)) || (cover === 50 && dry > 0.35)) continue;
       const steepest = h < 3300 ? 1.8 : 0.8;
@@ -304,33 +302,6 @@ export class Scenery {
       color.push(c.r, c.g, c.b);
     }
     return { at: new Float32Array(at), color: new Float32Array(color) };
-  }
-
-  private houses(f: Features) {
-    const wall = new T.BoxGeometry(1, 1, 1), n = f.buildings.length;
-    wall.translate(0, 0.5, 0);
-    const roof = new T.BufferGeometry(), x = 0.56, z = 0.6;
-    roof.setAttribute("position", new T.Float32BufferAttribute([
-      -x, 0, z, x, 0, z, x, 1, 0, -x, 0, z, x, 1, 0, -x, 1, 0, x, 0, -z, -x, 0, -z, -x, 1, 0, x, 0, -z, -x, 1, 0, x, 1, 0,
-      -x, 0, -z, -x, 0, z, -x, 1, 0, x, 0, z, x, 0, -z, x, 1, 0], 3));
-    roof.computeVertexNormals();
-    const walls = new T.InstancedMesh(wall, new T.MeshStandardMaterial({ map: wallPicture(), roughness: 0.95 }), n);
-    const roofs = new T.InstancedMesh(roof, snow.cover(new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, side: T.DoubleSide }), { up: "abs(normalize(vSnowUp).y)" }), n);
-    const footings = new T.InstancedMesh(wall, new T.MeshStandardMaterial({ color: 0x8d877b, roughness: 0.95 }), n);      // down into the slope, so no house hangs in the air
-    const o = new T.Object3D(), c = new T.Color();
-    // Painted tin roofs and bright walls, as seen around Palchan and Marhi.
-    const tin = [0x2f7d5b, 0xa8352b, 0x2d6d94, 0x8a8f90, 0x3a8f7a, 0xb0472f], paint = [0xffffff, 0xf4e3c0, 0xf0d0c0, 0xdfe8ea, 0xe8c9a0];
-    f.buildings.forEach(([e, no, l, d, a, levels, low, top], i) => {
-      const r = random(i + 1), storeys = levels || (l * d < 60 ? 1 : l * d < 180 ? 2 : 3), tall = top - low + storeys * 3;
-      o.position.set(e, low - 0.5, -no); o.rotation.set(0, a, 0); o.scale.set(l, tall + 0.5, d); o.updateMatrix();
-      walls.setMatrixAt(i, o.matrix); walls.setColorAt(i, c.set(paint[Math.floor(r() * paint.length)]));
-      o.position.y = low - 5; o.scale.set(l + 0.1, 4.7, d + 0.1); o.updateMatrix(); footings.setMatrixAt(i, o.matrix);
-      const along = l >= d;
-      o.position.y = low + tall; o.rotation.y = a + (along ? 0 : Math.PI / 2);
-      o.scale.set(along ? l : d, Math.min(l, d) * 0.28, along ? d : l); o.updateMatrix();
-      roofs.setMatrixAt(i, o.matrix); roofs.setColorAt(i, c.set(tin[Math.floor(r() * tin.length)]));
-    });
-    for (const m of [walls, footings, roofs]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.group.add(m); }
   }
 
   private rivers(f: Features) {

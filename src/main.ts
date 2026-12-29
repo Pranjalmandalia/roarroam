@@ -5,19 +5,19 @@ import { chosen, Garage } from "./hud/garage";
 import { Orbit } from "./game/orbit";
 import { MODES } from "./bike/modes";
 import { Bike, STEP } from "./bike/physics";
-import { clamp, openPack } from "./data";
+import { clamp, common, type Index, type WorldFile } from "./data";
 import { inside } from "./files";
 import { Cameras, DRONE, type Fixed } from "./game/cameras";
 import { failed, Loading } from "./game/loading";
-import { loadPack } from "./game/pack";
+import { Lands } from "./game/lands";
 import { Stage } from "./game/stage";
 import type { BikeId } from "./bike/specs";
 import { Hud } from "./hud/hud";
 import { Panel } from "./hud/panel";
 import { Atlas } from "./nav/atlas";
 import { Auto } from "./nav/auto";
-import { Nav } from "./nav/nav";
 import { Traffic } from "./nav/traffic";
+import { Journey } from "./nav/journey";
 import { Input } from "./input/keys";
 import { touching } from "./input/touch";
 import { Card } from "./ride/card";
@@ -28,45 +28,50 @@ import type { Route } from "./world/route";
 import { noiseTexture } from "./world/textures";
 import { Tunnels } from "./world/tunnel";
 import type { View } from "./world/views";
-import { World } from "./world/world";
 
 const $ = (id: string) => document.getElementById(id)!;
 
 async function start() {
-  const loading = new Loading(await openPack(new URLSearchParams(location.search).get("route")), inside);
-  const pack = await loadPack(), { region, signs, features, credits, bazaar, fun, lanes, town } = pack;
-  { const [map, ...rest] = credits.split(" · "); $("credits").firstElementChild!.textContent = map; $("credits").lastElementChild!.textContent = ` · ${rest.join(" · ")}`; } $("intro").textContent = region.intro;
+  const [index, map] = await Promise.all([common<Index>("index.json"), common<WorldFile>("world.json")]);
+  const asked = new URLSearchParams(location.search).get("route"), first = (index.places.find((p) => p.id === asked) ?? index.places[0]).id;
+  let loading = new Loading(`routes/${first}/`, inside);
 
   const noise = noiseTexture(), stage = new Stage($("view") as HTMLCanvasElement, noise), { renderer, scene, camera, quality } = stage;
-  const world = await World.load(pack, noise, () => loading.build()), { route, ground, streets, stops, tunnels, views, cliffs } = world;
-  scene.add(world.group);
-  const nav = new Nav(streets), traffic = new Traffic(streets, nav), auto = new Auto(nav, traffic, streets);
-  world.group.add(traffic.group);
-  const bike = new Bike(streets, chosen()), shine = skylit(renderer), hud = new Hud(route, streets, nav), sound = new Sound(), stats = new Stats(route, region.town, signs);
+  const lands = new Lands(scene, noise, index, async ({ world }) => {
+    for (const t of world.ground.large) { renderer.initTexture(t); await new Promise(requestAnimationFrame); }      // one a frame, so none is held up long
+    await renderer.compileAsync(world.group, camera, scene);
+  });
+  await lands.start(first, () => loading.build());
+  /** The place the rider is in. */
+  let { here } = lands;
+  const journey = new Journey(map, index), traffic = new Traffic(here.world.streets, here.nav), auto = new Auto(here.nav, traffic, here.world.streets);
+  const bike = new Bike(here.world.streets, chosen()), shine = skylit(renderer), hud = new Hud(), sound = new Sound(), stats = new Stats();
   let model = new BikeModel(bike.id, shine);
   scene.add(model.root); hud.clocks(model.dash);
 
-  const cameras = new Cameras(camera, bike, { height: (e, n) => (tunnels.over(bike.way, bike.s, 14) ? undefined : ground.height(e, n)) }, new Orbit(renderer.domElement, () => riding && !paused && !meal.on));
+  const cameras = new Cameras(camera, bike, { height: (e, n) => (here.world.tunnels.over(bike.way, bike.s, 14) ? undefined : here.world.ground.height(e, n)) }, new Orbit(renderer.domElement, () => riding && !paused && !meal.on));
   let sight: View | undefined;                                  // the view auto ride is looking at
-  let paused = false, riding = false, ready = false, fixed: Fixed | null = null;
+  let opening = false;                                          // a place far away is being fetched
+  let paused = false, riding = false, ready = false, waiting = false, fixed: Fixed | null = null;
   /** Distance along the main road, or of the point on it closest to the street the bike is on. */
   let mark = 0;
-  const onMain = () => bike.way === route;
+  const onMain = () => bike.way === here.route;
   /** Above 0 when the bike points the way its road is measured. */
   const facing = () => { const q = bike.way.at(bike.s); return Math.sin(bike.heading) * q.te + Math.cos(bike.heading) * q.tn; };
   let news = "", newsFor = 0, finished = false, throttle = 0;
   const tell = (text: string, seconds = 4) => { news = text; newsFor = seconds; };
-  const card = new Card(route, stats, region.card, () => { last = performance.now(); });
-  const atlas = new Atlas(route, streets, nav, bike, town, bazaar, features, lanes, pack.ground, stops.all, fun.signs, views.all, (go_, at) => {
+  const card = new Card(stats, () => { last = performance.now(); });
+  const atlas = new Atlas(map, index, journey, bike, (go_, at) => {
     last = performance.now();
-    if (go_ === "start") { begin(at.name, at.s, at.way); return; }
-    if (go_ && !riding) go.click();
+    if (go_ === "start" && at) { void startAt(at); return; }
+    if (go_) { lead(); if (!riding) go.click(); }
     if (go_ === "auto") cruise(true);
   });
-  hud.mark(atlas.pois, (s) => atlas.legend.shows(s));
+  /** Point the way to the goal through the place the rider is in. */
+  const lead = () => journey.lead(here, bike);
   /** Without a destination, auto ride follows the road the bike is on. */
   const cruise = (on: boolean) => {
-    if (on && !nav.goal) nav.roam(bike); else if (nav.roaming) nav.stop();
+    if (on && !here.nav.goal) here.nav.roam(bike); else if (here.nav.roaming) here.nav.stop();
     if (on) auto.start(); else auto.on = false;
     $("auto").setAttribute("aria-checked", String(on));
     tell(on ? "Auto ride on. Press any riding key to take over." : "You have the bike.", 3);
@@ -80,13 +85,32 @@ async function start() {
   const otherHelp = () => { setHelp(!bike.assist); tell(bike.assist ? "Assisted: the bike follows bends for you" : "Full manual: only you steer", 2); };
   setHelp(localStorage.getItem("roarroam.steering") === "assisted");
   const showCard = () => { sound.horn(false); if (stats.distance < 50) { tell("Ride a little first, then ask for your grade."); return; } renderer.render(scene, camera); card.show(renderer.domElement); };
-  const meal = new Meal(stops, bike, stats, sound, tell, () => cameras.cut());
+  const meal = new Meal(here.world.stops, bike, stats, sound, tell, () => cameras.cut());
   const eat = () => { if (!meal.on && meal.offered && auto.on) cruise(false); meal.eat(); };
 
-  const jump = (s: number, way = route, back = false) => { bike.place(s, way, back); mark = onMain() ? bike.s : route.nearest(bike.e, bike.n); stats.reset(bike); finished = false; meal.leave(); ready = false; nav.stop(); auto.on = false; $("auto").setAttribute("aria-checked", "false"); traffic.reset(); };
+  const jump = (s: number, way = here.route, back = false) => { bike.place(s, way, back); mark = onMain() ? bike.s : here.route.nearest(bike.e, bike.n); stats.reset(bike); finished = false; meal.leave(); ready = false; journey.stop(); here.nav.stop(); auto.on = false; $("auto").setAttribute("aria-checked", "false"); traffic.reset(); };
   const go = $("go") as HTMLButtonElement;
   /** Put the bike down at a place chosen on the map. */
   const begin = (name: string, s_: number, way: Route, back = false) => { jump(s_, way, back); $("from").textContent = `Starting from ${name}`; };
+  /** Everything that knows the roads learns those of the place the rider is in. */
+  const settle = () => {
+    ({ here } = lands);
+    const { pack, world, nav } = here, { signs, region } = pack;
+    hud.enter(world.streets, nav); auto.enter(nav, world.streets); meal.enter(world.stops); stats.enter(here.route, region.town, signs); card.enter(here.route, region.card);
+    atlas.enter(here); hud.mark(atlas.around, (s) => atlas.legend.shows(s)); world.group.add(traffic.group); sight = undefined;
+  };
+  /** Start from a spot chosen on the map, wherever it is. */
+  const startAt = async (at: { name: string; place: string; e: number; n: number }) => {
+    if (at.place !== here.id) {
+      ready = false; opening = true; riding = false; $("menu").hidden = false; $("hud").hidden = true;
+      loading = new Loading(`routes/${at.place}/`, inside);
+      traffic.group.removeFromParent();
+      try { await lands.start(at.place, () => loading.build()); } finally { opening = false; }
+      bike.moveTo(lands.here.world.streets); traffic.settle(lands.here.world.streets, lands.here.nav); settle();
+    }
+    const { way, s } = here.nav.nodes[here.nav.nearest(at.e, at.n).node];
+    begin(at.name, s, way);
+  };
   const view = (mode: number) => {
     const glide = [cameras.mode, mode].every((m) => m === 0 || m === DRONE);
     cameras.set(mode, glide); if (riding) tell(`${cameras.name} view`, 1.2);
@@ -111,6 +135,7 @@ async function start() {
     if (k === "Escape" && riding) { sound.horn(false); setTimeout(() => panel.show()); }      // after this key press, which would close it again
   }, (k) => { if (k === "KeyH") sound.horn(false); });
   $("auto").onclick = () => { $("auto").blur(); if (!paused && !meal.on) cruise(!auto.on); };
+  const ride = () => { riding = true; paused = false; $("paused").hidden = true; $("menu").hidden = true; $("hud").hidden = false; go.blur(); };
   const leave = () => { riding = false; $("menu").hidden = false; $("hud").hidden = true; $("menu-card").hidden = stats.distance < 50; };
   const panel = new Panel({
     pace: (set) => { if (set) setMode(set); return pace(); }, assist: (set) => { if (set !== undefined) setHelp(set); return bike.assist; },
@@ -121,13 +146,16 @@ async function start() {
   $("gps").onclick = () => { if (touching()) atlas.show(); };
   $("menu-card").onclick = showCard; $("menu-map").onclick = () => atlas.show();
   /** Phones: hide the browser's bars where allowed, and keep the screen lit while nobody touches it. */
-  const settle = () => { if (!touching()) return; if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {}); stayLit(); };
+  const fill = () => { if (!touching()) return; if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {}); stayLit(); };
   const stayLit = () => { if (riding && touching() && !document.hidden) navigator.wakeLock?.request("screen").catch(() => {}); };
   document.addEventListener("visibilitychange", stayLit);
-  go.onclick = () => { void sound.start(); riding = true; paused = false; $("paused").hidden = true; $("menu").hidden = true; $("hud").hidden = false; go.blur(); settle(); };
+  go.onclick = () => { void sound.start(); ride(); fill(); };
   const swap = (id: BikeId) => { model.dispose(); bike.ride(id); model = new BikeModel(id, shine); scene.add(model.root); hud.clocks(model.dash); return model; };
   const garage = new Garage(model, cameras.orbit, swap, () => cameras.cut());
-  begin(`${region.start.name}, ${region.town}`, region.start.at_m, streets.ways.find((w) => w.long && w.file.name === region.start.road) ?? route);
+  settle();
+  const { region, town } = here.pack, spot = region.start.at_m === undefined ? town.spots.find((p) => p.name === region.start.name) : undefined, { ways } = here.world.streets;
+  begin(`${region.start.name}, ${region.town}`, spot?.at_m ?? region.start.at_m ?? 0, spot ? ways[spot.street + 1] : ways.find((w) => w.long && w.file.name === region.start.road) ?? here.route, region.start.back ?? spot?.back);
+  { const [osm, ...rest] = here.pack.credits.split(" · "); $("credits").firstElementChild!.textContent = osm; $("credits").lastElementChild!.textContent = ` · ${rest.join(" · ")}`; }
 
   let last = performance.now();
   const frame = (now: number) => {
@@ -135,14 +163,22 @@ async function start() {
     last = now;
     if (riding && !paused && !atlas.open && !card.open && !panel.open) quality.pace(dt);
     quality.count(now, (fps) => { $("fps").textContent = `${fps} fps`; });
+    if (opening) { stage.draw(now); return; }
+    const over = riding ? lands.cross(bike) : undefined;
+    if (over) { bike.enter(lands.here.world.streets, over); traffic.enter(lands.here.world.streets, lands.here.nav, over); cameras.enter(over); settle(); lead(); if (auto.on && !here.nav.goal) here.nav.roam(bike); }
+    lands.watch(bike, journey.after(here.id) ?? here.nav.path.find((p) => p.way.file.to)?.way.file.to);
+    const { nav, route, world } = here, { tunnels, views } = world, { region } = here.pack;
     const eye = fixed ?? bike, home = { e: Math.round(eye.e / TILE) * TILE, n: Math.round(eye.n / TILE) * TILE };
-    if (home.e !== cameras.origin.e || home.n !== cameras.origin.n) { cameras.origin = home; world.centre(home); }
+    cameras.origin = home; lands.centre(home);
     const depth = fixed ? 0 : tunnels.depth(bike.way, bike.s), buried = Tunnels.hides(depth);
     stage.light(depth, buried); model.shade(buried ? 0.25 : 1);
     mark = onMain() ? bike.s : route.nearest(bike.e, bike.n);
     if (world.update(eye, bike, mark, depth, camera.position, now, dt, !ready) && !ready) { ready = true; loading.end(); }
-    go.disabled = !ready; go.textContent = ready ? "Ride" : "Loading the valley";
-    const going = riding && !paused && ready && !card.open && !atlas.open && !panel.open;
+    lands.update(eye, bike, depth, camera.position, now, dt);
+    const lost = lands.lost(bike);                            // faster than the connection: wait here for the road
+    if (lost !== waiting) { waiting = lost; $("wait").hidden = !lost; }
+    go.disabled = !ready; go.textContent = ready ? "Ride" : "Loading the road";
+    const going = riding && !paused && !waiting && ready && !card.open && !atlas.open && !panel.open;
     if (going) {
       nav.update(bike);
       const c = auto.on && !meal.on ? auto.controls(bike, dt) : input.read();
@@ -151,7 +187,7 @@ async function start() {
       for (let i = 0, n = Math.ceil(dt / STEP - 0.01); i < n; i++) bike.step(c, dt / n);      // whole steps in every frame, so nothing judders
       if (nav.roaming && nav.left < 9 && bike.speed < 0.8) { cruise(false); tell("The road ends here. Press U to turn around, or pick a place on the map.", 6); }
       if (traffic.update(bike, dt) && !auto.on) tell("Mind the traffic. Press R to get back to your lane.", 3);
-      if (nav.goal && nav.left < (auto.on ? 9 : 14) && bike.speed < (auto.on ? 0.8 : 99)) { const at = nav.goal.name; nav.stop(); if (auto.on) cruise(false); tell(`You have arrived: ${at}`, 6); }
+      if (nav.goal && nav.left < (auto.on ? 9 : 14) && bike.speed < (auto.on ? 0.8 : 99)) { const at = nav.goal.name; journey.stop(); nav.stop(); if (auto.on) cruise(false); tell(`You have arrived: ${at}`, 6); }
       const v = auto.on && !bike.turning ? views.here(bike.way, bike.s, facing(), bike.speed) : undefined;
       if (v && v !== sight && newsFor <= 0) tell(v.name, 4);
       sight = v;
@@ -163,12 +199,12 @@ async function start() {
       $("lane").classList.toggle("off", auto.on || bike.turning || meal.on || (Math.abs(bike.side) < bike.way.half(bike.s) - 0.2 && bike.side * Math.sign(facing()) < 0.6));
       $("hud").classList.toggle("calm", auto.on);
       $("eat").hidden = !meal.on && !meal.offered;
-      if (!finished && bike.way.long && !bike.way.file.through && bike.s > bike.way.length - 30) { finished = true; tell(`${bike.way.file.places[bike.way.file.places.length - 1].name}, ${Math.round(bike.h).toLocaleString("en-IN")} m. ${region.finish}`, 12); }
+      if (!finished && bike.way.long && !here.pack.joins.some((j) => Math.hypot(j.road.points[0][0] - bike.e, j.road.points[0][1] - bike.n) < 60) && !bike.way.file.through && bike.s > bike.way.length - 30) { finished = true; tell(`${bike.way.file.places[bike.way.file.places.length - 1].name}, ${Math.round(bike.h).toLocaleString("en-IN")} m. ${region.finish}`, 12); }
     }
     cameras.orbit.update(dt, bike.speed > 1);
     cameras.update(paused ? 0 : dt, riding, fixed, meal.seat, sight?.target, !!tunnels.over(bike.way, bike.s, 60));
     model.root.visible = !fixed && !meal.on; model.rider.visible = garage.open || cameras.mode !== 1 || cameras.orbit.blend > 0.4; model.park(garage.open && garage.bare);
-    if (garage.open) world.clear();
+    if (garage.open) here.world.clear();
     cameras.local(model.root.position, bike); model.pose(bike, paused ? 0 : dt);
     if (riding && !paused) hud.update(bike);                // after the bike, whose dial it repeats
     const away = cameras.mode === 2 ? camera.position.distanceTo(model.root.position) : 0;
@@ -180,11 +216,12 @@ async function start() {
 
   if (import.meta.env.DEV) {
     // Hooks for checking the world against photos and for test rides.
-    Object.assign(window, { rr: { swap, cameras, world, meal, dash: () => model.dash, views, nav, traffic, auto, atlas, hud, cruise, quality, streets, stats, sound, card, stops, tunnels, eat, showCard, cliffs, scene, bike, route, ground, renderer, camera, jump, frame, fix: (v: typeof fixed) => { fixed = v; }, isReady: () => ready, setMode: (m: number) => cameras.set(m) } });
+    Object.assign(window, { rr: { lands, journey, lead, startAt, swap, cameras, meal, dash: () => model.dash, traffic, auto, atlas, hud, cruise, quality, stats, sound, card, eat, showCard, scene, bike, renderer, camera, jump, frame,
+      get world() { return here.world; }, get nav() { return here.nav; }, get streets() { return here.world.streets; }, get ground() { return here.world.ground; }, get route() { return here.route; }, get stops() { return here.world.stops; }, get tunnels() { return here.world.tunnels; }, get views() { return here.world.views; }, get cliffs() { return here.world.cliffs; }, fix: (v: typeof fixed) => { fixed = v; }, isReady: () => ready, setMode: (m: number) => cameras.set(m) } });
   }
 }
 
 start().catch((error) => {
   console.error(error);
-  failed();
+  failed(error);
 });

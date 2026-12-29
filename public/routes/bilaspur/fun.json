@@ -1,0 +1,1138 @@
+{
+ "note": "Jokes and stalls made up for the game. Not real signs or shops, not from any map or road authority.",
+ "dishes": {
+  "maggi": {
+   "name": "Maggi",
+   "look": "noodles",
+   "menu": [
+    "Plain Maggi",
+    "Cheese Maggi",
+    "Case-study Maggi",
+    "(no right answer)",
+    "Chai"
+   ],
+   "serve": "Hot Maggi in the hills. Press F to eat.",
+   "done": "Plate cleared. Return on Maggi: infinite.",
+   "bites": [
+    "Bite 1: hypothesis forming.",
+    "Bite 2: the data supports more Maggi.",
+    "Bite 3: synergy with chai identified.",
+    "Bite 4: diminishing returns not yet observed.",
+    "Bite 5: sunk cost, so finish it."
+   ]
+  },
+  "momos": {
+   "name": "momos",
+   "look": "dumplings",
+   "menu": [
+    "Veg momos",
+    "Paneer momos",
+    "Group-project momos",
+    "(one does the work)",
+    "Chai"
+   ],
+   "serve": "Six hot momos, zero case prep. Press F to eat.",
+   "done": "All six gone. Portfolio fully liquidated.",
+   "bites": [
+    "Momo 1: strong opening position.",
+    "Momo 2: market share growing.",
+    "Momo 3: the red chutney was not priced in.",
+    "Momo 4: half your team wants one. Decline.",
+    "Momo 5: exit strategy forming."
+   ]
+  },
+  "thukpa": {
+   "name": "thukpa",
+   "look": "soup",
+   "menu": [
+    "Veg thukpa",
+    "Egg thukpa",
+    "Liquidity thukpa",
+    "(mostly current assets)",
+    "Chai"
+   ],
+   "serve": "Thukpa, served hot and liquid. Press F to eat.",
+   "done": "Bowl empty. Liquidity crisis averted.",
+   "bites": [
+    "Spoon 1: warmth is trickling down.",
+    "Spoon 2: noodles fully vested.",
+    "Spoon 3: your nose is now a leading indicator.",
+    "Spoon 4: strong cash flow, mostly broth.",
+    "Spoon 5: approaching the bottom line."
+   ]
+  },
+  "siddu": {
+   "name": "siddu",
+   "look": "siddu",
+   "menu": [
+    "Siddu with ghee",
+    "Walnut siddu",
+    "First-mover siddu",
+    "(steamed, not disrupted)",
+    "Chai"
+   ],
+   "serve": "Siddu with ghee, a true local advantage. Press F to eat.",
+   "done": "Siddu finished. Core competency confirmed.",
+   "bites": [
+    "Piece 1: excellent fundamentals.",
+    "Piece 2: the ghee is doing the heavy lifting.",
+    "Piece 3: hard for competitors to copy.",
+    "Piece 4: walnut found. Upside surprise.",
+    "Piece 5: no plans to diversify."
+   ]
+  },
+  "paratha": {
+   "name": "aloo paratha",
+   "look": "paratha",
+   "menu": [
+    "Aloo paratha",
+    "Gobi paratha",
+    "Pie-chart paratha",
+    "(six equal segments)",
+    "Chai"
+   ],
+   "serve": "Aloo paratha, cut like a pie chart. Press F to eat.",
+   "done": "All segments captured. Total market: eaten.",
+   "bites": [
+    "Slice 1: low-hanging fruit, but potato.",
+    "Slice 2: butter is a moat.",
+    "Slice 3: halfway. Mid-term review.",
+    "Slice 4: segment four is the most profitable.",
+    "Slice 5: one slice short of a monopoly."
+   ]
+  },
+  "rajma": {
+   "name": "rajma chawal",
+   "look": "rice",
+   "menu": [
+    "Rajma chawal",
+    "Extra ghee",
+    "Mess-food benchmark",
+    "(exceeds expectations)",
+    "Chai"
+   ],
+   "serve": "Rajma chawal, better than the mess. Press F to eat.",
+   "done": "Plate cleared. Nap is now the critical path.",
+   "bites": [
+    "Spoon 1: beats the benchmark.",
+    "Spoon 2: rice and rajma, a merger that worked.",
+    "Spoon 3: scaling nicely.",
+    "Spoon 4: capacity constraints ahead.",
+    "Spoon 5: consensus reached. Finish it."
+   ]
+  }
+ },
+ "signs": [
+  {
+   "type": "fun",
+   "at_m": 412.0,
+   "side": "right",
+   "lines": [
+    "Parking here is harder than",
+    "a shortlist on Day~Zero."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 74127.2,
+   "side": "left",
+   "lines": [
+    "Cold call ahead.",
+    "It is 4~degrees."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 37249.6,
+   "side": "right",
+   "lines": [
+    "No honking. The professor",
+    "is still on slide~3."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 55688.4,
+   "side": "left",
+   "lines": [
+    "Narrow lane. Please align",
+    "with stakeholders."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 18830.8,
+   "side": "right",
+   "lines": [
+    "Steep road. Sunk costs",
+    "roll downhill."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 9611.4,
+   "side": "right",
+   "lines": [
+    "Your attendance here is",
+    "100%. For once."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 46509.0,
+   "side": "right",
+   "lines": [
+    "Shawl prices: a live case",
+    "study in anchoring."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 64947.8,
+   "side": "right",
+   "lines": [
+    "One more café and you can",
+    "call it fieldwork."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 28250.2,
+   "side": "right",
+   "lines": [
+    "Group project rule: one",
+    "rides, four take selfies."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 23550.5,
+   "side": "left",
+   "lines": [
+    "Bargain like procurement.",
+    "Tip like an alum."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 41869.3,
+   "side": "left",
+   "lines": [
+    "Weak Wi-Fi. Network",
+    "with people instead."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 60328.1,
+   "side": "left",
+   "lines": [
+    "Buffer time is not a",
+    "strategy. Slow down."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 14211.1,
+   "side": "left",
+   "lines": [
+    "This view needs no",
+    "executive summary."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 51108.7,
+   "side": "left",
+   "lines": [
+    "Peep peep, don't sleep.",
+    "This is not a 9~am class."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 5031.7,
+   "side": "right",
+   "lines": [
+    "Overtaking here",
+    "has negative NPV."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 69527.5,
+   "side": "right",
+   "lines": [
+    "Drive slow. Your CGPA",
+    "already crashed."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 32749.9,
+   "side": "left",
+   "lines": [
+    "Deadline extended.",
+    "Take the scenic route."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 21210.6,
+   "side": "left",
+   "lines": [
+    "Keep left. Circle back",
+    "on the next bend."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 25890.3,
+   "side": "left",
+   "lines": [
+    "Next chai: 2 km.",
+    "Next network: who knows."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 44189.1,
+   "side": "left",
+   "lines": [
+    "Apple season. Better",
+    "margins than your case."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 62628.0,
+   "side": "right",
+   "lines": [
+    "This road is older",
+    "than your syllabus."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 2731.8,
+   "side": "right",
+   "lines": [
+    "Truck ahead. Patience",
+    "is also a strategy."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 48808.8,
+   "side": "left",
+   "lines": [
+    "Slow down. The view",
+    "has no deadline."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 11911.2,
+   "side": "right",
+   "lines": [
+    "Bends ahead. Unlike",
+    "your plan A."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 16510.9,
+   "side": "right",
+   "lines": [
+    "Parking here is harder than",
+    "a shortlist on Day~Zero."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 39589.4,
+   "side": "left",
+   "lines": [
+    "Cold call ahead.",
+    "It is 4~degrees."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 67227.7,
+   "side": "right",
+   "lines": [
+    "No honking. The professor",
+    "is still on slide~3."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 71807.4,
+   "side": "left",
+   "lines": [
+    "Narrow lane. Please align",
+    "with stakeholders."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 53388.5,
+   "side": "left",
+   "lines": [
+    "Steep road. Sunk costs",
+    "roll downhill."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 57928.3,
+   "side": "left",
+   "lines": [
+    "Your attendance here is",
+    "100%. For once."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 7371.5,
+   "side": "right",
+   "lines": [
+    "Shawl prices: a live case",
+    "study in anchoring."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 35029.7,
+   "side": "right",
+   "lines": [
+    "One more café and you can",
+    "call it fieldwork."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 30470.0,
+   "side": "left",
+   "lines": [
+    "Group project rule: one",
+    "rides, four take selfies."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 20030.7,
+   "side": "left",
+   "lines": [
+    "Bargain like procurement.",
+    "Tip like an alum."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 59108.2,
+   "side": "left",
+   "lines": [
+    "Weak Wi-Fi. Network",
+    "with people instead."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 27050.3,
+   "side": "left",
+   "lines": [
+    "Buffer time is not a",
+    "strategy. Slow down."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 6191.6,
+   "side": "right",
+   "lines": [
+    "This view needs no",
+    "executive summary."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 17670.9,
+   "side": "left",
+   "lines": [
+    "Peep peep, don't sleep.",
+    "This is not a 9~am class."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 43029.2,
+   "side": "left",
+   "lines": [
+    "Overtaking here",
+    "has negative NPV."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 3891.7,
+   "side": "right",
+   "lines": [
+    "Drive slow. Your CGPA",
+    "already crashed."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 13051.2,
+   "side": "right",
+   "lines": [
+    "Deadline extended.",
+    "Take the scenic route."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 22350.6,
+   "side": "right",
+   "lines": [
+    "Keep left. Circle back",
+    "on the next bend."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 54528.5,
+   "side": "left",
+   "lines": [
+    "Next chai: 2 km.",
+    "Next network: who knows."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 61488.0,
+   "side": "left",
+   "lines": [
+    "Apple season. Better",
+    "margins than your case."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 31610.0,
+   "side": "left",
+   "lines": [
+    "This road is older",
+    "than your syllabus."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 38449.5,
+   "side": "right",
+   "lines": [
+    "Truck ahead. Patience",
+    "is also a strategy."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 40729.4,
+   "side": "left",
+   "lines": [
+    "Slow down. The view",
+    "has no deadline."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 52248.6,
+   "side": "left",
+   "lines": [
+    "Bends ahead. Unlike",
+    "your plan A."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 63807.9,
+   "side": "right",
+   "lines": [
+    "Parking here is harder than",
+    "a shortlist on Day~Zero."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 33889.8,
+   "side": "left",
+   "lines": [
+    "Cold call ahead.",
+    "It is 4~degrees."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 66087.7,
+   "side": "right",
+   "lines": [
+    "Narrow lane. Please align",
+    "with stakeholders."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 68387.6,
+   "side": "right",
+   "lines": [
+    "Steep road. Sunk costs",
+    "roll downhill."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 45309.1,
+   "side": "left",
+   "lines": [
+    "No honking. The professor",
+    "is still on slide~3."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 49928.8,
+   "side": "left",
+   "lines": [
+    "Your attendance here is",
+    "100%. For once."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 70687.4,
+   "side": "right",
+   "lines": [
+    "Shawl prices: a live case",
+    "study in anchoring."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 10791.3,
+   "side": "right",
+   "lines": [
+    "One more café and you can",
+    "call it fieldwork."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 56808.3,
+   "side": "left",
+   "lines": [
+    "Group project rule: one",
+    "rides, four take selfies."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 36129.7,
+   "side": "right",
+   "lines": [
+    "Bargain like procurement.",
+    "Tip like an alum."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 29350.1,
+   "side": "left",
+   "lines": [
+    "Weak Wi-Fi. Network",
+    "with people instead."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 73027.3,
+   "side": "right",
+   "lines": [
+    "Buffer time is not a",
+    "strategy. Slow down."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 10.0,
+   "side": "right",
+   "lines": [
+    "This view needs no",
+    "executive summary."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 554.5,
+   "side": "right",
+   "lines": [
+    "Peep peep, don't sleep.",
+    "This is not a 9~am class."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 1,
+   "at_m": 10.0,
+   "side": "right",
+   "lines": [
+    "Overtaking here",
+    "has negative NPV."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 5,
+   "at_m": 30.1,
+   "side": "right",
+   "lines": [
+    "Drive slow. Your CGPA",
+    "already crashed."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 7,
+   "at_m": 322.2,
+   "side": "left",
+   "lines": [
+    "Deadline extended.",
+    "Take the scenic route."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 10,
+   "at_m": 22.0,
+   "side": "left",
+   "lines": [
+    "Keep left. Circle back",
+    "on the next bend."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 14.2,
+   "side": "right",
+   "lines": [
+    "Next chai: 2 km.",
+    "Next network: who knows."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 12,
+   "at_m": 179.6,
+   "side": "right",
+   "lines": [
+    "Apple season. Better",
+    "margins than your case."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 14,
+   "at_m": 179.5,
+   "side": "left",
+   "lines": [
+    "This road is older",
+    "than your syllabus."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 22,
+   "at_m": 34.1,
+   "side": "right",
+   "lines": [
+    "Truck ahead. Patience",
+    "is also a strategy."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 122.3,
+   "side": "right",
+   "lines": [
+    "Slow down. The view",
+    "has no deadline."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 19,
+   "at_m": 17.9,
+   "side": "right",
+   "lines": [
+    "Bends ahead. Unlike",
+    "your plan A."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 7,
+   "at_m": 926.6,
+   "side": "right",
+   "lines": [
+    "Parking here is harder than",
+    "a shortlist on Day~Zero."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 3,
+   "at_m": 29.9,
+   "side": "right",
+   "lines": [
+    "Cold call ahead.",
+    "It is 4~degrees."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 6,
+   "at_m": 94.1,
+   "side": "left",
+   "lines": [
+    "No honking. The professor",
+    "is still on slide~3."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 10,
+   "at_m": 322.3,
+   "side": "left",
+   "lines": [
+    "Narrow lane. Please align",
+    "with stakeholders."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 7,
+   "at_m": 18.0,
+   "side": "right",
+   "lines": [
+    "Steep road. Sunk costs",
+    "roll downhill."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 5,
+   "at_m": 286.7,
+   "side": "left",
+   "lines": [
+    "Your attendance here is",
+    "100%. For once."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 270.2,
+   "side": "left",
+   "lines": [
+    "Shawl prices: a live case",
+    "study in anchoring."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 374.8,
+   "side": "right",
+   "lines": [
+    "One more café and you can",
+    "call it fieldwork."
+   ],
+   "source": "generated"
+  }
+ ],
+ "stops": [
+  {
+   "street": 0,
+   "at_m": 210.2,
+   "side": "left",
+   "name": "Case Method Maggi Point",
+   "real": false,
+   "dish": "maggi",
+   "source": "generated"
+  },
+  {
+   "street": 1,
+   "at_m": 102.2,
+   "side": "right",
+   "name": "Blue Ocean Momos",
+   "real": false,
+   "dish": "momos",
+   "source": "generated"
+  },
+  {
+   "street": 3,
+   "at_m": 19.9,
+   "side": "left",
+   "name": "Pivot Point Parathas",
+   "real": false,
+   "dish": "paratha",
+   "source": "generated"
+  },
+  {
+   "street": 4,
+   "at_m": 11.9,
+   "side": "right",
+   "name": "Long Tail Thukpa",
+   "real": false,
+   "dish": "thukpa",
+   "source": "generated"
+  },
+  {
+   "street": 5,
+   "at_m": 18.0,
+   "side": "left",
+   "name": "Dean's List Dhaba",
+   "real": false,
+   "dish": "rajma",
+   "source": "generated"
+  },
+  {
+   "street": 7,
+   "at_m": 102.1,
+   "side": "right",
+   "name": "Core Competency Siddu",
+   "real": false,
+   "dish": "siddu",
+   "source": "generated"
+  },
+  {
+   "street": 12,
+   "at_m": 43.9,
+   "side": "right",
+   "name": "Night Canteen, Himalaya Branch",
+   "real": false,
+   "dish": "maggi",
+   "source": "generated"
+  },
+  {
+   "street": 15,
+   "at_m": 78.6,
+   "side": "right",
+   "name": "Cold Call Chai & Thukpa",
+   "real": false,
+   "dish": "thukpa",
+   "source": "generated"
+  },
+  {
+   "street": 18,
+   "at_m": 34.4,
+   "side": "right",
+   "name": "Free Cash Flow Dhaba",
+   "real": false,
+   "dish": "rajma",
+   "source": "generated"
+  },
+  {
+   "street": 14,
+   "at_m": 71.8,
+   "side": "right",
+   "name": "Two by Two Momos",
+   "real": false,
+   "dish": "momos",
+   "source": "generated"
+  },
+  {
+   "street": 7,
+   "at_m": 714.4,
+   "side": "left",
+   "name": "Porter's Five Parathas",
+   "real": false,
+   "dish": "paratha",
+   "source": "generated"
+  },
+  {
+   "street": 0,
+   "at_m": 710.7,
+   "side": "left",
+   "name": "Day Zero Dhaba",
+   "real": false,
+   "dish": "maggi",
+   "source": "generated"
+  },
+  {
+   "street": 2,
+   "at_m": 106.2,
+   "side": "right",
+   "name": "First Mover Siddu",
+   "real": false,
+   "dish": "siddu",
+   "source": "generated"
+  },
+  {
+   "at_m": 74095.2,
+   "side": "right",
+   "name": "Sunk Cost Snacks",
+   "real": false,
+   "dish": "maggi",
+   "source": "generated"
+  },
+  {
+   "at_m": 37305.6,
+   "side": "right",
+   "name": "Elevator Pitch Eatery",
+   "real": false,
+   "dish": "thukpa",
+   "source": "generated"
+  },
+  {
+   "at_m": 18634.8,
+   "side": "right",
+   "name": "Relative Grading Rajma",
+   "real": false,
+   "dish": "rajma",
+   "source": "generated"
+  },
+  {
+   "at_m": 55784.4,
+   "side": "left",
+   "name": "Quorum Momo Corner",
+   "real": false,
+   "dish": "momos",
+   "source": "generated"
+  },
+  {
+   "at_m": 9227.4,
+   "side": "right",
+   "name": "Guesstimate Parathas",
+   "real": false,
+   "dish": "paratha",
+   "source": "generated"
+  },
+  {
+   "at_m": 64879.8,
+   "side": "right",
+   "name": "Annual Appraisal Siddu",
+   "real": false,
+   "dish": "siddu",
+   "source": "generated"
+  },
+  {
+   "at_m": 46425.0,
+   "side": "left",
+   "name": "Stakeholder Snacks",
+   "real": false,
+   "dish": "maggi",
+   "source": "generated"
+  },
+  {
+   "at_m": 27418.2,
+   "side": "left",
+   "name": "Bottom Line Broth",
+   "real": false,
+   "dish": "thukpa",
+   "source": "generated"
+  },
+  {
+   "at_m": 32313.9,
+   "side": "left",
+   "name": "Work From Hills Café",
+   "real": false,
+   "dish": "maggi",
+   "source": "generated"
+  }
+ ]
+}

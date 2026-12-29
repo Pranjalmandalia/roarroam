@@ -1,0 +1,227 @@
+{
+ "note": "Worked out from the heights. Names are from OpenStreetMap where named is true.",
+ "views": [
+  {
+   "at_m": 224.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    7212.2,
+    -5701.4,
+    2502.2
+   ]
+  },
+  {
+   "at_m": 1543.9,
+   "name": "View of Sirigarh",
+   "named": true,
+   "target": [
+    1396.3,
+    6208.1,
+    2528.6
+   ]
+  },
+  {
+   "at_m": 3943.7,
+   "name": "View of Jagatpur",
+   "named": true,
+   "target": [
+    6627.7,
+    8607.0,
+    2926.8
+   ]
+  },
+  {
+   "at_m": 6023.5,
+   "name": "View of Nag Tibba",
+   "named": true,
+   "target": [
+    -3122.4,
+    -4772.1,
+    2252.7
+   ]
+  },
+  {
+   "at_m": 7783.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    5138.5,
+    -5599.4,
+    1851.2
+   ]
+  },
+  {
+   "at_m": 10023.2,
+   "name": "View of Nahnu Kanda",
+   "named": true,
+   "target": [
+    6095.5,
+    10547.1,
+    2784.4
+   ]
+  },
+  {
+   "at_m": 11463.1,
+   "name": "View of Nahnu Kanda",
+   "named": true,
+   "target": [
+    6095.5,
+    10547.1,
+    2767.7
+   ]
+  },
+  {
+   "at_m": 13623.0,
+   "name": "View of Nahnu Kanda",
+   "named": true,
+   "target": [
+    6095.5,
+    10547.1,
+    2736.2
+   ]
+  },
+  {
+   "at_m": 16222.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    4451.8,
+    -3593.9,
+    1574.6
+   ]
+  },
+  {
+   "at_m": 17942.6,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    4910.1,
+    2554.8,
+    1367.9
+   ]
+  },
+  {
+   "at_m": 19622.5,
+   "name": "View of Jagatpur",
+   "named": true,
+   "target": [
+    6627.7,
+    8607.0,
+    2645.4
+   ]
+  },
+  {
+   "at_m": 21342.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    3630.3,
+    260.3,
+    810.3
+   ]
+  },
+  {
+   "at_m": 23302.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -305.8,
+    890.6,
+    1020.9
+   ]
+  },
+  {
+   "at_m": 24902.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2232.7,
+    169.8,
+    1045.6
+   ]
+  },
+  {
+   "at_m": 26342.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    432.7,
+    467.8,
+    1085.2
+   ]
+  },
+  {
+   "at_m": 28301.8,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    3152.8,
+    537.0,
+    1119.9
+   ]
+  },
+  {
+   "at_m": 40021.0,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    -3880.4,
+    1036.2,
+    751.5
+   ]
+  },
+  {
+   "at_m": 42500.8,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    -2922.1,
+    2973.9,
+    895.1
+   ]
+  },
+  {
+   "at_m": 45540.5,
+   "name": "View of Chhichar Tibba",
+   "named": true,
+   "target": [
+    -1476.5,
+    -8984.2,
+    2407.5
+   ]
+  },
+  {
+   "at_m": 46860.4,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    -3700.8,
+    5265.8,
+    905.6
+   ]
+  },
+  {
+   "street": 6,
+   "at_m": 23.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    4646.2,
+    -4919.7,
+    1714.4
+   ]
+  },
+  {
+   "street": 7,
+   "at_m": 518.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -1716.6,
+    8903.4,
+    1118.9
+   ]
+  }
+ ]
+}

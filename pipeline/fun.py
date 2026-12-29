@@ -4,39 +4,23 @@ Runs after town.py. Stops and boards stand near each start point first, then spr
 clear of mapped buildings, bridges and rivers. Buildings, vehicles and poles that were only filled in make way for them.
 """
 import json
+from itertools import cycle
 import numpy as np
 from scipy.spatial import cKDTree
-from common import OUT, half_widths, load_osm, to_local
+from common import OUT, R, half_widths, load_osm, to_local
 from features import Ground
 
-STOPS_AT = [34018]   # chosen by hand on the main road: flat ground just past the map's dhaba at Marhi
 TOWN_STOP, TOWN_BOARD = 420, 230        # metres between neighbours in town
 ROAD_STOP, ROAD_BOARD = 8000, 1800      # and along the main road
 STALL, BOARD = (3.9, 1.5, 2.3), (1.15, .3, 1.5)         # half length, half depth, distance of the middle from the road edge
-# ~ is a space that never breaks. Wanted kilometre, text, and what it should stand before (or None).
-BOARDS = [
-    (0.7, ["Peep peep, don't sleep.", "This is not a 9~am class."], None),
-    (3.5, ["L-Square is 2,700~km", "behind you. Keep moving."], None),
-    (7.0, ["Drive slow. Your CGPA", "already crashed."], None),
-    (12.9, ["This climb is steeper than", "your learning curve."], "steep"),
-    (16.5, ["Overtaking here", "has negative NPV."], None),
-    (22.1, ["Sharp curve ahead.", "Relative grading applies."], "bend"),
-    (24.0, ["Hairpin bend: please pivot", "your strategy."], "hairpin"),
-    (29.0, ["Landslide zone. Like", "Day Zero, stay calm."], None),
-    (33.4, ["Night canteen,", "3,300~m branch: 600~m"], None),
-    (36.5, ["Drive slow. Your CGPA", "already crashed."], "hairpin"),
-    (42.3, ["Overtaking here", "has negative NPV."], None),
-    (46.0, ["Peep peep, don't sleep.", "This is not a 9~am class."], None),
-    (50.36, ["Congratulations.", "You have been converted."], None),
-]
-# Shared out over all other boards, the same one never close to itself.
+# ~ is a space that never breaks. Shared out over all other boards, the same one never close to itself.
 JOKES = [
     ["Parking here is harder than", "a shortlist on Day~Zero."], ["Cold call ahead.", "It is 4~degrees."], ["No honking. The professor", "is still on slide~3."],
     ["Narrow lane. Please align", "with stakeholders."], ["Steep road. Sunk costs", "roll downhill."], ["Your attendance here is", "100%. For once."],
     ["Shawl prices: a live case", "study in anchoring."], ["One more caf\u00e9 and you can", "call it fieldwork."], ["Group project rule: one", "rides, four take selfies."],
     ["Bargain like procurement.", "Tip like an alum."], ["Weak Wi-Fi. Network", "with people instead."], ["Buffer time is not a", "strategy. Slow down."],
     ["This view needs no", "executive summary."], ["Peep peep, don't sleep.", "This is not a 9~am class."], ["Overtaking here", "has negative NPV."],
-    ["Drive slow. Your CGPA", "already crashed."], ["Deadline extended.", "Take the scenic route."], ["Keep left. Circle back", "on the next bend."],
+    ["Drive slow. Your CGPA", "already crashed."], ["Deadline extended.", "Take the scenic route."], ["Keep left. Circle back", "on the next bend."], *R.JOKES,
 ]
 # What a stop serves. look tells the game which plate to build.
 DISHES = {
@@ -70,7 +54,10 @@ STALLS = [("Case Method Maggi Point", "maggi"), ("Blue Ocean Momos", "momos"), (
           ("Core Competency Siddu", "siddu"), ("Night Canteen, Himalaya Branch", "maggi"), ("Cold Call Chai & Thukpa", "thukpa"), ("Free Cash Flow Dhaba", "rajma"), ("Two by Two Momos", "momos"),
           ("Porter's Five Parathas", "paratha"), ("Day Zero Dhaba", "maggi"), ("First Mover Siddu", "siddu"), ("Sunk Cost Snacks", "maggi"), ("Elevator Pitch Eatery", "thukpa"),
           ("Relative Grading Rajma", "rajma"), ("Quorum Momo Corner", "momos"), ("Guesstimate Parathas", "paratha"),
-          ("Annual Appraisal Siddu", "siddu"), ("Stakeholder Snacks", "maggi"), ("Bottom Line Broth", "thukpa"), ("Work From Hills Café", "maggi"), ("Bell Curve Bhojanalaya", "rajma"), ("Vertical Integration Momos", "momos")]
+          ("Annual Appraisal Siddu", "siddu"), ("Stakeholder Snacks", "maggi"), ("Bottom Line Broth", "thukpa"), ("Work From Hills Café", "maggi"), ("Bell Curve Bhojanalaya", "rajma"), ("Vertical Integration Momos", "momos"),
+          ("Apple Season Parathas", "paratha"), ("Pine Cone Café", "maggi"), ("Second Gear Dhaba", "rajma"), ("Low Fuel High Chai", "maggi"), ("Hairpin Siddu House", "siddu"), ("Horn OK Momos", "momos"),
+          ("Cloud Nine Thukpa", "thukpa"), ("Pahadi Lunch Break", "rajma"), ("Milestone Maggi", "maggi"), ("Deodar Dhaba", "rajma"), ("Off Site Siddu", "siddu"), ("Handbrake Parathas", "paratha"),
+          ("Last Bend Broth", "thukpa"), ("Exit Interview Eatery", "momos"), ("Mist & Momos", "momos"), ("Out of Office Café", "maggi")]
 # Real places to eat, from OpenStreetMap: a stop stands by their door and takes their name.
 EATERIES, DOOR, REAL_GAP = {"cafe", "restaurant", "fast_food", "dhaba"}, 24, 110
 
@@ -93,7 +80,7 @@ class World:
         self.ground, self.town, self.bazaar = Ground(), town, bazaar
         p = np.array(route["points"])
         self.roads = {None: (p, route["step_m"], half_widths(np.arange(len(p)) * route["step_m"]))}
-        self.closed = {None: [(b["from_m"], b["to_m"], None) for b in route["segments"] if b.get("bridge")] + [(b["from_m"], b["to_m"], b["side"]) for b in route["barriers"] + route["walls"]]}
+        self.closed = {None: [(b["from_m"], b["to_m"], None) for b in route["segments"] if b.get("bridge")] + [(b["from_m"] - 50, b["to_m"] + 50, None) for b in route.get("tunnels", [])] + [(b["from_m"], b["to_m"], b["side"]) for b in route["barriers"] + route["walls"]]}
         for k, s in enumerate(lanes["streets"]):
             self.roads[k] = (np.array(s["points"]), s["step_m"], np.full(len(s["points"]), s["width_m"] / 2))
             self.closed[k] = [(b["from_m"], b["to_m"], None) for b in s["bridges"]] + [(b["from_m"] - 50, b["to_m"] + 50, None) for b in s.get("tunnels", [])] + [(b["from_m"], b["to_m"], b["side"]) for b in s["walls"] + s["barriers"]]
@@ -103,7 +90,7 @@ class World:
             self.way[k] = v / np.maximum(np.hypot(*v.T), 1e-6)[:, None]
         self.near_road = cKDTree(np.concatenate([p[:, :2] for p, _, _ in self.roads.values()]))
         self.road_half = np.concatenate([h for _, _, h in self.roads.values()])
-        water = np.array([[*q[:2], r["width"] / 2] for r in lanes["rivers"] for q in r["points"]])
+        water = np.array([[*q[:2], r["width"] / 2] for r in lanes["rivers"] for q in r["points"]] or [[1e6, 1e6, 0]])
         self.water, self.water_half = cKDTree(water[:, :2]), water[:, 2]
         fixed = [(h["e"], h["n"], h["width"] / 2, h["depth"] / 2, np.sin(h["yaw"]), np.cos(h["yaw"])) for h in town["houses"] if not h["generated"]]
         fixed += [(b[0], b[1], b[2] / 2, b[3] / 2, -np.sin(b[4]), np.cos(b[4])) for b in buildings]
@@ -186,7 +173,7 @@ def main():
     signs = read("signs.json")["signs"]
     world = World(route, lanes, town, bazaar, read("features.json")["buildings"])
     long = [k for k, s in enumerate(lanes["streets"]) if s["kind"] == "highway"]
-    starts = [world.roads[p["street"]][0][int(p["at_m"] / world.roads[p["street"]][1]), :2] for p in town["spots"]]
+    starts = [world.roads[p["street"]][0][int(p["at_m"] / world.roads[p["street"]][1]), :2] for p in town["spots"]] or [np.array(route["points"][0][:2])]
     main_p, step, _ = world.roads[None]
     streets = [k for k in world.roads if k is not None and k not in long]
     in_town = cKDTree(np.concatenate([world.roads[k][0][:, :2] for k in streets])).query(main_p[:, :2])[0] < 150
@@ -229,7 +216,7 @@ def main():
         r = np.array([a[1], -a[0]])
         q = main_p[i, :2] - r * (world.roads[None][2][i] + STALL[2])
         return dict(road=None, at_m=at_m, side="left", q=q, at=(q, a, r), size=STALL, name=eatery(q))
-    stops = [fixed(s) for s in STOPS_AT]
+    stops = [fixed(s) for s in R.STOPS_AT]
     rows = options(streets, STALL, 5, False)
     for o in sorted((o for o in rows if o["name"]), key=lambda o: min(np.hypot(*(o["q"] - s)) for s in starts)):       # real places first
         if all(np.hypot(*(o["q"] - s["q"])) > REAL_GAP and o["name"] != s["name"] for s in stops):
@@ -243,7 +230,7 @@ def main():
                 if near:
                     stops.append(min(near, key=lambda o: abs(o["at_m"] - place["at_m"]) + o["cost"]))
         fill(rows, stops, road, ROAD_STOP, [0.])
-    seen, spare, kinds_ = set(), iter(STALLS * 3), list(DISHES)
+    seen, spare, kinds_ = set(), cycle(STALLS), list(DISHES)
     for n, s in enumerate(stops):
         s["real"] = bool(s["name"]) and s["name"] not in seen
         if s["real"]:
@@ -255,10 +242,10 @@ def main():
 
     # Boards: the written ones first
     kinds = {"hairpin": ("hairpin_left", "hairpin_right"), "bend": ("bend_left", "bend_right", "series_of_bends"), "steep": ("steep_ascent",)}
-    parked = cKDTree([[o["e"], o["n"]] for k in ("shops", "vehicles") for o in bazaar[k]])
+    parked = cKDTree([[o["e"], o["n"]] for k in ("shops", "vehicles") for o in bazaar[k]] or [[1e6, 1e6]])
     busy = [s["at_m"] for s in signs if "street" not in s] + [s["at_m"] for s in stops if s["road"] is None]
     boards, t = [], world.way[None]
-    for km, text, before in BOARDS:
+    for km, text, before in R.BOARDS:
         want = km * 1000
         if before:                                       # stand 25 m before the matching road sign nearest to the wanted place
             want = min((s["at_m"] for s in signs if "street" not in s and s["type"] in kinds[before]), key=lambda a: abs(a - want)) - 25

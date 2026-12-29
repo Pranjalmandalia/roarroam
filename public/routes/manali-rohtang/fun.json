@@ -376,7 +376,7 @@
   {
    "type": "fun",
    "at_m": 8491.3,
-   "side": "left",
+   "side": "right",
    "lines": [
     "This view needs no",
     "executive summary."
@@ -586,7 +586,7 @@
   {
    "type": "fun",
    "street": 101,
-   "at_m": 10571.5,
+   "at_m": 3531.8,
    "side": "left",
    "lines": [
     "Overtaking here",
@@ -597,7 +597,7 @@
   {
    "type": "fun",
    "street": 101,
-   "at_m": 3591.8,
+   "at_m": 10571.5,
    "side": "left",
    "lines": [
     "Drive slow. Your CGPA",
@@ -619,7 +619,7 @@
   {
    "type": "fun",
    "street": 101,
-   "at_m": 1811.9,
+   "at_m": 1771.9,
    "side": "left",
    "lines": [
     "Keep left. Circle back",
@@ -663,7 +663,7 @@
   {
    "type": "fun",
    "street": 101,
-   "at_m": 28090.7,
+   "at_m": 28070.7,
    "side": "right",
    "lines": [
     "Narrow lane. Please align",
@@ -1657,7 +1657,7 @@
    "source": "generated"
   },
   {
-   "at_m": 25617.8,
+   "at_m": 8531.3,
    "side": "right",
    "name": "Bottom Line Broth",
    "real": false,
@@ -1665,7 +1665,7 @@
    "source": "generated"
   },
   {
-   "at_m": 8651.3,
+   "at_m": 25617.8,
    "side": "right",
    "name": "Work From Hills Café",
    "real": false,
@@ -1693,90 +1693,90 @@
    "street": 2,
    "at_m": 1835.7,
    "side": "left",
-   "name": "Case Method Maggi Point",
-   "real": false,
-   "dish": "maggi",
-   "source": "generated"
-  },
-  {
-   "street": 2,
-   "at_m": 3419.4,
-   "side": "right",
-   "name": "Blue Ocean Momos",
-   "real": false,
-   "dish": "momos",
-   "source": "generated"
-  },
-  {
-   "street": 2,
-   "at_m": 4907.2,
-   "side": "right",
-   "name": "Pivot Point Parathas",
+   "name": "Apple Season Parathas",
    "real": false,
    "dish": "paratha",
    "source": "generated"
   },
   {
    "street": 2,
-   "at_m": 6970.9,
+   "at_m": 3419.4,
    "side": "right",
-   "name": "Long Tail Thukpa",
+   "name": "Pine Cone Café",
    "real": false,
-   "dish": "thukpa",
+   "dish": "maggi",
    "source": "generated"
   },
   {
-   "street": 101,
-   "at_m": 3299.9,
-   "side": "left",
-   "name": "Dean's List Dhaba",
+   "street": 2,
+   "at_m": 4907.2,
+   "side": "right",
+   "name": "Second Gear Dhaba",
    "real": false,
    "dish": "rajma",
    "source": "generated"
   },
   {
-   "street": 101,
-   "at_m": 10427.5,
-   "side": "left",
-   "name": "Core Competency Siddu",
-   "real": false,
-   "dish": "siddu",
-   "source": "generated"
-  },
-  {
-   "street": 101,
-   "at_m": 13955.4,
+   "street": 2,
+   "at_m": 6970.9,
    "side": "right",
-   "name": "Night Canteen, Himalaya Branch",
+   "name": "Low Fuel High Chai",
    "real": false,
    "dish": "maggi",
    "source": "generated"
   },
   {
    "street": 101,
-   "at_m": 23291.0,
+   "at_m": 3299.9,
    "side": "left",
-   "name": "Cold Call Chai & Thukpa",
+   "name": "Hairpin Siddu House",
+   "real": false,
+   "dish": "siddu",
+   "source": "generated"
+  },
+  {
+   "street": 101,
+   "at_m": 10427.5,
+   "side": "left",
+   "name": "Horn OK Momos",
+   "real": false,
+   "dish": "momos",
+   "source": "generated"
+  },
+  {
+   "street": 101,
+   "at_m": 13955.4,
+   "side": "right",
+   "name": "Cloud Nine Thukpa",
    "real": false,
    "dish": "thukpa",
    "source": "generated"
   },
   {
    "street": 101,
-   "at_m": 24730.9,
-   "side": "right",
-   "name": "Free Cash Flow Dhaba",
+   "at_m": 23291.0,
+   "side": "left",
+   "name": "Pahadi Lunch Break",
    "real": false,
    "dish": "rajma",
    "source": "generated"
   },
   {
    "street": 101,
+   "at_m": 24730.9,
+   "side": "right",
+   "name": "Milestone Maggi",
+   "real": false,
+   "dish": "maggi",
+   "source": "generated"
+  },
+  {
+   "street": 101,
    "at_m": 28186.7,
    "side": "left",
-   "name": "Two by Two Momos",
+   "name": "Deodar Dhaba",
    "real": false,
-   "dish": "momos",
+   "dish": "rajma",
    "source": "generated"
   }
  ]

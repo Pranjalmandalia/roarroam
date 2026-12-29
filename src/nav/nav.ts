@@ -1,6 +1,6 @@
 import type { Bike } from "../bike/physics";
 import type { Route } from "../world/route";
-import type { Streets } from "../world/streets";
+import type { Roads } from "../world/roads";
 
 const HOP = 3;                                   // metres added for changing road, so a route never weaves between overlapping ones
 
@@ -14,26 +14,45 @@ export class Nav {
   private readonly first = new Map<Route, number>();
   private readonly links = new Map<number, number[]>();
   private tree?: Tree;
+  /** Points on the place's own roads; those of its neighbours come after. */
+  private own = 0;
   goal?: { name: string; node: number };
   /** Auto ride without a destination: the path is simply the road ahead. */
   roaming = false;
   /** Points from the bike to the goal, about 2 m apart, with the metres still to go. */
   path: Node[] = [];
   left = 0;
+  /** Metres of the ride that lie past the end of this path, in the places after this one. */
+  beyond = 0;
   turn?: Turn;
 
-  constructor(private readonly streets: Streets) {
-    const cells = new Map<string, number[]>(), key = (e: number, n: number) => `${Math.floor(e / 5)},${Math.floor(n / 5)}`;
+  /** gradual: leave the work to open(). */
+  constructor(private readonly streets: Roads, gradual = false) { if (!gradual) for (const _ of this.build()); }
+
+  /** Ready the network a little at a time, so a ride can go on meanwhile. */
+  static async open(streets: Roads, pause: () => Promise<void>): Promise<Nav> {
+    const nav = new Nav(streets, true);
+    let since = performance.now();
+    for (const _ of nav.build()) if (performance.now() - since > 6) { await pause(); since = performance.now(); }
+    return nav;
+  }
+
+  private *build(): Generator<void> {
+    const { streets } = this;
+    const cells = new Map<number, number[]>(), key = (e: number, n: number) => Math.floor(e / 5) * 65536 + Math.floor(n / 5);
     for (const way of streets.ways) {
+      if (!way.file.to) this.own = this.nodes.length + way.file.points.length;
       this.first.set(way, this.nodes.length);
-      way.file.points.forEach(([e, n, h], i) => {
+      for (const [i, [e, n, h]] of way.file.points.entries()) {
+        if (i % 500 === 499) yield;
         const k = key(e, n), list = cells.get(k);
         if (list) list.push(this.nodes.length); else cells.set(k, [this.nodes.length]);
         this.nodes.push({ e, n, h, way, s: i * way.step });
-      });
+      }
     }
-    this.nodes.forEach((p, i) => {
-      if (p.way === streets.main) return;                        // links run both ways, so streets make them all
+    for (const [i, p] of this.nodes.entries()) {
+      if (i % 200 === 199) yield;
+      if (p.way === streets.main) continue;                        // links run both ways, so streets make them all
       const end = p.s === 0 || i + 1 === this.nodes.length || this.nodes[i + 1].way !== p.way;
       const near = new Map<Route, [number, number]>();
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of cells.get(key(p.e + a * 5, p.n + b * 5)) ?? []) {
@@ -41,7 +60,7 @@ export class Nav {
         if (q.way !== p.way && d < (end ? 4.5 : 2) && Math.abs(q.h - p.h) < 1.2 && d < (near.get(q.way)?.[1] ?? 99)) near.set(q.way, [j, d]);
       }
       for (const [j] of near.values()) { this.link(i, j); this.link(j, i); }
-    });
+    }
   }
 
   private link(a: number, b: number) { const l = this.links.get(a); if (!l) this.links.set(a, [b]); else if (!l.includes(b)) l.push(b); }
@@ -53,7 +72,7 @@ export class Nav {
 
   nearest(e: number, n: number): { node: number; far: number } {
     let node = 0, far = Infinity;
-    for (let i = 0; i < this.nodes.length; i++) { const d = (this.nodes[i].e - e) ** 2 + (this.nodes[i].n - n) ** 2; if (d < far) { far = d; node = i; } }
+    for (let i = 0; i < this.own; i++) { const d = (this.nodes[i].e - e) ** 2 + (this.nodes[i].n - n) ** 2; if (d < far) { far = d; node = i; } }
     return { node, far: Math.sqrt(far) };
   }
 
@@ -94,10 +113,10 @@ export class Nav {
     return out;
   }
 
-  start(name: string, node: number, bike: Bike) { this.roaming = false; this.goal = { name, node }; this.tree = this.spread(node); this.update(bike); }
+  start(name: string, node: number, bike: Bike, beyond = 0) { this.roaming = false; this.beyond = beyond; this.goal = { name, node }; this.tree = this.spread(node); this.update(bike); }
   /** Carry on along the road, the way the bike points. */
   roam(bike: Bike) { this.stop(); this.roaming = true; this.update(bike); }
-  stop() { this.roaming = false; this.goal = this.tree = this.turn = undefined; this.path = []; this.left = 0; }
+  stop() { this.roaming = false; this.goal = this.tree = this.turn = undefined; this.path = []; this.left = this.beyond = 0; }
 
   /** The route follows the bike wherever it goes, so a missed turn simply gives a new route. */
   update(bike: Bike) {

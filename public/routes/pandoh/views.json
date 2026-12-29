@@ -1,0 +1,45 @@
+{
+ "note": "Worked out from the heights. Names are from OpenStreetMap where named is true.",
+ "views": [
+  {
+   "at_m": 10759.6,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    -4717.7,
+    2462.4,
+    886.6
+   ]
+  },
+  {
+   "at_m": 22079.1,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    1386.5,
+    -4497.1,
+    889.0
+   ]
+  },
+  {
+   "at_m": 23719.1,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    2697.7,
+    -3369.4,
+    1141.3
+   ]
+  },
+  {
+   "at_m": 25319.0,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    2704.6,
+    -3033.9,
+    984.4
+   ]
+  }
+ ]
+}

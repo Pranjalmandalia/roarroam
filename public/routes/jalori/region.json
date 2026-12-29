@@ -1,0 +1,26 @@
+{
+  "town": "Banjar",
+  "start": {
+    "name": "Ani",
+    "at_m": 60
+  },
+  "intro": "Over Jalori Pass: steep, narrow and full of deodar forest, then down by Jibhi and Banjar to the Beas.",
+  "card": "Jalori Pass road",
+  "finish": "You made it. Press G for your ride card.",
+  "roads": [
+    {
+      "from_km": 0,
+      "name": "Jalori Pass road",
+      "cruise": 11,
+      "traffic": 10
+    }
+  ],
+  "streets": {
+    "cruise": 7,
+    "traffic": 6
+  },
+  "highways": {
+    "cruise": 10,
+    "traffic": 9
+  }
+}

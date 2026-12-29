@@ -1,1 +1,91 @@
-["manali-rohtang"]
+{
+ "places": [
+  {
+   "id": "shimla",
+   "name": "Shimla"
+  },
+  {
+   "id": "manali-rohtang",
+   "name": "Manali"
+  },
+  {
+   "id": "narkanda",
+   "name": "Fagu – Narkanda",
+   "road": true
+  },
+  {
+   "id": "ani",
+   "name": "Narkanda – Ani",
+   "road": true
+  },
+  {
+   "id": "jalori",
+   "name": "Ani – Jalori Pass – Aut",
+   "road": true
+  },
+  {
+   "id": "bilaspur",
+   "name": "Shimla – Bilaspur",
+   "road": true
+  },
+  {
+   "id": "mandi",
+   "name": "Bilaspur – Mandi",
+   "road": true
+  },
+  {
+   "id": "pandoh",
+   "name": "Mandi – Aut",
+   "road": true
+  },
+  {
+   "id": "kullu",
+   "name": "Aut – Kullu – Manali",
+   "road": true
+  }
+ ],
+ "trips": [
+  {
+   "id": "mountain",
+   "name": "Mountain road",
+   "from": "Shimla",
+   "to": "Manali",
+   "legs": [
+    "shimla",
+    "narkanda",
+    "ani",
+    "jalori",
+    "kullu",
+    "manali-rohtang"
+   ]
+  },
+  {
+   "id": "valley",
+   "name": "Valley road",
+   "from": "Shimla",
+   "to": "Manali",
+   "legs": [
+    "shimla",
+    "bilaspur",
+    "mandi",
+    "pandoh",
+    "kullu",
+    "manali-rohtang"
+   ]
+  }
+ ],
+ "doors": {
+  "shimla": {
+   "bilaspur": [
+    -6677.5,
+    1569.6
+   ]
+  },
+  "manali-rohtang": {
+   "kullu": [
+    -968.6,
+    -7999.8
+   ]
+  }
+ }
+}

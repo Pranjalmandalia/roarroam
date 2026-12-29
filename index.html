@@ -13,7 +13,7 @@
     <main id="menu" class="loading">
       <div>
         <h1>RoarRoam</h1>
-        <p id="intro"></p>
+        <p id="intro">Real roads from Shimla to Manali, over Rohtang and through the Atal Tunnel. Ride any of them, or open the map and pick where to go.</p>
       </div>
       <div>
         <div id="loading" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100">
@@ -51,6 +51,7 @@
       </div>
       <div id="tip" role="status"></div>
       <div id="paused" hidden>Paused</div>
+      <div id="wait" role="status" hidden>Fetching the road ahead</div>
     </div>
     <dialog id="atlas" aria-label="Map">
       <canvas id="atlas-map" tabindex="0" aria-label="Map of the roads. Drag to move, scroll to zoom, click to choose a destination."></canvas>
@@ -60,13 +61,14 @@
         <div id="atlas-found"></div>
         <h2 id="atlas-name"></h2>
         <p id="atlas-facts"></p>
+        <div id="atlas-ways" role="group" aria-label="Which road"></div>
         <button id="atlas-go">Start navigation</button>
         <button id="atlas-auto">Auto ride there</button>
         <button id="atlas-start">Start here</button>
         <button id="atlas-stop" hidden>Stop navigation</button>
         <div id="atlas-legend" aria-label="What the map shows"></div>
       </div>
-      <div id="atlas-tools"><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">−</button><button id="atlas-me">My bike</button><button id="atlas-all">Whole road</button><button id="atlas-close">Close</button></div>
+      <div id="atlas-tools"><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">−</button><button id="atlas-me">My bike</button><button id="atlas-all">All roads</button><button id="atlas-close">Close</button></div>
       <small id="atlas-credit">© OpenStreetMap contributors · Contains modified Copernicus Sentinel data</small>
     </dialog>
     <dialog id="panel" tabindex="-1" aria-labelledby="panel-name">

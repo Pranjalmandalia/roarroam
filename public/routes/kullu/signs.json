@@ -1,0 +1,831 @@
+{
+ "direction": "Leaving Aut",
+ "signs": [
+  {
+   "type": "place_name",
+   "at_m": 0.0,
+   "side": "left",
+   "source": "osm",
+   "name": "Aut",
+   "name_hi": "औत",
+   "osm_node": 342116543
+  },
+  {
+   "type": "speed_limit",
+   "at_m": 0.0,
+   "side": "left",
+   "source": "osm",
+   "kmh": "50",
+   "osm_way": 1454088385
+  },
+  {
+   "type": "distance",
+   "at_m": 150.0,
+   "side": "left",
+   "source": "calculated",
+   "name": "Panarsa",
+   "name_hi": null,
+   "name_source": "osm",
+   "km": 5
+  },
+  {
+   "type": "steep_descent",
+   "at_m": 296.0,
+   "side": "left",
+   "source": "calculated",
+   "percent": 9
+  },
+  {
+   "type": "bend_left",
+   "at_m": 558.0,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 1000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 1
+  },
+  {
+   "type": "km_stone",
+   "at_m": 2000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 2
+  },
+  {
+   "type": "km_stone",
+   "at_m": 3000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 3
+  },
+  {
+   "type": "bend_left",
+   "at_m": 3959.0,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 4000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 4
+  },
+  {
+   "type": "km_stone",
+   "at_m": 5000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 5
+  },
+  {
+   "type": "place_name",
+   "at_m": 5140.0,
+   "side": "left",
+   "source": "osm",
+   "name": "Panarsa",
+   "name_hi": null,
+   "osm_node": 342116548
+  },
+  {
+   "type": "distance",
+   "at_m": 5290.0,
+   "side": "left",
+   "source": "calculated",
+   "name": "Nagwain",
+   "name_hi": null,
+   "name_source": "osm",
+   "km": 4
+  },
+  {
+   "type": "km_stone",
+   "at_m": 6000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 6
+  },
+  {
+   "type": "km_stone",
+   "at_m": 7000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 7
+  },
+  {
+   "type": "km_stone",
+   "at_m": 8000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 8
+  },
+  {
+   "type": "km_stone",
+   "at_m": 9000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 9
+  },
+  {
+   "type": "place_name",
+   "at_m": 9450.0,
+   "side": "left",
+   "source": "osm",
+   "name": "Nagwain",
+   "name_hi": null,
+   "osm_node": 9669614000
+  },
+  {
+   "type": "distance",
+   "at_m": 9600.0,
+   "side": "left",
+   "source": "calculated",
+   "name": "Bhuntar",
+   "name_hi": "भुंतर",
+   "name_source": "osm",
+   "km": 9
+  },
+  {
+   "type": "km_stone",
+   "at_m": 10000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 10
+  },
+  {
+   "type": "km_stone",
+   "at_m": 11000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 11
+  },
+  {
+   "type": "km_stone",
+   "at_m": 12000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 12
+  },
+  {
+   "type": "km_stone",
+   "at_m": 13000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 13
+  },
+  {
+   "type": "km_stone",
+   "at_m": 14000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 14
+  },
+  {
+   "type": "steep_ascent",
+   "at_m": 14104.0,
+   "side": "left",
+   "source": "calculated",
+   "percent": 10
+  },
+  {
+   "type": "bend_left",
+   "at_m": 14245.0,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "steep_descent",
+   "at_m": 14878.0,
+   "side": "left",
+   "source": "calculated",
+   "percent": 10
+  },
+  {
+   "type": "km_stone",
+   "at_m": 15000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 15
+  },
+  {
+   "type": "km_stone",
+   "at_m": 16000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 16
+  },
+  {
+   "type": "km_stone",
+   "at_m": 17000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 17
+  },
+  {
+   "type": "steep_ascent",
+   "at_m": 17802.0,
+   "side": "left",
+   "source": "calculated",
+   "percent": 10
+  },
+  {
+   "type": "km_stone",
+   "at_m": 18000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 18
+  },
+  {
+   "type": "place_name",
+   "at_m": 18916.0,
+   "side": "left",
+   "source": "osm",
+   "name": "Bhuntar",
+   "name_hi": "भुंतर",
+   "osm_node": 342116240
+  },
+  {
+   "type": "km_stone",
+   "at_m": 19000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 19
+  },
+  {
+   "type": "distance",
+   "at_m": 19066.0,
+   "side": "left",
+   "source": "calculated",
+   "name": "Dhalpur",
+   "name_hi": null,
+   "name_source": "osm",
+   "km": 8
+  },
+  {
+   "type": "steep_descent",
+   "at_m": 19534.0,
+   "side": "left",
+   "source": "calculated",
+   "percent": 9
+  },
+  {
+   "type": "series_of_bends",
+   "at_m": 19714.0,
+   "side": "left",
+   "source": "calculated",
+   "count": 3
+  },
+  {
+   "type": "speed_limit",
+   "at_m": 19836.0,
+   "side": "left",
+   "source": "osm",
+   "kmh": "50",
+   "osm_way": 1089242953
+  },
+  {
+   "type": "km_stone",
+   "at_m": 20000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 20
+  },
+  {
+   "type": "km_stone",
+   "at_m": 21000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 21
+  },
+  {
+   "type": "km_stone",
+   "at_m": 22000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 22
+  },
+  {
+   "type": "km_stone",
+   "at_m": 23000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 23
+  },
+  {
+   "type": "km_stone",
+   "at_m": 24000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 24
+  },
+  {
+   "type": "km_stone",
+   "at_m": 25000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 25
+  },
+  {
+   "type": "km_stone",
+   "at_m": 26000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 26
+  },
+  {
+   "type": "km_stone",
+   "at_m": 27000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 27
+  },
+  {
+   "type": "place_name",
+   "at_m": 27427.9,
+   "side": "left",
+   "source": "osm",
+   "name": "Dhalpur",
+   "name_hi": null,
+   "osm_node": 5819654541
+  },
+  {
+   "type": "distance",
+   "at_m": 27577.9,
+   "side": "left",
+   "source": "calculated",
+   "name": "Kullu",
+   "name_hi": "कुल्लू",
+   "name_source": "osm",
+   "km": 0
+  },
+  {
+   "type": "place_name",
+   "at_m": 27971.9,
+   "side": "left",
+   "source": "osm",
+   "name": "Kullu",
+   "name_hi": "कुल्लू",
+   "osm_node": 287468687
+  },
+  {
+   "type": "km_stone",
+   "at_m": 28000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 28
+  },
+  {
+   "type": "distance",
+   "at_m": 28121.9,
+   "side": "left",
+   "source": "calculated",
+   "name": "Raison",
+   "name_hi": "राइसन",
+   "name_source": "osm",
+   "km": 14
+  },
+  {
+   "type": "km_stone",
+   "at_m": 29000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 29
+  },
+  {
+   "type": "km_stone",
+   "at_m": 30000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 30
+  },
+  {
+   "type": "bend_left",
+   "at_m": 30015.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 31000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 31
+  },
+  {
+   "type": "steep_ascent",
+   "at_m": 31995.9,
+   "side": "left",
+   "source": "calculated",
+   "percent": 9
+  },
+  {
+   "type": "km_stone",
+   "at_m": 32000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 32
+  },
+  {
+   "type": "bend_left",
+   "at_m": 32096.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 32287.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "steep_descent",
+   "at_m": 32895.9,
+   "side": "left",
+   "source": "calculated",
+   "percent": 8
+  },
+  {
+   "type": "km_stone",
+   "at_m": 33000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 33
+  },
+  {
+   "type": "km_stone",
+   "at_m": 34000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 34
+  },
+  {
+   "type": "km_stone",
+   "at_m": 35000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 35
+  },
+  {
+   "type": "km_stone",
+   "at_m": 36000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 36
+  },
+  {
+   "type": "km_stone",
+   "at_m": 37000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 37
+  },
+  {
+   "type": "bend_left",
+   "at_m": 37087.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_left",
+   "at_m": 37136.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "bend_right",
+   "at_m": 37506.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 38000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 38
+  },
+  {
+   "type": "km_stone",
+   "at_m": 39000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 39
+  },
+  {
+   "type": "km_stone",
+   "at_m": 40000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 40
+  },
+  {
+   "type": "km_stone",
+   "at_m": 41000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 41
+  },
+  {
+   "type": "place_name",
+   "at_m": 41817.9,
+   "side": "left",
+   "source": "osm",
+   "name": "Raison",
+   "name_hi": "राइसन",
+   "osm_node": 540680647
+  },
+  {
+   "type": "distance",
+   "at_m": 41967.9,
+   "side": "left",
+   "source": "calculated",
+   "name": "Katrain",
+   "name_hi": "कटराईं",
+   "name_source": "osm",
+   "km": 6
+  },
+  {
+   "type": "km_stone",
+   "at_m": 42000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 42
+  },
+  {
+   "type": "km_stone",
+   "at_m": 43000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 43
+  },
+  {
+   "type": "km_stone",
+   "at_m": 44000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 44
+  },
+  {
+   "type": "steep_ascent",
+   "at_m": 44989.9,
+   "side": "left",
+   "source": "calculated",
+   "percent": 10
+  },
+  {
+   "type": "km_stone",
+   "at_m": 45000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 45
+  },
+  {
+   "type": "bend_left",
+   "at_m": 45750.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 46000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 46
+  },
+  {
+   "type": "steep_ascent",
+   "at_m": 46381.9,
+   "side": "left",
+   "source": "calculated",
+   "percent": 9
+  },
+  {
+   "type": "km_stone",
+   "at_m": 47000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 47
+  },
+  {
+   "type": "place_name",
+   "at_m": 47957.9,
+   "side": "left",
+   "source": "osm",
+   "name": "Katrain",
+   "name_hi": "कटराईं",
+   "osm_node": 2624689702
+  },
+  {
+   "type": "km_stone",
+   "at_m": 48000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 48
+  },
+  {
+   "type": "distance",
+   "at_m": 48107.9,
+   "side": "left",
+   "source": "calculated",
+   "name": "Patlikuhal",
+   "name_hi": null,
+   "name_source": "osm",
+   "km": 2
+  },
+  {
+   "type": "km_stone",
+   "at_m": 49000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 49
+  },
+  {
+   "type": "place_name",
+   "at_m": 49797.9,
+   "side": "left",
+   "source": "osm",
+   "name": "Patlikuhal",
+   "name_hi": null,
+   "osm_node": 848576378
+  },
+  {
+   "type": "distance",
+   "at_m": 49947.9,
+   "side": "left",
+   "source": "calculated",
+   "name": "Kalath",
+   "name_hi": null,
+   "name_source": "osm",
+   "km": 10
+  },
+  {
+   "type": "km_stone",
+   "at_m": 50000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 50
+  },
+  {
+   "type": "km_stone",
+   "at_m": 51000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 51
+  },
+  {
+   "type": "km_stone",
+   "at_m": 52000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 52
+  },
+  {
+   "type": "km_stone",
+   "at_m": 53000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 53
+  },
+  {
+   "type": "km_stone",
+   "at_m": 54000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 54
+  },
+  {
+   "type": "km_stone",
+   "at_m": 55000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 55
+  },
+  {
+   "type": "km_stone",
+   "at_m": 56000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 56
+  },
+  {
+   "type": "bend_left",
+   "at_m": 56203.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "km_stone",
+   "at_m": 57000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 57
+  },
+  {
+   "type": "km_stone",
+   "at_m": 58000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 58
+  },
+  {
+   "type": "km_stone",
+   "at_m": 59000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 59
+  },
+  {
+   "type": "bend_left",
+   "at_m": 59422.9,
+   "side": "left",
+   "source": "calculated"
+  },
+  {
+   "type": "place_name",
+   "at_m": 59581.9,
+   "side": "left",
+   "source": "osm",
+   "name": "Kalath",
+   "name_hi": null,
+   "osm_node": 8630838125
+  },
+  {
+   "type": "distance",
+   "at_m": 59731.9,
+   "side": "left",
+   "source": "calculated",
+   "name": "Chhyal",
+   "name_hi": null,
+   "name_source": "osm",
+   "km": 5
+  },
+  {
+   "type": "km_stone",
+   "at_m": 60000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 60
+  },
+  {
+   "type": "series_of_bends",
+   "at_m": 60764.9,
+   "side": "left",
+   "source": "calculated",
+   "count": 4
+  },
+  {
+   "type": "km_stone",
+   "at_m": 61000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 61
+  },
+  {
+   "type": "steep_ascent",
+   "at_m": 61363.9,
+   "side": "left",
+   "source": "calculated",
+   "percent": 10
+  },
+  {
+   "type": "km_stone",
+   "at_m": 62000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 62
+  },
+  {
+   "type": "km_stone",
+   "at_m": 63000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 63
+  },
+  {
+   "type": "km_stone",
+   "at_m": 64000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 64
+  },
+  {
+   "type": "place_name",
+   "at_m": 64921.8,
+   "side": "left",
+   "source": "osm",
+   "name": "Chhyal",
+   "name_hi": null,
+   "osm_node": 8631063724
+  },
+  {
+   "type": "km_stone",
+   "at_m": 65000.0,
+   "side": "left",
+   "source": "calculated",
+   "km": 65
+  }
+ ]
+}

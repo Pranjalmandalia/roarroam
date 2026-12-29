@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
-from common import CACHE, Dem, OUT, SHARED, to_lonlat
+from common import CACHE, Dem, OUT, R, SHARED, to_lonlat
 from satellite import FAR
 
 W, H = 2048, 1024
@@ -162,6 +162,9 @@ def relief():
 
 
 def main():
+    if R.ID != "manali-rohtang":                                           # the rest is shared, and made with the first place
+        relief()
+        return
     depth = rock()
     turf()
     scree()

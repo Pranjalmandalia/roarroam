@@ -60,7 +60,10 @@ export class Card {
   private readonly name = $<HTMLInputElement>("card-name");
   private readonly shot = document.createElement("canvas");
 
-  constructor(private readonly route: Route, private readonly stats: Stats, private readonly road: string, private readonly closed: () => void) {
+  private route!: Route;
+  private road = "";
+
+  constructor(private readonly stats: Stats, private readonly closed: () => void) {
     this.name.value = localStorage.getItem("roarroam.name") ?? "";
     this.name.oninput = () => { localStorage.setItem("roarroam.name", this.name.value); this.draw(); };
     this.box.addEventListener("keydown", (e) => e.stopPropagation());      // typing a name must not steer; releases still count
@@ -90,6 +93,8 @@ export class Card {
     this.note(""); this.draw();
     if (!this.box.open) this.box.showModal();
   }
+
+  enter(route: Route, road: string) { this.route = route; this.road = road; }
 
   private note(t: string) { $("card-note").textContent = t; }
   private draw() { drawCard(this.canvas, this.shot, this.route, this.stats, this.name.value, this.road); }

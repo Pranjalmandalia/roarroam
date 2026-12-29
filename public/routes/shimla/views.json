@@ -1,0 +1,2117 @@
+{
+ "note": "Worked out from the heights. Names are from OpenStreetMap where named is true.",
+ "views": [
+  {
+   "at_m": 2063.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -1771.1,
+    -2751.4,
+    1561.3
+   ]
+  },
+  {
+   "at_m": 6583.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -489.7,
+    -3688.0,
+    1739.4
+   ]
+  },
+  {
+   "at_m": 8263.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -1813.1,
+    -4410.6,
+    1646.7
+   ]
+  },
+  {
+   "at_m": 10143.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    998.8,
+    -2317.7,
+    2070.3
+   ]
+  },
+  {
+   "at_m": 11503.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2884.4,
+    -2133.1,
+    1821.4
+   ]
+  },
+  {
+   "at_m": 13257.1,
+   "name": "View of Mahasu",
+   "named": true,
+   "target": [
+    8646.6,
+    -1469.9,
+    2525.7
+   ]
+  },
+  {
+   "at_m": 17816.7,
+   "name": "View of Shali",
+   "named": true,
+   "target": [
+    9791.4,
+    10141.9,
+    2755.7
+   ]
+  },
+  {
+   "at_m": 19576.6,
+   "name": "View of Shali",
+   "named": true,
+   "target": [
+    9791.4,
+    10141.9,
+    2755.6
+   ]
+  },
+  {
+   "at_m": 21936.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    12230.3,
+    3762.7,
+    1954.3
+   ]
+  },
+  {
+   "at_m": 23976.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    13227.3,
+    793.5,
+    2273.5
+   ]
+  },
+  {
+   "at_m": 25336.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    12796.3,
+    1026.1,
+    2068.5
+   ]
+  },
+  {
+   "street": 0,
+   "at_m": 384.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -1934.6,
+    -3845.7,
+    1572.2
+   ]
+  },
+  {
+   "street": 0,
+   "at_m": 3703.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -890.3,
+    -5539.9,
+    1576.9
+   ]
+  },
+  {
+   "street": 0,
+   "at_m": 11183.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    3215.3,
+    -2526.6,
+    1727.6
+   ]
+  },
+  {
+   "street": 0,
+   "at_m": 17462.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2239.3,
+    -2864.4,
+    1776.2
+   ]
+  },
+  {
+   "street": 0,
+   "at_m": 18502.3,
+   "name": "View of Mahasu",
+   "named": true,
+   "target": [
+    8646.6,
+    -1469.9,
+    2506.4
+   ]
+  },
+  {
+   "street": 0,
+   "at_m": 19262.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    5185.1,
+    360.0,
+    1993.6
+   ]
+  },
+  {
+   "street": 1,
+   "at_m": 4783.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -9034.3,
+    -454.2,
+    1364.0
+   ]
+  },
+  {
+   "street": 1,
+   "at_m": 5783.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -5982.3,
+    -4381.5,
+    1366.0
+   ]
+  },
+  {
+   "street": 1,
+   "at_m": 6502.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -7009.2,
+    -4645.6,
+    1250.5
+   ]
+  },
+  {
+   "street": 1,
+   "at_m": 7662.6,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -5715.1,
+    -5337.5,
+    1426.7
+   ]
+  },
+  {
+   "street": 1,
+   "at_m": 8542.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -6267.3,
+    -4971.7,
+    1337.9
+   ]
+  },
+  {
+   "street": 2,
+   "at_m": 1024.0,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2068.1
+   ]
+  },
+  {
+   "street": 2,
+   "at_m": 1743.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -7495.9,
+    -3665.2,
+    1227.6
+   ]
+  },
+  {
+   "street": 2,
+   "at_m": 4063.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -7328.9,
+    -3549.6,
+    1274.7
+   ]
+  },
+  {
+   "street": 2,
+   "at_m": 5743.8,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2017.5
+   ]
+  },
+  {
+   "street": 3,
+   "at_m": 303.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    822.4,
+    -10251.4,
+    1597.0
+   ]
+  },
+  {
+   "street": 4,
+   "at_m": 24.0,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2120.5
+   ]
+  },
+  {
+   "street": 4,
+   "at_m": 703.9,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2128.1
+   ]
+  },
+  {
+   "street": 4,
+   "at_m": 1663.8,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2132.7
+   ]
+  },
+  {
+   "street": 4,
+   "at_m": 2583.7,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2141.7
+   ]
+  },
+  {
+   "street": 4,
+   "at_m": 5223.4,
+   "name": "View of Jakhoo",
+   "named": true,
+   "target": [
+    1170.9,
+    120.5,
+    2405.8
+   ]
+  },
+  {
+   "street": 4,
+   "at_m": 6823.2,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2110.5
+   ]
+  },
+  {
+   "street": 4,
+   "at_m": 7543.2,
+   "name": "View of Jakhoo",
+   "named": true,
+   "target": [
+    1170.9,
+    120.5,
+    2379.6
+   ]
+  },
+  {
+   "street": 4,
+   "at_m": 8343.1,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2095.0
+   ]
+  },
+  {
+   "street": 4,
+   "at_m": 9782.9,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2077.6
+   ]
+  },
+  {
+   "street": 4,
+   "at_m": 10542.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    9943.2,
+    7705.7,
+    2086.0
+   ]
+  },
+  {
+   "street": 4,
+   "at_m": 11262.7,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2071.8
+   ]
+  },
+  {
+   "street": 4,
+   "at_m": 12022.7,
+   "name": "View of Jakhoo",
+   "named": true,
+   "target": [
+    1170.9,
+    120.5,
+    2349.9
+   ]
+  },
+  {
+   "street": 4,
+   "at_m": 12542.6,
+   "name": "View of Jakhoo",
+   "named": true,
+   "target": [
+    1170.9,
+    120.5,
+    2348.8
+   ]
+  },
+  {
+   "street": 4,
+   "at_m": 13102.5,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2067.9
+   ]
+  },
+  {
+   "street": 5,
+   "at_m": 3223.6,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -9865.9,
+    -1805.3,
+    1475.0
+   ]
+  },
+  {
+   "street": 5,
+   "at_m": 4823.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -9268.7,
+    -4995.2,
+    1072.4
+   ]
+  },
+  {
+   "street": 5,
+   "at_m": 5863.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -7424.5,
+    -5992.6,
+    1367.4
+   ]
+  },
+  {
+   "street": 5,
+   "at_m": 8102.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -8970.0,
+    -4740.9,
+    1116.6
+   ]
+  },
+  {
+   "street": 6,
+   "at_m": 1343.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    982.3,
+    4610.1,
+    1697.0
+   ]
+  },
+  {
+   "street": 6,
+   "at_m": 2343.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2939.6,
+    4376.6,
+    1877.0
+   ]
+  },
+  {
+   "street": 7,
+   "at_m": 1018.0,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2076.5
+   ]
+  },
+  {
+   "street": 8,
+   "at_m": 784.1,
+   "name": "View of Jakhoo",
+   "named": true,
+   "target": [
+    1170.9,
+    120.5,
+    2328.5
+   ]
+  },
+  {
+   "street": 8,
+   "at_m": 2266.2,
+   "name": "View of Jakhoo",
+   "named": true,
+   "target": [
+    1170.9,
+    120.5,
+    2305.8
+   ]
+  },
+  {
+   "street": 8,
+   "at_m": 3444.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -11074.2,
+    12598.8,
+    1174.1
+   ]
+  },
+  {
+   "street": 9,
+   "at_m": 383.8,
+   "name": "View of Shali",
+   "named": true,
+   "target": [
+    9791.4,
+    10141.9,
+    2661.6
+   ]
+  },
+  {
+   "street": 9,
+   "at_m": 1343.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    1607.1,
+    9093.5,
+    2028.0
+   ]
+  },
+  {
+   "street": 10,
+   "at_m": 983.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -2932.1,
+    -7848.2,
+    1651.8
+   ]
+  },
+  {
+   "street": 10,
+   "at_m": 2223.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -3465.7,
+    -7561.6,
+    1676.4
+   ]
+  },
+  {
+   "street": 10,
+   "at_m": 4303.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    432.8,
+    -6451.3,
+    1467.8
+   ]
+  },
+  {
+   "street": 10,
+   "at_m": 5623.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -685.2,
+    -3898.1,
+    1684.8
+   ]
+  },
+  {
+   "street": 10,
+   "at_m": 7702.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -676.1,
+    -3446.0,
+    1607.4
+   ]
+  },
+  {
+   "street": 10,
+   "at_m": 14981.8,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    -2163.9,
+    -4005.7,
+    1651.6
+   ]
+  },
+  {
+   "street": 10,
+   "at_m": 16341.6,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -1687.2,
+    -4913.4,
+    1829.0
+   ]
+  },
+  {
+   "street": 10,
+   "at_m": 17581.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -630.5,
+    -8600.8,
+    1656.6
+   ]
+  },
+  {
+   "street": 10,
+   "at_m": 18341.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    3234.8,
+    -5304.8,
+    1507.2
+   ]
+  },
+  {
+   "street": 10,
+   "at_m": 18981.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2352.4,
+    -5177.2,
+    1620.1
+   ]
+  },
+  {
+   "street": 11,
+   "at_m": 583.9,
+   "name": "View of Shali",
+   "named": true,
+   "target": [
+    9791.4,
+    10141.9,
+    2772.1
+   ]
+  },
+  {
+   "street": 11,
+   "at_m": 3423.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    12971.2,
+    -5896.8,
+    2289.3
+   ]
+  },
+  {
+   "street": 11,
+   "at_m": 4303.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    11710.4,
+    -3174.9,
+    2294.5
+   ]
+  },
+  {
+   "street": 11,
+   "at_m": 5342.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    12851.2,
+    -4783.6,
+    2207.2
+   ]
+  },
+  {
+   "street": 11,
+   "at_m": 6542.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    12160.0,
+    -5811.1,
+    2027.3
+   ]
+  },
+  {
+   "street": 11,
+   "at_m": 7862.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    12828.0,
+    -6156.7,
+    2131.8
+   ]
+  },
+  {
+   "street": 11,
+   "at_m": 8701.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    14454.0,
+    -10398.6,
+    1737.1
+   ]
+  },
+  {
+   "street": 11,
+   "at_m": 9461.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    14127.5,
+    -11917.8,
+    1395.1
+   ]
+  },
+  {
+   "street": 11,
+   "at_m": 11061.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    9676.4,
+    -7859.7,
+    2044.4
+   ]
+  },
+  {
+   "street": 11,
+   "at_m": 11981.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    9111.1,
+    -7718.5,
+    2027.7
+   ]
+  },
+  {
+   "street": 11,
+   "at_m": 13780.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    16160.3,
+    -13258.3,
+    1809.0
+   ]
+  },
+  {
+   "street": 12,
+   "at_m": 64.0,
+   "name": "View of Jakhoo",
+   "named": true,
+   "target": [
+    1170.9,
+    120.5,
+    2320.8
+   ]
+  },
+  {
+   "street": 12,
+   "at_m": 1943.5,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2015.9
+   ]
+  },
+  {
+   "street": 12,
+   "at_m": 2623.3,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    -202.0,
+    8715.9,
+    1824.1
+   ]
+  },
+  {
+   "street": 12,
+   "at_m": 3983.0,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    1996.4
+   ]
+  },
+  {
+   "street": 12,
+   "at_m": 6742.3,
+   "name": "View of Jakhoo",
+   "named": true,
+   "target": [
+    1170.9,
+    120.5,
+    2234.3
+   ]
+  },
+  {
+   "street": 12,
+   "at_m": 9741.5,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    1901.4
+   ]
+  },
+  {
+   "street": 13,
+   "at_m": 24.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2262.0,
+    -6803.2,
+    1543.9
+   ]
+  },
+  {
+   "street": 13,
+   "at_m": 1143.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2999.6,
+    -6017.9,
+    1589.1
+   ]
+  },
+  {
+   "street": 16,
+   "at_m": 303.9,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2092.8
+   ]
+  },
+  {
+   "street": 16,
+   "at_m": 1943.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -3574.4,
+    2984.7,
+    1712.5
+   ]
+  },
+  {
+   "street": 16,
+   "at_m": 4502.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -3434.1,
+    4804.6,
+    1567.5
+   ]
+  },
+  {
+   "street": 16,
+   "at_m": 5342.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -2144.8,
+    2440.2,
+    1688.8
+   ]
+  },
+  {
+   "street": 16,
+   "at_m": 5942.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -2039.9,
+    2438.1,
+    1625.2
+   ]
+  },
+  {
+   "street": 16,
+   "at_m": 6862.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -43.8,
+    7409.7,
+    1635.8
+   ]
+  },
+  {
+   "street": 16,
+   "at_m": 8421.6,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -1179.3,
+    8442.2,
+    1555.0
+   ]
+  },
+  {
+   "street": 16,
+   "at_m": 10101.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -3767.8,
+    5539.4,
+    1515.0
+   ]
+  },
+  {
+   "street": 16,
+   "at_m": 12060.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -3394.9,
+    6193.7,
+    1514.1
+   ]
+  },
+  {
+   "street": 16,
+   "at_m": 12980.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -4365.8,
+    5108.6,
+    1583.7
+   ]
+  },
+  {
+   "street": 16,
+   "at_m": 13820.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -3165.7,
+    5307.9,
+    1557.6
+   ]
+  },
+  {
+   "street": 16,
+   "at_m": 16179.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -3359.5,
+    4928.0,
+    1585.7
+   ]
+  },
+  {
+   "street": 17,
+   "at_m": 503.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -6078.9,
+    -6335.8,
+    1602.3
+   ]
+  },
+  {
+   "street": 17,
+   "at_m": 1823.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -7703.9,
+    -3461.3,
+    1247.4
+   ]
+  },
+  {
+   "street": 17,
+   "at_m": 3143.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -8263.8,
+    -5998.7,
+    1326.7
+   ]
+  },
+  {
+   "street": 17,
+   "at_m": 4503.2,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    -7395.5,
+    -4393.4,
+    1378.2
+   ]
+  },
+  {
+   "street": 17,
+   "at_m": 5383.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -8379.0,
+    -5024.2,
+    1270.1
+   ]
+  },
+  {
+   "street": 17,
+   "at_m": 7022.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -5962.4,
+    -5217.7,
+    1417.7
+   ]
+  },
+  {
+   "street": 17,
+   "at_m": 8102.6,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -9112.4,
+    -2769.2,
+    1391.7
+   ]
+  },
+  {
+   "street": 18,
+   "at_m": 1263.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -1120.5,
+    -2911.6,
+    1754.9
+   ]
+  },
+  {
+   "street": 19,
+   "at_m": 366.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -5786.7,
+    -2280.5,
+    1619.9
+   ]
+  },
+  {
+   "street": 19,
+   "at_m": 1126.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -8546.3,
+    -3850.5,
+    1170.4
+   ]
+  },
+  {
+   "street": 19,
+   "at_m": 2950.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -7110.2,
+    -1593.1,
+    1424.3
+   ]
+  },
+  {
+   "street": 20,
+   "at_m": 503.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -9494.6,
+    -4598.3,
+    1162.1
+   ]
+  },
+  {
+   "street": 21,
+   "at_m": 1703.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -535.9,
+    -4022.2,
+    1661.5
+   ]
+  },
+  {
+   "street": 28,
+   "at_m": 783.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    3129.4,
+    -4119.3,
+    1645.9
+   ]
+  },
+  {
+   "street": 28,
+   "at_m": 3143.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    3093.7,
+    -3973.2,
+    1593.1
+   ]
+  },
+  {
+   "street": 28,
+   "at_m": 5103.6,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2118.0,
+    -2682.6,
+    1812.7
+   ]
+  },
+  {
+   "street": 29,
+   "at_m": 2783.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    4912.9,
+    -2490.5,
+    1595.6
+   ]
+  },
+  {
+   "street": 30,
+   "at_m": 64.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    5430.3,
+    -2403.2,
+    1739.4
+   ]
+  },
+  {
+   "street": 30,
+   "at_m": 1582.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    5569.0,
+    -1981.4,
+    1862.9
+   ]
+  },
+  {
+   "street": 31,
+   "at_m": 1543.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -1602.3,
+    4399.7,
+    1698.3
+   ]
+  },
+  {
+   "street": 32,
+   "at_m": 463.9,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2069.8
+   ]
+  },
+  {
+   "street": 33,
+   "at_m": 1103.8,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    -8382.1,
+    -6065.2,
+    1367.8
+   ]
+  },
+  {
+   "street": 33,
+   "at_m": 2823.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -8507.5,
+    -5608.0,
+    1253.0
+   ]
+  },
+  {
+   "street": 33,
+   "at_m": 3543.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -8126.1,
+    -5529.7,
+    1269.0
+   ]
+  },
+  {
+   "street": 34,
+   "at_m": 2503.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -285.6,
+    -3825.4,
+    1762.5
+   ]
+  },
+  {
+   "street": 34,
+   "at_m": 4463.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -6517.2,
+    2026.1,
+    1760.9
+   ]
+  },
+  {
+   "street": 35,
+   "at_m": 2143.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -180.9,
+    -7509.1,
+    1582.3
+   ]
+  },
+  {
+   "street": 36,
+   "at_m": 503.6,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -2015.3,
+    4419.6,
+    1520.1
+   ]
+  },
+  {
+   "street": 36,
+   "at_m": 1103.1,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2053.4
+   ]
+  },
+  {
+   "street": 38,
+   "at_m": 423.7,
+   "name": "View of Shali",
+   "named": true,
+   "target": [
+    9791.4,
+    10141.9,
+    2631.2
+   ]
+  },
+  {
+   "street": 39,
+   "at_m": 974.1,
+   "name": "View of Jakhoo",
+   "named": true,
+   "target": [
+    1170.9,
+    120.5,
+    2364.6
+   ]
+  },
+  {
+   "street": 39,
+   "at_m": 2190.3,
+   "name": "View of Bhaili",
+   "named": true,
+   "target": [
+    -4978.1,
+    7145.9,
+    2074.0
+   ]
+  },
+  {
+   "street": 40,
+   "at_m": 662.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -2401.0,
+    -1241.6,
+    1692.9
+   ]
+  },
+  {
+   "street": 41,
+   "at_m": 670.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    657.3,
+    -8138.8,
+    1381.1
+   ]
+  },
+  {
+   "street": 41,
+   "at_m": 1240.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    4557.8,
+    -5154.8,
+    1546.6
+   ]
+  },
+  {
+   "street": 42,
+   "at_m": 143.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -7063.0,
+    -1031.4,
+    1522.1
+   ]
+  },
+  {
+   "street": 43,
+   "at_m": 1303.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -2594.7,
+    -1327.1,
+    1759.9
+   ]
+  },
+  {
+   "street": 48,
+   "at_m": 1263.7,
+   "name": "View of Shali",
+   "named": true,
+   "target": [
+    9791.4,
+    10141.9,
+    2703.3
+   ]
+  },
+  {
+   "street": 60,
+   "at_m": 62.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -1590.9,
+    -2115.6,
+    1649.1
+   ]
+  },
+  {
+   "street": 76,
+   "at_m": 1102.7,
+   "name": "View of Shali",
+   "named": true,
+   "target": [
+    9791.4,
+    10141.9,
+    2648.7
+   ]
+  },
+  {
+   "street": 77,
+   "at_m": 1543.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -2868.2,
+    -3901.2,
+    1703.1
+   ]
+  },
+  {
+   "street": 79,
+   "at_m": 223.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -9012.3,
+    -4385.1,
+    1154.5
+   ]
+  },
+  {
+   "street": 79,
+   "at_m": 2023.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -9700.9,
+    -4269.3,
+    1153.1
+   ]
+  },
+  {
+   "street": 80,
+   "at_m": 343.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    3406.0,
+    -5241.5,
+    1506.4
+   ]
+  },
+  {
+   "street": 80,
+   "at_m": 1383.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2964.6,
+    -4277.6,
+    1709.9
+   ]
+  },
+  {
+   "street": 82,
+   "at_m": 223.9,
+   "name": "View of Shali",
+   "named": true,
+   "target": [
+    9791.4,
+    10141.9,
+    2646.6
+   ]
+  },
+  {
+   "street": 82,
+   "at_m": 1623.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    1472.7,
+    5561.5,
+    1645.4
+   ]
+  },
+  {
+   "street": 83,
+   "at_m": 24.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -11066.1,
+    -7012.2,
+    1069.0
+   ]
+  },
+  {
+   "street": 84,
+   "at_m": 503.7,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    -215.2,
+    -4269.1,
+    1676.9
+   ]
+  },
+  {
+   "street": 86,
+   "at_m": 583.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -536.2,
+    -3901.2,
+    1735.4
+   ]
+  },
+  {
+   "street": 87,
+   "at_m": 863.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    5614.3,
+    -2155.0,
+    1818.2
+   ]
+  },
+  {
+   "street": 90,
+   "at_m": 1583.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    1246.1,
+    4680.5,
+    1579.5
+   ]
+  },
+  {
+   "street": 91,
+   "at_m": 1223.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -135.4,
+    -3527.3,
+    1850.3
+   ]
+  },
+  {
+   "street": 92,
+   "at_m": 183.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -7331.8,
+    -4440.8,
+    1334.3
+   ]
+  },
+  {
+   "street": 93,
+   "at_m": 176.0,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    -3738.7,
+    4012.5,
+    1677.4
+   ]
+  },
+  {
+   "street": 93,
+   "at_m": 746.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -10140.3,
+    -4319.9,
+    1296.4
+   ]
+  },
+  {
+   "street": 97,
+   "at_m": 1012.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2130.4,
+    -6794.3,
+    1516.0
+   ]
+  },
+  {
+   "street": 98,
+   "at_m": 623.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    5151.1,
+    -957.1,
+    1803.0
+   ]
+  },
+  {
+   "street": 99,
+   "at_m": 632.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -7490.8,
+    -1529.8,
+    1507.9
+   ]
+  },
+  {
+   "street": 100,
+   "at_m": 304.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -3845.3,
+    5340.6,
+    1492.8
+   ]
+  },
+  {
+   "street": 104,
+   "at_m": 936.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2280.2,
+    -2638.8,
+    1752.0
+   ]
+  },
+  {
+   "street": 106,
+   "at_m": 903.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -9172.9,
+    -4267.4,
+    1190.4
+   ]
+  },
+  {
+   "street": 108,
+   "at_m": 103.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2451.1,
+    -2091.3,
+    1679.6
+   ]
+  },
+  {
+   "street": 110,
+   "at_m": 503.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -531.6,
+    -6423.2,
+    1469.2
+   ]
+  },
+  {
+   "street": 111,
+   "at_m": 583.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -1780.0,
+    -4132.9,
+    1533.5
+   ]
+  },
+  {
+   "street": 114,
+   "at_m": 1316.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    49.5,
+    -7516.9,
+    1541.6
+   ]
+  },
+  {
+   "street": 119,
+   "at_m": 503.5,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -2701.8,
+    3456.5,
+    1770.0
+   ]
+  },
+  {
+   "street": 123,
+   "at_m": 224.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -6251.2,
+    1843.7,
+    1773.2
+   ]
+  },
+  {
+   "street": 123,
+   "at_m": 944.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -4987.9,
+    713.4,
+    1771.4
+   ]
+  },
+  {
+   "street": 125,
+   "at_m": 303.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -2535.7,
+    -2144.8,
+    1664.5
+   ]
+  },
+  {
+   "street": 130,
+   "at_m": 423.6,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    3448.1,
+    -5137.4,
+    1491.0
+   ]
+  },
+  {
+   "street": 131,
+   "at_m": 423.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2349.7,
+    -5382.6,
+    1568.6
+   ]
+  },
+  {
+   "street": 147,
+   "at_m": 404.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -10244.6,
+    -4234.7,
+    1305.8
+   ]
+  },
+  {
+   "street": 151,
+   "at_m": 138.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2028.8,
+    -6769.8,
+    1470.9
+   ]
+  },
+  {
+   "street": 153,
+   "at_m": 223.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    4247.7,
+    -3863.4,
+    1689.4
+   ]
+  },
+  {
+   "street": 155,
+   "at_m": 328.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -8346.7,
+    -5502.9,
+    1277.4
+   ]
+  },
+  {
+   "street": 161,
+   "at_m": 24.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    3476.7,
+    -3687.0,
+    1556.8
+   ]
+  },
+  {
+   "street": 164,
+   "at_m": 303.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    3545.0,
+    -2538.0,
+    1875.9
+   ]
+  },
+  {
+   "street": 168,
+   "at_m": 183.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -7418.3,
+    -4033.4,
+    1335.2
+   ]
+  },
+  {
+   "street": 174,
+   "at_m": 328.5,
+   "name": "View of Mahasu",
+   "named": true,
+   "target": [
+    8646.6,
+    -1469.9,
+    2501.5
+   ]
+  },
+  {
+   "street": 176,
+   "at_m": 480.3,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    -4058.4,
+    1455.4,
+    1848.8
+   ]
+  },
+  {
+   "street": 189,
+   "at_m": 290.2,
+   "name": "View of Jakhoo",
+   "named": true,
+   "target": [
+    1170.9,
+    120.5,
+    2378.7
+   ]
+  },
+  {
+   "street": 194,
+   "at_m": 252.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    18836.5,
+    7660.7,
+    2293.9
+   ]
+  },
+  {
+   "street": 203,
+   "at_m": 143.9,
+   "name": "View of Shali",
+   "named": true,
+   "target": [
+    9791.4,
+    10141.9,
+    2618.7
+   ]
+  },
+  {
+   "street": 214,
+   "at_m": 223.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    1450.1,
+    -5298.7,
+    1739.8
+   ]
+  },
+  {
+   "street": 217,
+   "at_m": 24.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -9095.3,
+    -7018.9,
+    1405.6
+   ]
+  },
+  {
+   "street": 223,
+   "at_m": 223.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -1114.8,
+    -3054.4,
+    1728.1
+   ]
+  },
+  {
+   "street": 256,
+   "at_m": 103.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2061.0,
+    -2622.6,
+    1760.7
+   ]
+  },
+  {
+   "street": 280,
+   "at_m": 63.8,
+   "name": "View of Shali",
+   "named": true,
+   "target": [
+    9791.4,
+    10141.9,
+    2693.2
+   ]
+  },
+  {
+   "street": 283,
+   "at_m": 100.4,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2931.6,
+    3534.5,
+    1699.1
+   ]
+  },
+  {
+   "street": 287,
+   "at_m": 24.0,
+   "name": "View of Shali",
+   "named": true,
+   "target": [
+    9791.4,
+    10141.9,
+    2687.3
+   ]
+  },
+  {
+   "street": 316,
+   "at_m": 144.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    3694.5,
+    -4783.3,
+    1475.2
+   ]
+  },
+  {
+   "street": 397,
+   "at_m": 24.1,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    3727.3,
+    -3364.8,
+    1687.6
+   ]
+  },
+  {
+   "street": 425,
+   "at_m": 503.8,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -374.4,
+    -4914.9,
+    1513.9
+   ]
+  },
+  {
+   "street": 428,
+   "at_m": 503.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    6183.9,
+    -4661.6,
+    2062.6
+   ]
+  },
+  {
+   "street": 431,
+   "at_m": 214.2,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -1309.4,
+    -2934.7,
+    1746.4
+   ]
+  },
+  {
+   "street": 438,
+   "at_m": 176.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -8121.2,
+    -6124.9,
+    1352.0
+   ]
+  },
+  {
+   "street": 471,
+   "at_m": 144.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    2959.2,
+    -9996.2,
+    1559.7
+   ]
+  },
+  {
+   "street": 473,
+   "at_m": 24.1,
+   "name": "View of Shali",
+   "named": true,
+   "target": [
+    9791.4,
+    10141.9,
+    2752.4
+   ]
+  }
+ ]
+}

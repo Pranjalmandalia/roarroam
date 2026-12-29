@@ -1,6 +1,6 @@
 import { handheld } from "../input/touch";
 import * as T from "three";
-import { binary, blob, json, shared, type GroundFile, type TileInfo } from "../data";
+import { shared, type Folder, type GroundFile, type Join, type JoinsFile, type TileInfo } from "../data";
 import { snow } from "./snow";
 
 export const TILE = 512;
@@ -12,10 +12,23 @@ const SHARP = handheld ? 4 : 8;                      // how carefully slanting g
 
 export interface Tile { info: TileInfo; z: Float32Array; cell: number; mesh?: T.Mesh; stride: number; scenery?: T.Object3D }
 
-async function picture(file: string, from = blob): Promise<T.Texture> {
-  const here = URL.createObjectURL(await from(file));
-  try { return await new T.TextureLoader().loadAsync(here); } finally { URL.revokeObjectURL(here); }
+/** Unpacked beside the game, so handing it to the graphics chip holds up nobody. The first row is the lowest. */
+async function picture(file: string, from: (file: string) => Promise<Blob>): Promise<T.Texture> {
+  const t = new T.Texture(await createImageBitmap(await from(file), { imageOrientation: "flipY", colorSpaceConversion: "none" }));
+  t.flipY = false; t.needsUpdate = true;
+  return t;
 }
+
+const tiled = async (file: string, wrap: T.Wrapping, colour = false, from = shared) => {
+  const t = await picture(file, from);
+  t.wrapS = t.wrapT = wrap; t.anisotropy = SHARP;
+  if (colour) t.colorSpace = T.SRGBColorSpace;
+  return t;
+};
+/** Rock, stones and turf, loaded once for every place. */
+let surfaces: Promise<T.Texture[]> | undefined;
+const NONE = new T.DataTexture(new Uint8Array(4), 1, 1);
+NONE.needsUpdate = true;
 
 /** Streams 512 m terrain tiles around the rider, with one coarse grid for the distant mountains. */
 export class Ground {
@@ -31,40 +44,53 @@ export class Ground {
   private pierced!: T.MeshStandardMaterial;
   /** For the fine rock faces laid over steep ground. */
   raised!: T.MeshStandardMaterial;
-  readonly origin = { value: new T.Vector3() };
+  /** From where things are drawn to the place's own grid. */
+  readonly land = { value: new T.Matrix4() };
+  /** The place next door: which ground it has loaded, and how to get onto its grid (turn as cosine and sine, shift). */
+  private readonly beyond = { value: NONE as T.Texture };
+  private readonly across = { value: new T.Vector4(1, 0, 0, 0) };
+  private hills!: T.Mesh;
+  /** The neighbour that is open: only to that one is land given up. */
+  private ceded?: string;
+  private borders: (JoinsFile["borders"][number] & { own: Int8Array })[] = [];
   private pictures!: { rock: T.Texture; shape: T.Texture; turf: T.Texture; scree: T.Texture; screeShape: T.Texture; relief: T.Texture };
   private maskAt = { e: 0, n: 0, size: MASK };
   private cover!: Uint8Array;
   private box!: GroundFile;
 
+  private holes: { e: number; n: number; h: number; te: number; tn: number }[] = [];
   private readonly mouths = { value: Array.from({ length: MOUTHS }, () => new T.Vector4()) };
   private readonly floors = { value: new Array<number>(MOUTHS).fill(-1e6) };
 
-  constructor(readonly noise: T.DataTexture) {}
+  constructor(readonly noise: T.DataTexture, private readonly files: Folder) {}
 
   /** Cut the hillside open where a tunnel goes in. */
   open(mouths: { e: number; n: number; h: number; te: number; tn: number }[]) {
-    mouths.slice(0, MOUTHS).forEach((m, i) => { this.mouths.value[i].set(m.e, m.n, m.te, m.tn); this.floors.value[i] = m.h; });
+    this.holes = mouths; this.nearMouths(0, 0);
+  }
+
+  /** The shader knows the closest few. */
+  private nearMouths(e: number, n: number) {
+    if (this.holes.length > MOUTHS) this.holes.sort((a, b) => Math.hypot(a.e - e, a.n - n) - Math.hypot(b.e - e, b.n - n));
+    this.holes.slice(0, MOUTHS).forEach((m, i) => { this.mouths.value[i].set(m.e, m.n, m.te, m.tn); this.floors.value[i] = m.h; });
   }
 
   get rock() { return this.pictures; }
   get nearBox() { return this.box.near; }
 
   async load(): Promise<void> {
-    const tiled = async (file: string, wrap: T.Wrapping, colour = false, from = shared) => {
-      const t = await picture(file, from);
-      t.wrapS = t.wrapT = wrap; t.anisotropy = SHARP;
-      if (colour) t.colorSpace = T.SRGBColorSpace;
-      return t;
-    };
-    const [rock, shape, turf, scree, screeShape, relief] = await Promise.all([tiled("rock-color.jpg", T.RepeatWrapping, true), tiled("rock-shape.jpg", T.RepeatWrapping),
-      tiled("turf.jpg", T.RepeatWrapping),
-      tiled("scree.jpg", T.RepeatWrapping, true), tiled("scree-shape.jpg", T.RepeatWrapping), tiled("relief.jpg", T.MirroredRepeatWrapping, false, blob)]);
+    const { files } = this;
+    surfaces ??= Promise.all([tiled("rock-color.jpg", T.RepeatWrapping, true), tiled("rock-shape.jpg", T.RepeatWrapping), tiled("turf.jpg", T.RepeatWrapping),
+      tiled("scree.jpg", T.RepeatWrapping, true), tiled("scree-shape.jpg", T.RepeatWrapping)]);
+    surfaces.catch(() => { surfaces = undefined; });
+    const [[rock, shape, turf, scree, screeShape], relief] = await Promise.all([surfaces, tiled("relief.jpg", T.MirroredRepeatWrapping, false, files.blob)]);
     this.pictures = { rock, shape, turf, scree, screeShape, relief };
-    const [index, box, cover, near, far] = await Promise.all([
-      json<{ tiles: TileInfo[] }>("terrain/index.json"), json<GroundFile>("ground.json"), binary("cover.bin"),
-      picture("ground-near.jpg"), picture("ground-far.jpg")]);
-    this.index = index.tiles; this.box = box; this.cover = new Uint8Array(cover);
+    const [index, box, cover, near, far, { borders }, own] = await Promise.all([
+      files.json<{ tiles: TileInfo[] }>("terrain/index.json"), files.json<GroundFile>("ground.json"), files.binary("cover.bin"),
+      picture("ground-near.jpg", files.blob), picture("ground-far.jpg", files.blob), files.json<JoinsFile>("joins.json"), files.binary("border.bin")]);
+    this.borders = borders.map((b, k) => ({ ...b, own: new Int8Array(own, borders.slice(0, k).reduce((sum, o) => sum + o.size ** 2, 0), b.size ** 2) }));
+    this.index = index.tiles.filter((t) => { for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) if (this.borders.length < 2 ? this.own(t.east + a * 128, t.north + b * 128) > -90 : this.borders.some((o) => this.own(t.east + a * 128, t.north + b * 128, o.to) > -90)) return true; return false; });
+    this.box = box; this.cover = new Uint8Array(cover);
     for (const t of [near, far]) { t.colorSpace = T.SRGBColorSpace; t.anisotropy = SHARP; }
     this.maskAt = { e: -(MASK / 2) * TILE, n: -(MASK / 2) * TILE, size: MASK };
     this.mask = new T.DataTexture(new Uint8Array(MASK * MASK * 4), MASK, MASK);
@@ -77,26 +103,30 @@ export class Ground {
 
   /** far: the distant mountains. raised: the fine rock faces, which carry the slope they stand on in "base". */
   private material(map: T.Texture, far: boolean, raised = false, holes = false): T.MeshStandardMaterial {
+    const edge = !raised && (far || holes);                       // knows where the place's own land ends
     const m = new T.MeshStandardMaterial({ map, roughness: 1, metalness: 0 }), f = this.box.far;
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uNoise: { value: this.noise }, uMask: { value: this.mask }, uOrigin: this.origin, uMouth: this.mouths, uFloor: this.floors,
+      Object.assign(s.uniforms, { uNoise: { value: this.noise }, uMask: { value: this.mask }, uLand: this.land, uBeyond: this.beyond, uAcross: this.across, uFar: { value: new T.Vector4(f.west, f.south, f.east - f.west, f.north - f.south) }, uMouth: this.mouths, uFloor: this.floors,
         uRock: { value: this.pictures.rock }, uShape: { value: this.pictures.shape }, uTurf: { value: this.pictures.turf },
         uScree: { value: this.pictures.scree }, uScreeShape: { value: this.pictures.screeShape }, uRelief: { value: this.pictures.relief } });
       s.vertexShader = s.vertexShader
         .replace("#include <common>", `#include <common>
-          varying vec3 vSpot; varying vec3 vUp; varying vec3 vFace; uniform vec3 uOrigin; ${raised ? "attribute vec3 base;" : ""}`)
+          varying vec3 vSpot; varying vec3 vUp; varying vec3 vFace; uniform mat4 uLand; ${raised ? "attribute vec3 base;" : ""}
+          ${edge ? "attribute float own; varying float vOwn;" : ""}`)
         .replace("#include <begin_vertex>", `#include <begin_vertex>
-          vSpot = (modelMatrix * vec4(position, 1.)).xyz + uOrigin; vFace = normal; vUp = ${raised ? "base" : "normal"};`);
+          ${edge ? "vOwn = own;" : ""}
+          vSpot = (uLand * (modelMatrix * vec4(position, 1.))).xyz; vFace = normal; vUp = ${raised ? "base" : "normal"};`);
       s.fragmentShader = s.fragmentShader
         .replace("#include <common>", `#include <common>
           varying vec3 vSpot; varying vec3 vUp; varying vec3 vFace;
           uniform sampler2D uNoise, uMask, uRock, uShape, uTurf, uScree, uScreeShape, uRelief;
-          uniform vec4 uMouth[${MOUTHS}]; uniform float uFloor[${MOUTHS}];
-          const vec2 FAR_AT = vec2(${f.west.toFixed(1)}, ${f.south.toFixed(1)}), FAR_SIZE = vec2(${(f.east - f.west).toFixed(1)}, ${(f.north - f.south).toFixed(1)});`)
+          uniform vec4 uMouth[${MOUTHS}], uFar, uAcross; uniform float uFloor[${MOUTHS}]; ${edge ? "varying float vOwn;" : ""} uniform sampler2D uBeyond;
+          #define FAR_AT uFar.xy
+          #define FAR_SIZE uFar.zw`)
         .replace("#include <map_fragment>", `
           vec2 en = vec2(vSpot.x, -vSpot.z);
-          ${far ? `vec2 cellAt = (en + ${((MASK / 2) * TILE).toFixed(1)}) / ${(MASK * TILE).toFixed(1)};
-          if (cellAt.x > 0. && cellAt.y > 0. && cellAt.x < 1. && cellAt.y < 1. && texture2D(uMask, cellAt).r > .5) discard;` : ""}
+          ${far ? `vec2 there = en - uAcross.zw, cellAt = ((vOwn > 0. ? en : vec2(there.x * uAcross.x + there.y * uAcross.y, there.y * uAcross.x - there.x * uAcross.y)) + ${((MASK / 2) * TILE).toFixed(1)}) / ${(MASK * TILE).toFixed(1)};
+          if (cellAt.x > 0. && cellAt.y > 0. && cellAt.x < 1. && cellAt.y < 1. && (vOwn > 0. ? texture2D(uMask, cellAt).r : texture2D(uBeyond, cellAt).r) > .5) discard;` : edge ? "if (vOwn < 0.) discard;" : ""}
           ${holes ? `for (int i = 0; i < ${MOUTHS}; i++) {
             vec2 to = en - uMouth[i].xy; float in_ = dot(to, uMouth[i].zw), off = abs(to.x * uMouth[i].w - to.y * uMouth[i].z), up = vSpot.y - uFloor[i];
             if (in_ > -9. && in_ < 34. && off < 5.6 && up > -2. && up < 7.6) discard;
@@ -192,12 +222,12 @@ export class Ground {
 
   private async mountains(material: T.Material): Promise<void> {
     const [i, raw] = await Promise.all([
-      json<{ west: number; south: number; cell_m: number; width: number; height: number; scale_m: number }>("mountains.json"), binary("mountains.bin")]);
+      this.files.json<{ west: number; south: number; cell_m: number; width: number; height: number; scale_m: number }>("mountains.json"), this.files.binary("mountains.bin")]);
     const z = new Uint16Array(raw), w = i.width, h = i.height, f = this.box.far;
-    const pos = new Float32Array(w * h * 3), uv = new Float32Array(w * h * 2), ids = new Uint32Array((w - 1) * (h - 1) * 6);
+    const pos = new Float32Array(w * h * 3), uv = new Float32Array(w * h * 2), own = new Float32Array(w * h), ids = new Uint32Array((w - 1) * (h - 1) * 6);
     for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) {
       const e = i.west + x * i.cell_m, n = i.south + y * i.cell_m;
-      pos.set([e, z[k] * i.scale_m, -n], k * 3);
+      pos.set([e, z[k] * i.scale_m, -n], k * 3); own[k] = 999;
       uv.set([(e - f.west) / (f.east - f.west), (n - f.south) / (f.north - f.south)], k * 2);
     }
     let q = 0;
@@ -207,12 +237,47 @@ export class Ground {
     }
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.BufferAttribute(pos, 3));
-    g.setAttribute("uv", new T.BufferAttribute(uv, 2));
+    g.setAttribute("uv", new T.BufferAttribute(uv, 2)); g.setAttribute("own", new T.BufferAttribute(own, 1));
     g.setIndex(new T.BufferAttribute(ids, 1));
     g.computeVertexNormals();
-    const mesh = new T.Mesh(g, material);
+    const mesh = this.hills = new T.Mesh(g, material);
     mesh.frustumCulled = false; mesh.renderOrder = 2;
     this.group.add(mesh);
+  }
+
+  /** Metres inside the place's own land; below 0 a neighbour's road is closer. to: count this neighbour only. */
+  private own(e: number, n: number, to?: string): number {
+    let least = 999;
+    for (const b of this.borders) {
+      if (to && b.to !== to) continue;
+      const x = (e - b.west) / b.cell, y = (n - b.south) / b.cell, i = Math.floor(x), j = Math.floor(y), k = j * b.size + i, f = x - i, g = y - j;
+      if (i >= 0 && j >= 0 && i < b.size - 1 && j < b.size - 1) least = Math.min(least, 4 * ((b.own[k] * (1 - f) + b.own[k + 1] * f) * (1 - g) + (b.own[k + b.size] * (1 - f) + b.own[k + b.size + 1] * f) * g));
+    }
+    return least;
+  }
+  private drawn(e: number, n: number) { return this.ceded ? this.own(e, n, this.ceded) : 999; }
+  mine(e: number, n: number) { return this.own(e, n) > 0; }
+
+  /** Show the distant mountains, or leave them to the place the rider is in. next: the open neighbour, whose ground takes their place too. */
+  front(on: boolean, next?: { ground: Ground; join: Join }) {
+    if (this.ceded !== next?.join.to) {
+      this.ceded = next?.join.to;
+      const at = this.hills.geometry.attributes, own = at.own as T.BufferAttribute;
+      for (let k = 0; k < own.count; k++) own.array[k] = this.drawn(at.position.getX(k), -at.position.getZ(k));
+      own.needsUpdate = true;
+      for (const t of this.tiles.values()) if (t.mesh) this.edge(t);
+    }
+    this.hills.visible = on; this.beyond.value = next?.ground.mask ?? NONE;
+    if (next) { const { turn, shift: [e, n] } = next.join; this.across.value.set(Math.cos(turn), Math.sin(turn), e, n); }
+  }
+
+  /** The big pictures of this place alone, to be sent to the graphics chip one at a time. */
+  get large() { return [this.near.map!, (this.hills.material as T.MeshStandardMaterial).map!, this.pictures.relief]; }
+
+  dispose() {
+    for (const t of [...this.large, this.mask]) t.dispose();
+    for (const m of [this.near, this.pierced, this.raised]) m.dispose();
+    this.tiles.clear(); this.index = [];
   }
 
   /** Land cover class at a point, 0 outside the grid. */
@@ -238,6 +303,7 @@ export class Ground {
 
   /** Load ahead of the rider, drop behind. Returns true once everything close by is in place. */
   update(e: number, n: number): boolean {
+    if (this.holes.length > MOUTHS) this.nearMouths(e, n);
     let ready = true;
     const wanted = this.index.map((i) => ({ i, d: this.distance(i, e, n) })).filter((q) => q.d < FAR_TILES[detail.level]).sort((a, b) => a.d - b.d);
     for (const { i, d } of wanted) {
@@ -247,7 +313,8 @@ export class Ground {
       if (this.busy.size >= 6) break;
       if (this.busy.has(key)) continue;
       this.busy.add(key);
-      binary("terrain/" + i.file).then((raw) => {
+      this.files.binary("terrain/" + i.file).then((raw) => {
+        if (!this.index.length) return;                            // closed meanwhile
         const z = Float32Array.from(new Uint16Array(raw), (v) => i.base_m + v * 0.02);
         this.tiles.set(key, { info: i, z, cell: TILE / (i.size - 1), stride: 0 });
       }).catch((err) => console.error(err)).finally(() => this.busy.delete(key));
@@ -281,6 +348,16 @@ export class Ground {
     if (t.mesh) { this.group.remove(t.mesh); t.mesh.geometry.dispose(); t.mesh = undefined; }
   }
 
+  /** Mark where a tile leaves off: at the land of the open neighbour, and at tunnel mouths. */
+  private edge(t: Tile) {
+    const { east, north } = t.info, mesh = t.mesh!, at = mesh.geometry.attributes.position;
+    let cut = this.holes.some((m) => m.e > east - 40 && m.e < east + TILE + 40 && m.n > north - 40 && m.n < north + TILE + 40);
+    const own = new Float32Array(at.count);
+    for (let k = 0; k < own.length; k++) { own[k] = this.drawn(east + at.getX(k), north - at.getZ(k)); cut ||= own[k] <= 0; }
+    if (cut) mesh.geometry.setAttribute("own", new T.BufferAttribute(own, 1));
+    mesh.material = cut ? this.pierced : this.near;
+  }
+
   private build(t: Tile, stride: number) {
     const s = t.info.size, m = (s - 1) / stride + 1, c = t.cell * stride, w = m + 2, b = this.box.near;
     const pos = new Float32Array(w * w * 3), nor = new Float32Array(w * w * 3), uv = new Float32Array(w * w * 2);
@@ -312,8 +389,8 @@ export class Ground {
     g.setAttribute("normal", new T.BufferAttribute(nor, 3));
     g.setAttribute("uv", new T.BufferAttribute(uv, 2));
     g.setIndex(new T.BufferAttribute(ids, 1));
-    const cut = this.mouths.value.some((m) => m.lengthSq() > 0 && m.x > east - 40 && m.x < east + TILE + 40 && m.y > north - 40 && m.y < north + TILE + 40);
-    t.mesh = new T.Mesh(g, cut ? this.pierced : this.near);
+    t.mesh = new T.Mesh(g, this.near);
+    this.edge(t);
     t.mesh.renderOrder = 1;                                       // after whatever stands in front of it, so hidden ground costs nothing
     t.mesh.position.set(east, 0, -north);
     t.mesh.receiveShadow = true;

@@ -1,4 +1,4 @@
-import type { Poi } from "./atlas";
+import type { Poi } from "./sheet";
 
 export type Section = "food" | "view" | "joke" | "sight" | "stay" | "cafe" | "shop";
 /** The sections of the map, most important first: where two markers collide, the earlier one is drawn. */
@@ -22,14 +22,14 @@ export class Legend {
   private readonly off = new Set<Section>(JSON.parse(localStorage.getItem("roarroam.map.off") ?? "[]") as Section[]);
   private opened?: Section;
 
-  constructor(private readonly box: HTMLElement, private readonly pois: Poi[], private readonly far: (p: Poi) => string, private readonly metres: (p: Poi) => number,
+  constructor(private readonly box: HTMLElement, private readonly pois: () => Poi[], private readonly far: (p: Poi) => string, private readonly metres: (p: Poi) => number,
     private readonly pick: (p: Poi) => void, private readonly changed: () => void) {}
 
   shows(s: Section) { return !this.off.has(s); }
 
   draw() {
     this.box.replaceChildren(...SECTIONS.map((s) => {
-      const all = this.pois.filter((p) => p.section === s.key), open = this.opened === s.key;
+      const all = this.pois().filter((p) => p.section === s.key), open = this.opened === s.key;
       const row = document.createElement("div"), eye = document.createElement("input"), title = document.createElement("button"), count = document.createElement("span");
       row.className = "section";
       eye.type = "checkbox"; eye.checked = this.shows(s.key); eye.setAttribute("aria-label", `Show ${s.name.toLowerCase()} on the map`);

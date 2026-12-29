@@ -2,6 +2,7 @@ import * as T from "three";
 import type { Bike } from "../bike/physics";
 import { clamp, mix } from "../data";
 import type { Ground } from "../world/ground";
+import type { Crossing } from "./crossing";
 import type { Orbit } from "./orbit";
 
 export interface Fixed { e: number; n: number; h: number; dir: number; pitch: number }
@@ -37,6 +38,9 @@ export class Cameras {
   set(mode: number, glide = false) { this.mode = mode % NAMES.length; if (!this.orbit.shown) this.orbit.leave(); if (!glide) this.cut(); }      // a view asked for wins over looking round
   /** Jump to the new view instead of gliding there. */
   cut() { this.started = false; this.post.way = undefined; }
+
+  /** The ride goes on on another grid: bring the eye along. */
+  enter(over: Crossing) { Object.assign(this.smooth, over.spot(this.smooth)); this.post.way = undefined; }
 
   local(v: T.Vector3, p: Point) { return v.set(p.e - this.origin.e, p.h, -(p.n - this.origin.n)); }
 

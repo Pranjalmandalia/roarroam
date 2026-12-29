@@ -1,0 +1,26 @@
+{
+  "town": "Ani",
+  "start": {
+    "name": "Narkanda",
+    "at_m": 60
+  },
+  "intro": "From apple orchards down to the hot Sutlej gorge, and up again on the narrow road to Ani.",
+  "card": "Narkanda to Ani by the Sutlej",
+  "finish": "You made it. Press G for your ride card.",
+  "roads": [
+    {
+      "from_km": 0,
+      "name": "Narkanda to Ani by the Sutlej",
+      "cruise": 11,
+      "traffic": 10
+    }
+  ],
+  "streets": {
+    "cruise": 7,
+    "traffic": 6
+  },
+  "highways": {
+    "cruise": 10,
+    "traffic": 9
+  }
+}

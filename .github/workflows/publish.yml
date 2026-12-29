@@ -1,18 +1,13 @@
-# On a version tag (v1.0.0): puts the game on GitHub Pages and the one-file download on the release.
+# On a version tag (v1.0.0): puts the one-file download on the release and the game on GitHub Pages.
 name: Publish
 on:
   push:
     tags: ["v*"]
-permissions:
-  contents: write
-  pages: write
-  id-token: write
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,7 +18,26 @@ jobs:
       - run: mkdir release && mv dist/RoarRoam.html release/
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
-      - id: pages
-        uses: actions/deploy-pages@v4
       - run: gh release create "$GITHUB_REF_NAME" release/RoarRoam.html --title "RoarRoam $GITHUB_REF_NAME" --notes "Download RoarRoam.html and double-click it to play. No install, no internet needed."
         env: { GH_TOKEN: "${{ github.token }}" }
+  site:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      # GitHub takes a moment to list an upload this large.
+      - run: |
+          for i in $(seq 24); do
+            [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" -q .total_count)" -gt 0 ] && exit 0
+            sleep 5
+          done
+          exit 1
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - id: pages
+        uses: actions/deploy-pages@v4

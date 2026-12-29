@@ -55,7 +55,7 @@ Press **Garage** on the start screen. It has 15 bikes grouped by the company who
 
 ## What's new
 
-**1.4.0** (29 December 2026)
+**1.4.1** (29 December 2026)
 - Shimla: the Ridge, Mall Road, the Cart Road, Jakhoo and the outskirts, free to ride, with hill-station buildings, stacked houses, arches and rounded corners. Rides now start on the Ridge
 - The whole way from Shimla to Manali, about 250 km, by either real road and in both directions: the valley road by Bilaspur, Mandi and Pandoh, or the mountain road by Narkanda, Ani and Jalori Pass
 - One world on one map. Pick any start or destination on it, and choose the road when there is more than one

@@ -24,7 +24,7 @@ export const twin: Build = (spec, make, to) => {
   k.radiator(0.52, -0.42, 0.18, 0.3, -0.18).pegs([0.36, 0.47]).swing([0.2, 0.42], 0.026, black, 1, 0.105);
   k.fork({ x: 0.1, top: 0.96, join: 0.52, usd: true, outer: k.cases, clamps: [0.735, 0.925] }).calipers([-1, 1], 0.16); k.guard("front", [-0.28, 1.05], 0.028, 0.066, "skin"); each((x) => { low.add(black, rod([x * 0.105, 0.36, leg(0, 0.36)[2] - 0.02], [x * 0.07, 0.62, k.axle + 0.02], 0.009)); });
   k.lamp(0.815, -0.665, 0.092, black, steel, 0.12).panel(brushed, [[-0.53, 0.86], [-0.62, 0.84], [-0.62, 0.79], [-0.55, 0.76]], 0.098, 0.006, undefined, high).blinkers(high, 0.745, -0.56, 0.18, 0.1);
-  k.dial(0.985, -0.605, false, -0.8).bars({ rise: 0.09, m: silver, mirrors: "end" }).foot(0.24, 0.05);
+  k.dial(0.985, -0.605, -0.8).bars({ rise: 0.09, m: silver, mirrors: "end" }).foot(0.24, 0.05);
   const spokes = { count: 6, thick: 0.007, pair: 0.075 };
   k.wheel("rear", { inch: 17, disc: 0.11, on: [-1], cast: spokes }).wheel("front", { inch: 17, disc: 0.16, on: [-1, 1], cast: spokes });
   return k.done((g, p) => {
@@ -114,7 +114,7 @@ export const vintage: Build = (spec, make, to) => {
   k.fork({ x: 0.095, top: 0.95, join: 0.56, usd: false, outer: metal, inner: forkSkin, clamps: [0.755, 0.9] }).calipers([-1], 0.15).guard("front", [-0.62, 1.8], 0.055, 0.076, "skin", 0.05); each((x) => { high.add(forkSkin, rod(leg(x * 0.095, 0.58), leg(x * 0.095, 0.94), 0.028, 0.03, 20)); low.add(black, rod([x * 0.075, 0.33, k.axle], [x * 0.075, 0.56, k.axle - 0.12], 0.006)).add(black, rod([x * 0.075, 0.33, k.axle], [x * 0.07, 0.28, k.axle + 0.29], 0.006)); });
   // The lamp housing runs back to hold the dials
   high.add(forkSkin, loft(hull([[-0.625, 0.985, 0.815, 0.098, 2.2], [-0.56, 1.01, 0.81, 0.108, 2.3], [-0.48, 1.0, 0.86, 0.105, 2.4], [-0.4, 0.965, 0.9, 0.08, 2.4], [-0.37, 0.945, 0.92, 0.04, 2.2]]), 24, 30)); k.lamp(0.9, -0.625, 0.092, forkSkin, steel, 0.05); each((x) => high.add(k.lens, turned([[0, 0.012], [0.012, 0.008], [0.016, 0]], 16).rotateY(Math.PI / 2), [x * 0.075, 0.995, -0.565]));
-  k.dial(0.997, -0.49, false, -1.25).bars({ rise: 0.075, m: steel, mirrors: "round", tall: 0.18 }).blinkers(high, 0.77, -0.54, 0.17, 0.1).foot(0.24, 0.06);
+  k.dial(0.997, -0.49, -1.25).bars({ rise: 0.075, m: steel, mirrors: "round", tall: 0.18 }).blinkers(high, 0.77, -0.54, 0.17, 0.1).foot(0.24, 0.06);
   k.wheel("rear", { inch: 18, disc: 0.135, on: [1] }).wheel("front", { inch: 19, disc: 0.15, on: [-1] });
   return k.done((g, p) => {
     g.fill(p.second); const tank: Spot[] = [[0.15, 0.95], [-0.45, 0.95], [-0.45, 0.68], [0.15, 0.68]], knee = soft([[0.05, 0.705], [-0.09, 0.71], [-0.125, 0.76], [-0.12, 0.825], [-0.06, 0.832], [0.03, 0.775]]); g.patch(p.main, tank);

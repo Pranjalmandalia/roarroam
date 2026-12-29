@@ -28,6 +28,7 @@ function cards(list: { at: [number, number, number]; w: number; h: number; ry: n
   return g;
 }
 
+
 /** Trees, bushes, boulders and grass, placed from the land cover map; houses and rivers from OpenStreetMap. */
 export class Scenery {
   readonly group = new T.Group();
@@ -315,6 +316,7 @@ export class Scenery {
     roof.computeVertexNormals();
     const walls = new T.InstancedMesh(wall, new T.MeshStandardMaterial({ map: wallPicture(), roughness: 0.95 }), n);
     const roofs = new T.InstancedMesh(roof, snow.cover(new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, side: T.DoubleSide }), { up: "abs(normalize(vSnowUp).y)" }), n);
+    const footings = new T.InstancedMesh(wall, new T.MeshStandardMaterial({ color: 0x8d877b, roughness: 0.95 }), n);      // down into the slope, so no house hangs in the air
     const o = new T.Object3D(), c = new T.Color();
     // Painted tin roofs and bright walls, as seen around Palchan and Marhi.
     const tin = [0x2f7d5b, 0xa8352b, 0x2d6d94, 0x8a8f90, 0x3a8f7a, 0xb0472f], paint = [0xffffff, 0xf4e3c0, 0xf0d0c0, 0xdfe8ea, 0xe8c9a0];
@@ -322,24 +324,33 @@ export class Scenery {
       const r = random(i + 1), storeys = levels || (l * d < 60 ? 1 : l * d < 180 ? 2 : 3), tall = top - low + storeys * 3;
       o.position.set(e, low - 0.5, -no); o.rotation.set(0, a, 0); o.scale.set(l, tall + 0.5, d); o.updateMatrix();
       walls.setMatrixAt(i, o.matrix); walls.setColorAt(i, c.set(paint[Math.floor(r() * paint.length)]));
+      o.position.y = low - 5; o.scale.set(l + 0.1, 4.7, d + 0.1); o.updateMatrix(); footings.setMatrixAt(i, o.matrix);
       const along = l >= d;
       o.position.y = low + tall; o.rotation.y = a + (along ? 0 : Math.PI / 2);
       o.scale.set(along ? l : d, Math.min(l, d) * 0.28, along ? d : l); o.updateMatrix();
       roofs.setMatrixAt(i, o.matrix); roofs.setColorAt(i, c.set(tin[Math.floor(r() * tin.length)]));
     });
-    for (const m of [walls, roofs]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.group.add(m); }
+    for (const m of [walls, footings, roofs]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.group.add(m); }
   }
 
   private rivers(f: Features) {
     const water = new T.MeshStandardMaterial({ color: 0x9fb4b4, roughness: 0.25, metalness: 0.1, side: T.DoubleSide });
     for (const r of f.rivers) {
-      const pos: number[] = [], ids: number[] = [], [oe, on] = r.points[0];
-      r.points.forEach(([e, n, h], i) => {
+      const pos: number[] = [], ids: number[] = [], [oe, on] = r.points[0], half = r.width / 2;
+      const banks = r.points.map(([e, n, h], i) => {
         const a = r.points[Math.max(0, i - 1)], b = r.points[Math.min(r.points.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-        const x = ((b[1] - a[1]) / l) * r.width / 2, y = (-(b[0] - a[0]) / l) * r.width / 2;
-        pos.push(e - x - oe, h + 0.35, -(n - y - on), e + x - oe, h + 0.35, -(n + y - on));
-        if (i) ids.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
+        return { e, n, h, x: ((b[1] - a[1]) / l) * half, y: (-(b[0] - a[0]) / l) * half };
       });
+      // A stream goes under a road through a pipe, so its water stops at both edges.
+      const open = (e: number, n: number, room: number) => r.width > 4 || this.route.clearance(e, n) > room;
+      for (let i = 1; i < banks.length; i++) {
+        const a = banks[i - 1], b = banks[i], long = Math.hypot(b.e - a.e, b.n - a.n), cuts = open((a.e + b.e) / 2, (a.n + b.n) / 2, long / 2 + half) ? 1 : Math.max(1, Math.ceil(long / 1.5));
+        for (let k = 0; k <= cuts; k++) {
+          const t = k / cuts, e = mix(a.e, b.e, t), n = mix(a.n, b.n, t), h = mix(a.h, b.h, t) + 0.35, x = mix(a.x, b.x, t), y = mix(a.y, b.y, t), v = pos.length / 3;
+          pos.push(e - x - oe, h, -(n - y - on), e + x - oe, h, -(n + y - on));
+          if (k && (cuts === 1 || open(e, n, half + 0.3))) ids.push(v - 2, v - 1, v, v - 1, v + 1, v);
+        }
+      }
       const g = new T.BufferGeometry();
       g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(ids); g.computeVertexNormals();
       const m = new T.Mesh(g, water);

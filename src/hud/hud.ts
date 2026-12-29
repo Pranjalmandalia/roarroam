@@ -1,10 +1,11 @@
+import type { Dash } from "../bike/dash";
 import type { Bike } from "../bike/physics";
 import type { Route } from "../world/route";
 import type { Streets } from "../world/streets";
 import type { Poi } from "../nav/atlas";
 import { SECTIONS, type Section } from "../nav/legend";
 import { metres, minutes, type Nav } from "../nav/nav";
-import { words } from "../input/touch";
+import { touching, words } from "../input/touch";
 
 /** Metres across the small map. The last one shows the whole road. */
 const SPANS = [450, 900, 2600, 8000, 0];
@@ -13,12 +14,16 @@ const SPANS = [450, 900, 2600, 8000, 0];
 const MARKS: Partial<Record<Section, number>> = { joke: 900, view: 1e9, food: 1e9 };
 const LOOKS = new Map(SECTIONS.map((s) => [s.key, s]));
 
+/** Metres before a turn at which the arrow begins to point into it. */
+const SOON = 250;
+
 const low = (a: number[]) => a.reduce((x, y) => Math.min(x, y));
 const $ = (id: string) => document.getElementById(id)!;
 
 export class Hud {
   private readonly map = $("map") as HTMLCanvasElement;
   private readonly line: { e: number; n: number; s: number }[] = [];
+  private dash?: Dash;
   private level = 1;
   private beat = 0;
   private readonly icons = new Map<Section, HTMLCanvasElement>();
@@ -35,38 +40,39 @@ export class Hud {
     this.marks = all.filter((p) => p.section in MARKS).sort((a, b) => order.indexOf(a.section) - order.indexOf(b.section)); this.shows = shows;
   }
 
+  /** Show the instruments of the bike being ridden. */
+  clocks(dash: Dash) { this.dash = dash; $("clocks").replaceChildren(dash.canvas); }
+
   tip(said: string) { const text = words(said), t = $("tip"); if (t.textContent !== text) t.textContent = text; }
 
   /** Step the small map from a close view out to the whole road. */
   zoom() { this.level = (this.level + 1) % SPANS.length; this.map.classList.toggle("big", !SPANS[this.level]); }
 
-  /** The next instruction, or nothing without a destination. */
+  /** With a destination: an arrow for where to go, and the words for it under the small map. */
   private guide(b: Bike) {
     const goal = this.nav.goal, box = $("guide");
-    box.hidden = !goal;
+    box.hidden = $("turn").hidden = !goal;
     if (!goal) return;
-    const t = this.nav.turn, back = this.nav.backwards(b), right = !!t && t.angle > 0, hard = !!t && Math.abs(t.angle) > 2.4;
-    const arrow = back ? "↶" : !t ? "↑" : hard ? (right ? "↷" : "↶") : Math.abs(t.angle) > 1 ? (right ? "→" : "←") : right ? "↗" : "↖";
-    $("guide-arrow").textContent = arrow;
-    $("guide-turn").textContent = back ? words("Turn around, press U") : !t ? `${goal.name} in ${metres(this.nav.left)}` : `${Math.abs(t.angle) > 1 ? "Turn" : "Keep"} ${right ? "right" : "left"} ${t.far < 18 ? "now" : `in ${metres(t.far)}`}${t.onto ? `, ${t.onto}` : ""}`;
-    $("guide-left").textContent = `${goal.name}: ${metres(this.nav.left)}, about ${minutes(this.nav.left, b.mode.usual)}`;
+    const t = this.nav.turn, back = this.nav.backwards(b), right = !!t && t.angle > 0, sharp = t ? Math.abs(t.angle) : 0;
+    box.textContent = back ? "↶" : !t || t.far > SOON ? "↑" : sharp > 2.4 ? (right ? "↷" : "↶") : sharp > 1 ? (right ? "→" : "←") : right ? "↗" : "↖";
+    const text = back ? words("Turn around, press U") : t ? `${sharp > 1 ? "Turn" : "Keep"} ${right ? "right" : "left"} ${t.far < 18 ? "now" : `in ${metres(t.far)}`}${t.onto ? `, ${t.onto}` : ""}` : "";
+    $("turn").textContent = text; box.setAttribute("aria-label", text || "Straight on");
+    $("next").textContent = `${goal.name} in ${metres(this.nav.left)}`; $("done").textContent = `about ${minutes(this.nav.left, b.mode.usual)}`;
   }
 
-  update(b: Bike, mark: number) {
-    $("speed").textContent = String(Math.round((b.speed + b.reverse) * 3.6));
-    $("gear").textContent = b.reverse > 0.05 ? "R" : String(b.gear);
-    ($("rev").firstElementChild as HTMLElement).style.width = `${Math.min(100, b.rpm / 95)}%`;
+  update(b: Bike) {
+    $("speed").textContent = String(this.dash?.speed ?? 0);
     $("altitude").textContent = `${Math.round(b.h).toLocaleString("en-IN")} m`;
     const way = b.way, places = way.file.places, q = way.at(b.s), on = Math.sin(b.heading) * q.te + Math.cos(b.heading) * q.tn >= 0;
     const next = on ? places.find((p) => p.at_m > b.s + 20) : places.slice().reverse().find((p) => p.at_m < b.s - 20);
     $("next").textContent = !way.long ? this.streets.name(way, b.s) : next ? `${next.name} in ${(Math.abs(next.at_m - b.s) / 1000).toFixed(1)} km` : this.streets.name(way, b.s);
-    $("done").textContent = !way.long ? this.streets.region.town : `${(b.s / 1000).toFixed(1)} of ${(way.length / 1000).toFixed(1)} km`;
+    $("done").textContent = touching() ? "" : !way.long ? this.streets.region.town : `${(b.s / 1000).toFixed(1)} of ${(way.length / 1000).toFixed(1)} km`;
     this.guide(b);
-    if (this.beat++ % 3 === 0) this.draw(b, mark);                // the small map costs more than the rest together, and 20 times a second is enough
+    if (this.beat++ % 3 === 0) this.draw(b);                // the small map costs more than the rest together, and 20 times a second is enough
   }
 
   private bounds?: [number, number, number, number];
-  private draw(b: Bike, mark: number) {
+  private draw(b: Bike) {
     const c = this.map, ratio = Math.min(2, devicePixelRatio), w = c.clientWidth, h = c.clientHeight;
     if (c.width !== w * ratio) { c.width = w * ratio; c.height = h * ratio; }
     const g = c.getContext("2d")!, span = SPANS[this.level], whole = !span;
@@ -95,15 +101,14 @@ export class Hud {
       g.lineTo(p[p.length - 1][0], p[p.length - 1][1]);
     }
     g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 2.5 / k; g.lineJoin = g.lineCap = "round"; g.stroke();
-    path(0, this.route.length, "rgba(255,255,255,.35)", 5);
-    path(mark, this.route.length, "#ff8a5c", 4);
-    if (this.nav.path.length) {
+    path(0, this.route.length, "rgba(255,255,255,.55)", 4);
+    if (this.nav.goal) {
       g.beginPath();
       const every = whole ? 8 : 2, p = this.nav.path;
       for (let i = 0; i < p.length; i += every) { if (Math.hypot(p[i].e - b.e, p[i].n - b.n) > reach) break; if (i) g.lineTo(p[i].e, p[i].n); else g.moveTo(p[i].e, p[i].n); }
       g.strokeStyle = "#3d97ff"; g.lineWidth = 5.5 / k; g.stroke();
     }
-    for (const w of this.streets.ways) if (w.long) for (const p of w.file.places) {
+    for (const w of this.streets.ways) if (w.long) for (const p of w.sights) {
       const q = w.at(p.at_m);
       g.save(); g.translate(q.e, q.n); g.scale(1 / k, -1 / k); g.rotate(turn);
       g.fillStyle = "#fff"; g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fill();

@@ -31,7 +31,7 @@ export const muscle: Build = (spec, make, to) => {
   k.fork({ x: 0.125, top: 1.0, join: 0.56, usd: true, outer: black, inner: steel, clamps: [0.75, 0.96] }).calipers([-1, 1], 0.16, pale).guard("front", [-0.4, 1.2], 0.03, 0.082, "skin", 0.035).panel(pale, [[-0.76, 0.63], [-0.92, 0.625], [-0.99, 0.41], [-0.93, 0.42], [-0.86, 0.5]], 0.1, 0.014, undefined, low);
   for (const x of [-0.088, 0.088]) k.lamp(0.84, -0.735, 0.078, black, steel, 0.12, x);
   high.add(k.main, loft([[-0.745, 0.945, 0.12, 0.012, 0.012, 3], [-0.7, 0.98, 0.135, 0.012, 0.012, 3], [-0.645, 1.015, 0.12, 0.01, 0.01, 3], [-0.61, 1.03, 0.09, 0.006, 0.006, 3]])).add(black, box(0.16, 0.12, 0.12, 0.03), [0, 0.88, -0.62]);
-  k.dial(1.085, -0.55, true).bars({ rise: 0.08, m: pale, mirrors: "end" }).blinkers(high, 0.78, -0.64, 0.2, 0.12).foot(0.24, 0.02);
+  k.dial(1.085, -0.55).bars({ rise: 0.08, m: pale, mirrors: "end" }).blinkers(high, 0.78, -0.64, 0.2, 0.12).foot(0.24, 0.02);
   k.wheel("rear", { inch: 16, disc: 0.15, on: [-1], cast: { count: 10, thick: 0.0075, pair: 0.09 } }).wheel("front", { inch: 17, disc: 0.16, on: [-1, 1], cast: { count: 10, thick: 0.0065, pair: 0.09 } });
   arm.add(cases, turned([[0, 0.03], [0.045, 0.03], [0.062, 0.012], [0.064, -0.04]], 32), [0.055, rr, rear]); for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + 0.3; arm.add(steel, turned([[0, 0.01], [0.011, 0.01], [0.012, 0]], 6), [0.082, rr + Math.cos(a) * 0.05, rear + Math.sin(a) * 0.05]); }
   body.add(cases, cover([[-0.02, 0.4, 0.03], [0.03, 0.35, 0.03]], [[0, 0.1], [0, 0.17], [0.01, 0.175]], -1));

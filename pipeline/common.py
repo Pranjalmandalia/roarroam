@@ -8,8 +8,10 @@ from rasterio.warp import transform as warp
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "pipeline/cache"
 OUT = ROOT / "public/routes/manali-rohtang"
+SHARED = ROOT / "public/shared"          # pictures that every route uses
 OSM_FILE = CACHE / "osm.json"             # Manali and the old Rohtang road
 OSM_TUNNEL = CACHE / "osm_tunnel.json"    # Solang, the Atal Tunnel and Sissu
+OSM_SOUTH = CACHE / "osm_south.json"      # the left bank from Jagatsukh to Manali
 DEM_FILE = CACHE / "N32E077.tif"
 
 LAT0, LON0 = 32.31, 77.20  # origin of the local metre grid
@@ -53,7 +55,7 @@ def to_lonlat(e, n):
 def load_osm():
     """Nodes and ways by id. The reply repeats some ways without tags, so keep the tagged copy."""
     nodes, ways = {}, {}
-    for el in (e for f in (OSM_FILE, OSM_TUNNEL) for e in json.loads(f.read_text())["elements"]):
+    for el in (e for f in (OSM_FILE, OSM_TUNNEL, OSM_SOUTH) for e in json.loads(f.read_text())["elements"]):
         store = nodes if el["type"] == "node" else ways if el["type"] == "way" else None
         if store is not None and (el["id"] not in store or "tags" in el):
             store[el["id"]] = el

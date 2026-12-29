@@ -76,7 +76,7 @@ def main():
     signs = along(np.array(route["points"]), route["step_m"], route["places"], route["segments"])
     for k, s in enumerate(lanes["streets"]):
         if s["kind"] == "highway":
-            signs += along(np.array(s["points"]), s["step_m"], s["places"], s["tunnels"], s["tunnels"], street=k)
+            signs += along(np.array(s["points"]), s["step_m"], s["places"], s.get("limits", s["tunnels"]), s["tunnels"], street=k)
     (OUT / "signs.json").write_text(json.dumps(
         {"direction": "Leaving Manali", "signs": signs}, ensure_ascii=False, indent=1))
     (OUT / "attribution.json").write_text(json.dumps({"credits": [

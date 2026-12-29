@@ -4,10 +4,11 @@ import { detail } from "../world/ground";
 // Pixel ratio, how much of the world is left out, and whether things cast shadows.
 type Step = [pixels: number, left: number, shadows: boolean];
 const STEPS: Step[] = handheld
-  ? [[2, 0, true], [1.7, 0, true], [1.4, 1, true], [1.2, 1, true], [1.1, 2, true], [0.9, 2, false]]
+  ? [[2, 0, true], [1.7, 0, true], [1.4, 0, true], [1.4, 1, true], [1.2, 1, true], [1.1, 2, true], [0.9, 2, false]]
   : [[1.5, 0, true], [1.2, 0, true], [1, 1, true], [0.9, 1, true], [0.8, 2, true], [0.65, 2, false]];
 const MOST = 2.6e6;                         // pixels drawn in a frame at the very most, however large the window
 const SLOW = 1 / 34, EASY = 1 / 50;
+const SMOOTH = 1 / 45;                      // below this a softer picture is worth it, but nothing is left out of the world for it
 const TRIES = 3, REST = 240;                // steps down without gain before giving up, and seconds until the next attempt
 
 /** Keeps the game above 30 frames a second by drawing less, one step at a time, and counts the frames. */
@@ -36,7 +37,8 @@ export class Quality {
     if (document.hidden) return;
     // One long frame, while new land loads, is a hitch and not a slow computer.
     this.usual += (Math.min(dt, this.usual * 1.6) - this.usual) * 0.05;
-    this.slow = this.usual > SLOW ? this.slow + dt : 0;
+    const softer = this.step < STEPS.length - 1 && STEPS[this.step + 1][1] === STEPS[0][1];
+    this.slow = this.usual > (softer ? SMOOTH : SLOW) ? this.slow + dt : 0;
     this.easy = this.usual < EASY ? this.easy + dt : 0;
     this.rest -= dt;
     if (this.slow > 2 && this.rest <= 0) this.less();

@@ -163,7 +163,7 @@ def main():
     route, lanes = (json.loads((OUT / f).read_text()) for f in ("route.json", "streets.json"))
     got = [dress(route, half_widths(np.arange(len(route["points"])) * route["step_m"]), {**MAIN, "closed": [g for g in route["segments"] if g.get("bridge") == "yes"]}, rng)]
     for st in lanes["streets"]:
-        if st["kind"] == "highway":
+        if st["kind"] == "highway" and not st.get("through"):      # town.py dresses the village road
             at = {q["name"]: q["at_m"] for q in st["places"]}
             around = lambda far: [(at[k] - v, at[k] + v) for k, v in far.items()]
             busy = around(HIGHWAY["near"])

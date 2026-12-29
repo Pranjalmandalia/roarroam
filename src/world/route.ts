@@ -12,6 +12,8 @@ export class Route {
 
   /** A road that leads somewhere, with places along it, rather than a town street. */
   readonly long: boolean;
+  /** The places this road puts on the map. The town a through road runs into is already there. */
+  get sights() { const p = this.file.places; return this.file.through ? p.slice(0, -1) : p; }
 
   constructor(readonly file: RouteFile) {
     this.long = file.places.length > 0;

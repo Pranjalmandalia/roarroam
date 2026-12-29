@@ -21,32 +21,31 @@
           <p id="loading-text" role="status">Loading</p><p id="loading-line"></p>
         </div>
         <p id="from"></p>
-        <div id="start"><button id="go" disabled>Ride</button><button id="menu-map">Choose start on map</button><button id="menu-garage">Garage</button><button id="snow" role="switch" aria-checked="false">Snow at the tunnel</button><button id="menu-card" hidden>Ride card</button></div>
-        <p class="keys">W throttle, S brake (hold when stopped to reverse), U turn around, Space rear brake, A and D steer. C camera, B drone view, drag or hold Q and E to look round the bike, scroll to zoom, N map, Z zoom the small map, T auto ride, V slow, fast or rash ride, H horn, F eat, G ride card, M sound, R back to the lane, P pause, Esc menu.</p>
-        <p class="thumbs">Push the stick up to go and sideways to steer. Pull it back to brake, and hold it there to reverse. Tap the small map to choose where to go. Drag anywhere else to look round the bike, and pinch to zoom.</p>
+        <div id="start"><button id="go" disabled>Ride</button><button id="menu-map">Change start</button><button id="menu-garage">Garage</button><button id="menu-settings">Settings</button><button id="menu-card" hidden>Ride card</button></div>
+        <p class="keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to ride, <kbd>T</kbd> auto ride, <kbd>N</kbd> map, <kbd>Esc</kbd> settings and all keys</p>
+        <p class="thumbs">Push the stick to go and steer. Pull it back to brake. Tap the small map to choose where to go.</p>
       </div>
     </main>
     <div id="garage" role="dialog" aria-label="Garage" hidden>
-      <div role="tablist"><button id="garage-bike" role="tab">Bike</button><button id="garage-helmet" role="tab">Helmet</button><button id="garage-done">Done</button></div>
+      <div role="tablist"><button id="garage-bike" role="tab">Bike</button><button id="garage-helmet" role="tab">Helmet</button><button id="garage-rider" role="tab">Rider</button><button id="garage-done">Done</button></div>
       <nav id="garage-bikes" aria-label="Bikes by company"></nav>
       <div id="garage-of-bike"><h2 id="garage-name"></h2><p id="garage-kind"></p><div id="garage-paints" class="dots"></div><p id="garage-paint"></p><dl id="garage-specs"></dl></div>
       <div id="garage-of-helmet" hidden><div id="garage-kinds" class="kinds"></div><div id="garage-colours" class="dots"></div><p id="garage-colour"></p></div>
+      <div id="garage-of-rider" hidden></div>
     </div>
     <div id="hud" hidden>
       <div id="dash">
-        <div><span id="speed">0</span> km/h <b id="gear">1</b></div>
-        <div id="rev"><i></i></div>
-        <div id="altitude"></div>
+        <div id="clocks" aria-hidden="true"></div>
+        <div id="readout"><b id="speed">0</b> km/h <span id="altitude"></span> <span id="fps"></span></div>
       </div>
-      <div id="gps"><canvas id="map"></canvas><div id="next"></div><div id="done"></div></div>
-      <button id="leave" data-key="Escape">Menu</button>
-      <div id="corner"><div id="camera">Chase</div><div id="fps"></div><button id="auto" role="switch" aria-checked="false">Auto ride <kbd>T</kbd></button><button id="drone" role="switch" aria-checked="false">Drone view <kbd>B</kbd></button><button id="pace"><span>Slow</span><span>Fast</span><span>Rash</span> <kbd>V</kbd></button></div>
-      <div id="guide" hidden><span id="guide-arrow" aria-hidden="true"></span><div><div id="guide-turn"></div><div id="guide-left"></div></div></div>
+      <div id="gps"><canvas id="map"></canvas><div id="turn" hidden></div><div id="next"></div><div id="done"></div></div>
+      <div id="corner"><button id="more" aria-label="Settings"><span aria-hidden="true">☰</span> <kbd>Esc</kbd></button><button id="auto" role="switch" aria-checked="false">Auto ride <kbd>T</kbd></button></div>
+      <div id="guide" role="img" hidden></div>
       <div id="touch">
         <div id="stick" role="img" aria-label="Stick: up to go, down to brake, sideways to steer"><div><i></i></div></div>
         <div id="thumb">
           <button id="eat" data-key="KeyF" hidden>Eat</button>
-          <button data-key="KeyC">View</button><button data-key="KeyU">Turn</button><button data-key="KeyR">Lane</button>
+          <button id="back" data-key="KeyU">Turn</button><button id="lane" data-key="KeyR">Lane</button><button data-key="KeyC">View</button>
           <button data-hold="KeyH">Horn</button><button id="brake" data-hold="KeyS">Brake</button>
         </div>
       </div>
@@ -70,6 +69,19 @@
       <div id="atlas-tools"><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">−</button><button id="atlas-me">My bike</button><button id="atlas-all">Whole road</button><button id="atlas-close">Close</button></div>
       <small id="atlas-credit">© OpenStreetMap contributors · Contains modified Copernicus Sentinel data</small>
     </dialog>
+    <dialog id="panel" tabindex="-1" aria-labelledby="panel-name">
+      <h2 id="panel-name">Settings</h2>
+      <div class="half"><h3>Speed</h3>
+      <div id="pace" class="choice"><button data-set="slow">Slow</button><button data-set="fast">Fast</button><button data-set="rash">Rash</button></div>
+      <h3>Steering</h3>
+      <div id="help" class="choice"><button data-set="manual">Full manual</button><button data-set="assisted">Assisted</button></div></div>
+      <div class="half">      <button id="drone" class="switch" role="switch">Drone view</button>
+      <button id="sound" class="switch" role="switch">Sound</button>
+      <div id="panel-more"><button id="panel-card">Ride card</button><button id="panel-leave">Start screen</button></div></div>
+      <details class="keys"><summary>All keys</summary><dl><div><dt><kbd>W</kbd></dt><dd>Throttle</dd></div><div><dt><kbd>S</kbd></dt><dd>Brake; hold when stopped to reverse</dd></div><div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Steer</dd></div><div><dt><kbd>Space</kbd></dt><dd>Rear brake</dd></div><div><dt><kbd>U</kbd></dt><dd>Turn around</dd></div><div><dt><kbd>R</kbd></dt><dd>Back to the lane</dd></div><div><dt><kbd>T</kbd></dt><dd>Auto ride</dd></div><div><dt><kbd>C</kbd></dt><dd>Change view</dd></div><div><dt><kbd>B</kbd></dt><dd>Drone view</dd></div><div><dt><kbd>N</kbd></dt><dd>Map</dd></div><div><dt><kbd>Z</kbd></dt><dd>Zoom the small map</dd></div><div><dt><kbd>V</kbd></dt><dd>Slow, fast or rash</dd></div><div><dt><kbd>X</kbd></dt><dd>Assisted or full manual</dd></div><div><dt><kbd>F</kbd></dt><dd>Eat at a food stop</dd></div><div><dt><kbd>G</kbd></dt><dd>Ride card</dd></div><div><dt><kbd>H</kbd></dt><dd>Horn</dd></div><div><dt><kbd>M</kbd></dt><dd>Sound</dd></div><div><dt><kbd>P</kbd></dt><dd>Pause</dd></div><div><dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>Look round the bike, or drag</dd></div><div><dt><kbd>Esc</kbd></dt><dd>This panel</dd></div></dl></details>
+      <details class="thumbs"><summary>How to ride</summary><p>Push the stick up to go and sideways to steer. Pull it back to brake, and hold it there to reverse.</p><p>Turn and Lane appear when you are slow or at the edge. Drag the picture to look round the bike, and pinch to zoom.</p></details>
+      <div id="panel-foot"><button id="panel-ride">Done</button></div>
+    </dialog>
     <dialog id="card" aria-label="Ride card">
       <canvas id="card-picture" role="img" aria-label="Picture of your ride with distance, climb, time and grade"></canvas>
       <div id="card-side">
@@ -81,7 +93,7 @@
         <p id="card-note" role="status"></p>
       </div>
     </dialog>
-    <small id="credits"></small>
+    <small id="credits"><span></span><span></span></small>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

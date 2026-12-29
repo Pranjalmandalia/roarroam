@@ -1,6 +1,6 @@
 import { handheld } from "../input/touch";
 import * as T from "three";
-import { binary, blob, json, type GroundFile, type TileInfo } from "../data";
+import { binary, blob, json, shared, type GroundFile, type TileInfo } from "../data";
 import { snow } from "./snow";
 
 export const TILE = 512;
@@ -8,11 +8,12 @@ export const TILE = 512;
 export const detail = { level: 0, light: handheld };             // light: phones and tablets draw coarser ground and fewer pebbles
 const MASK = 128, MOUTHS = 4;                       // tiles across the mask of loaded ground; tunnel mouths the shader can open
 const FAR_TILES = [2600, 1700, 1100];
+const SHARP = handheld ? 4 : 8;                      // how carefully slanting ground is read; on a small screen 4 looks the same
 
 export interface Tile { info: TileInfo; z: Float32Array; cell: number; mesh?: T.Mesh; stride: number; scenery?: T.Object3D }
 
-async function picture(file: string): Promise<T.Texture> {
-  const here = URL.createObjectURL(await blob(file));
+async function picture(file: string, from = blob): Promise<T.Texture> {
+  const here = URL.createObjectURL(await from(file));
   try { return await new T.TextureLoader().loadAsync(here); } finally { URL.revokeObjectURL(here); }
 }
 
@@ -50,21 +51,21 @@ export class Ground {
   get nearBox() { return this.box.near; }
 
   async load(): Promise<void> {
-    const tiled = async (file: string, wrap: T.Wrapping, colour = false) => {
-      const t = await picture(file);
-      t.wrapS = t.wrapT = wrap; t.anisotropy = 8;
+    const tiled = async (file: string, wrap: T.Wrapping, colour = false, from = shared) => {
+      const t = await picture(file, from);
+      t.wrapS = t.wrapT = wrap; t.anisotropy = SHARP;
       if (colour) t.colorSpace = T.SRGBColorSpace;
       return t;
     };
     const [rock, shape, turf, scree, screeShape, relief] = await Promise.all([tiled("rock-color.jpg", T.RepeatWrapping, true), tiled("rock-shape.jpg", T.RepeatWrapping),
       tiled("turf.jpg", T.RepeatWrapping),
-      tiled("scree.jpg", T.RepeatWrapping, true), tiled("scree-shape.jpg", T.RepeatWrapping), tiled("relief.jpg", T.MirroredRepeatWrapping)]);
+      tiled("scree.jpg", T.RepeatWrapping, true), tiled("scree-shape.jpg", T.RepeatWrapping), tiled("relief.jpg", T.MirroredRepeatWrapping, false, blob)]);
     this.pictures = { rock, shape, turf, scree, screeShape, relief };
     const [index, box, cover, near, far] = await Promise.all([
       json<{ tiles: TileInfo[] }>("terrain/index.json"), json<GroundFile>("ground.json"), binary("cover.bin"),
       picture("ground-near.jpg"), picture("ground-far.jpg")]);
     this.index = index.tiles; this.box = box; this.cover = new Uint8Array(cover);
-    for (const t of [near, far]) { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; }
+    for (const t of [near, far]) { t.colorSpace = T.SRGBColorSpace; t.anisotropy = SHARP; }
     this.maskAt = { e: -(MASK / 2) * TILE, n: -(MASK / 2) * TILE, size: MASK };
     this.mask = new T.DataTexture(new Uint8Array(MASK * MASK * 4), MASK, MASK);
     this.mask.needsUpdate = true;
@@ -144,7 +145,8 @@ export class Ground {
 
           // Low plants: every clump is lit and shaded on its own. On steep banks pictures are laid on from the side, or they would smear.
           float steep = smoothstep(.17, .27, tilt), side = smoothstep(.35, .65, way.x / (way.x + way.z + .001));
-          #define LAID(tex, size) mix(texture2D(tex, en / size).rgb, mix(texture2D(tex, w1 / size).rgb, texture2D(tex, w2 / size).rgb, side), steep)
+          // Flat ground needs one reading of a picture, not three.
+          #define LAID(tex, size) (steep > 0. ? mix(texture2D(tex, en / size).rgb, mix(texture2D(tex, w1 / size).rgb, texture2D(tex, w2 / size).rgb, side), steep) : texture2D(tex, en / size).rgb)
           vec3 turf = vec3(.5), turf2 = vec3(.5);
           if (near_) { turf = LAID(uTurf, 4.); turf2 = texture2D(uTurf, turned / 11.).rgb; }
           // Two sizes of tufts take turns, so a bank does not look knitted. Right by the road real grass stands on the ground, which stays calm.

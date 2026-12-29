@@ -34,7 +34,7 @@ export class Cameras {
   constructor(readonly camera: T.PerspectiveCamera, private readonly bike: Bike, private readonly ground: Pick<Ground, "height">, readonly orbit: Orbit) {}
 
   get name() { return NAMES[this.mode]; }
-  set(mode: number, glide = false) { this.mode = mode % NAMES.length; if (!glide) this.cut(); }
+  set(mode: number, glide = false) { this.mode = mode % NAMES.length; if (!this.orbit.shown) this.orbit.leave(); if (!glide) this.cut(); }      // a view asked for wins over looking round
   /** Jump to the new view instead of gliding there. */
   cut() { this.started = false; this.post.way = undefined; }
 
@@ -63,7 +63,7 @@ export class Cameras {
     else if (this.mode === 1) {
       const lean = Math.sin(bike.lean) * 1.45, [, tall, neck] = bike.spec.stance.shoulder, eyes = tall + 0.16, back = neck + 0.07 + eyes * (bike.grade + bike.nose);      // the head tips back and forth with the bike
       this.local(eye, { e: bike.e + fn * lean - fe * back, h: bike.h + eyes * Math.cos(bike.lean) - (bike.front + bike.rear) * 0.5, n: bike.n - fe * lean - fn * back });
-      this.local(aim, { e: bike.e + fe * 12 + fn * lean, h: bike.h + eyes - 1.65 + (bike.grade + Math.min(0, bike.nose) * 0.5) * 12, n: bike.n + fn * 12 - fe * lean });
+      this.local(aim, { e: bike.e + fe * 12 + fn * lean, h: bike.h + eyes - 2.3 + (bike.grade + Math.min(0, bike.nose) * 0.5) * 12, n: bike.n + fn * 12 - fe * lean });
       this.glance(1);
       camera.up.set(Math.sin(bike.lean * 0.55) * fn, Math.cos(bike.lean * 0.55), Math.sin(bike.lean * 0.55) * fe);
     } else this.trackside(fe, fn);

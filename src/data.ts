@@ -12,7 +12,7 @@ export async function openPack(name: string | null): Promise<string> {
 
 /** Names and speeds of one route. Speeds are metres a second: auto ride and moving traffic. */
 export interface Pace { cruise: number; traffic: number }
-export interface Region { town: string; start: string; intro: string; card: string; finish: string; roads: (Pace & { from_km: number; name: string })[]; streets: Pace; highways: Pace; snow?: { road: string; from_km: number; full_km: number; reach: number; fade: number } }
+export interface Region { town: string; /** Where rides begin, on the main road unless another is named. */ start: { name: string; road?: string; at_m: number }; intro: string; card: string; finish: string; roads: (Pace & { from_km: number; name: string })[]; streets: Pace; highways: Pace; snow?: { road: string; from_km: number; full_km: number; reach: number; fade: number } }
 
 export interface Style { from_km: number; name: string; width_m: number; lines: boolean; edge: "rail_striped" | "blocks" | "none"; surface?: "asphalt" | "concrete" | "paving" }
 export interface Range { from_m: number; to_m: number; side: "left" | "right"; height_m?: number }
@@ -23,6 +23,7 @@ export interface RouteFile {
   name: string; step_m: number; length_m: number; points: [number, number, number][];
   segments: { from_m: number; to_m: number; bridge?: string }[];
   places: Place[]; styles: Style[]; walls: Range[]; barriers: Range[]; tunnels?: Tunnel[];
+  /** Joins another road at its far end, so arriving there is no finish. */ through?: boolean;
 }
 export interface Sign {
   type: string; at_m: number; side: "left" | "right"; street?: number; name?: string; name_hi?: string | null; km?: number; percent?: number; kmh?: string; feature_at_m?: number; lines?: string[];
@@ -47,7 +48,7 @@ export interface BazaarFile {
   poles: { e: number; n: number; h: number; line?: number }[];
 }
 export interface StreetsFile {
-  streets: { name: string | null; kind: string; width_m: number; surface: string | null; step_m: number; points: [number, number, number][]; bridges: { from_m: number; to_m: number; river: string | null; osm_way: number; style?: string }[]; walls?: Range[]; barriers?: Range[]; tunnels?: Tunnel[]; places?: Place[] }[];
+  streets: { name: string | null; kind: string; width_m: number; surface: string | null; step_m: number; points: [number, number, number][]; bridges: { from_m: number; to_m: number; river: string | null; osm_way: number; style?: string }[]; through?: boolean; walls?: Range[]; barriers?: Range[]; tunnels?: Tunnel[]; places?: Place[] }[];
   rivers: { name: string; width: number; points: [number, number, number][] }[];
 }
 export interface House { e: number; n: number; yaw: number; width: number; depth: number; low: number; high: number; floor: number; levels: number; zone: "village" | "bazaar" | "hotels"; shop: boolean; name?: string; what?: string; generated: boolean }
@@ -60,6 +61,8 @@ export async function binary(file: string): Promise<ArrayBuffer> {
   return (await load(at(file))).arrayBuffer();
 }
 export const blob = (file: string) => load(at(file));
+/** A file that every route uses: rock, stones and turf look the same in any valley. */
+export const shared = (file: string) => load(`shared/${file}`);
 
 /** Repeatable random numbers, so the same place always looks the same. */
 export function random(seed: number): () => number {

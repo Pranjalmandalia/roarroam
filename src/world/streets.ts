@@ -27,7 +27,7 @@ export class Streets {
       const made: RouteFile = {
         name: s.name ?? "", step_m: s.step_m, length_m: (s.points.length - 1) * s.step_m, points: s.points,
         segments: s.bridges.map((b) => ({ from_m: b.from_m, to_m: b.to_m, bridge: b.style ?? "yes" })),
-        places: s.places ?? [], walls: s.walls ?? [], barriers: s.barriers ?? [], tunnels: s.tunnels,
+        places: s.places ?? [], walls: s.walls ?? [], barriers: s.barriers ?? [], tunnels: s.tunnels, through: s.through,
         styles: [{ from_km: 0, name: s.name ?? "", width_m: s.width_m, lines: s.kind === "trunk" || s.kind === "highway", edge: s.kind === "highway" ? "rail_striped" : "none", surface }],
       };
       return new Route(made);

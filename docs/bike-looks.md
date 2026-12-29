@@ -54,3 +54,24 @@ All are unbranded, built from the published wheelbase, seat height, fork angle a
 | `mountain-450` | Royal Enfield Himalayan 450 | Covers are smooth | End cap is simpler | Tank camouflage is generated, not the real print |
 | `mountain-750` | Royal Enfield Himalayan 750 | Fin count is approximate | Heat shield is simpler | Drawn without the luggage shown in most photos |
 | `vintage-350` | Royal Enfield Classic 350 | Black engines are drawn only on Stealth Black | Close to the real pipe | Wire wheels on every colour; the real Stealth Black has cast ones |
+
+## Instruments
+
+Each bike has its own working instruments, drawn by eye from photos and without names or badges. The same picture is on the bike and on the screen. The drawings are in `src/bike/clocks.ts`, the drawing tools in `pen.ts`, and `dash.ts` mounts them and keeps them up to date.
+
+| Bike | Speed | Revs | Gear | When revs get high |
+|---|---|---|---|---|
+| roadster-400, scrambler-400 | Needle, 0 to 180 | Column of blocks on the grey screen | Left of the screen | Nothing special |
+| muscle-2500 | Three figures | Needle on a glowing disc | Beside the needle | Needle and arc turn red (assumed from the maker's other screens) |
+| twin-1200 | Figures | White blocks round the top | Large, below the line | Nothing special |
+| triple-660 | Figures | White blocks, to 13 | Left end of the blocks | Nothing special |
+| triple-765 | Large figures | Bars climbing a V | Under the speed | Bars change colour, as an owner describes |
+| grand-1800 | Needle | Needle | Blue window under the revs | Red mark on the scale |
+| rally-900 | Figures in the ring | Ring round the speed | Under the speed | Ring glows red on its right |
+| street-390, adventure-390 | Large figures | Curved band along the top | Top right | Band flashes red, then changes colour, as the 2024 manual says; the red wash over the whole screen is ours |
+| heritage-350, heritage-350-rs | Needle, 0 to 160 | None on the real bike | Blue window | Nothing special |
+| mountain-450 | Figures in the pocket | Round the rim | Left of the speed | Green arrow by the gear, as the manual says |
+| mountain-750 | Figures, right | Round the rim | Middle | As the 450. Drawn from photos of a test bike |
+| vintage-350 | Needle, 0 to 160 | None on the real bike | Grey window | Nothing special |
+
+Altitude and riding mode stand where the real screens show things the game does not have, such as temperature. The fuel bars do not move.

@@ -1,6 +1,6 @@
 import * as T from "three";
 import { snow } from "./snow";
-import { random, type House, type StreetsFile, type TownFile } from "../data";
+import { clamp, random, type House, type StreetsFile, type TownFile } from "../data";
 import { BOX, Heap } from "./bazaar";
 import { detail, type Ground } from "./ground";
 import type { Route } from "./route";
@@ -11,17 +11,17 @@ const NEARBY = [1200, 700, 450], RUN = 250;                      // metres from 
 const CELL = 256, STOREY = 3, BAY = 3;
 type V = [number, number, number];
 
-/** Flat faces with their own corner of a picture, gathered into one mesh. */
+/** Flat faces with their own corner of a picture, gathered into one mesh. Corners go clockwise as seen from the side that shows. */
 class Shell {
   private readonly pos: number[] = []; private readonly nor: number[] = []; private readonly uv: number[] = []; private readonly col: number[] = []; private readonly ids: number[] = [];
   private readonly a = new T.Vector3(); private readonly b = new T.Vector3(); private readonly c = new T.Color();
   quad(p: V[], uv: [number, number][], colour: T.ColorRepresentation) {
     const at = this.pos.length / 3;
     this.a.set(p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]); this.b.set(p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]);
-    this.a.cross(this.b).normalize(); this.c.set(colour);
-    p.forEach((q, i) => { this.pos.push(...q); this.nor.push(this.a.x, this.a.y, this.a.z); this.uv.push(...uv[i]); this.col.push(this.c.r, this.c.g, this.c.b); });
-    this.ids.push(at, at + 1, at + 2);
-    if (p.length > 3) this.ids.push(at, at + 2, at + 3);
+    this.b.cross(this.a).normalize(); this.c.set(colour);
+    p.forEach((q, i) => { this.pos.push(...q); this.nor.push(this.b.x, this.b.y, this.b.z); this.uv.push(...uv[i]); this.col.push(this.c.r, this.c.g, this.c.b); });
+    this.ids.push(at, at + 2, at + 1);
+    if (p.length > 3) this.ids.push(at, at + 3, at + 2);
   }
   mesh(m: T.Material): T.Mesh {
     const g = new T.BufferGeometry();
@@ -40,6 +40,8 @@ const BRICK = 0, PLASTER = 1, STONE = 2, PLANK = 3, TIMBER = 4, ROWS = 5;
 export class Town {
   readonly group = new T.Group();
   private readonly far: { e: number; n: number; o: T.Object3D }[] = [];
+  /** Points along the middle of every bridge. */
+  private readonly decks: { e: number; n: number; h: number; half: number }[] = [];
   private readonly stones: { e: number; n: number; o: T.Object3D }[] = [];
   private readonly foam = { value: 0 };
 
@@ -61,6 +63,7 @@ export class Town {
     }
     for (const m of town.marks) if (m.kind === "hadimba") this.hadimba(m, tin, paint);
     file.streets.forEach((s, k) => { for (const b of s.bridges) if (b.style === "truss") this.truss(streets.ways[k + 1], b, paint); });
+    for (const w of streets.ways) for (const b of w.file.segments) if (b.bridge) for (let at = b.from_m - 6; at < b.to_m + 6; at += 3) { const { e, n, h, half } = w.at(clamp(at, 0, w.length)); this.decks.push({ e, n, h, half }); }
     for (const r of file.rivers) this.river(r, noise);
   }
 
@@ -204,7 +207,9 @@ export class Town {
     for (let i = 2; i < r.points.length - 2; i++) for (let k = 0; k < 5; k++) {
       const [e, n, h] = r.points[i], edge = rand() < 0.7, x = (edge ? (rand() < 0.5 ? -1 : 1) * (half - 2 + rand() * 4.5) : (rand() - 0.5) * half), b = r.points[i + 1], l = Math.hypot(b[0] - e, b[1] - n) || 1, size = 0.5 + rand() ** 3 * 3.4;
       const z = rand() * 4;
-      rocks.push(new T.Matrix4().compose(new T.Vector3(e + ((b[1] - n) / l) * x + ((b[0] - e) / l) * z - oe, h + 0.4 + size * 0.12, -(n - ((b[0] - e) / l) * x + ((b[1] - n) / l) * z - on)), q.setFromEuler(e3.set(rand() * 3, rand() * 6, rand() * 3)), new T.Vector3(size * 1.3, size, size)));
+      const x3 = e + ((b[1] - n) / l) * x + ((b[0] - e) / l) * z - oe, y3 = h + 0.4 + size * 0.12, z3 = -(n - ((b[0] - e) / l) * x + ((b[1] - n) / l) * z - on);
+      if (this.decks.some((d) => y3 + size * 0.5 > d.h - 1 && Math.hypot(d.e - oe - x3, on - d.n - z3) < d.half + 0.8 + size * 0.6)) continue;      // no stone stands up through a bridge
+      rocks.push(new T.Matrix4().compose(new T.Vector3(x3, y3, z3), q.setFromEuler(e3.set(rand() * 3, rand() * 6, rand() * 3)), new T.Vector3(size * 1.3, size, size)));
     }
     const shape = new T.IcosahedronGeometry(0.5, 1), coat = snow.cover(new T.MeshStandardMaterial({ map: this.ground.rock.rock, roughness: 1, flatShading: true }), { from: 0.3, to: 0.6 }), tone = new T.Color(), mid = new T.Vector3();
     for (let from = 0; from < rocks.length; from += RUN) {

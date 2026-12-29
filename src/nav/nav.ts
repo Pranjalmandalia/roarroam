@@ -15,6 +15,8 @@ export class Nav {
   private readonly links = new Map<number, number[]>();
   private tree?: Tree;
   goal?: { name: string; node: number };
+  /** Auto ride without a destination: the path is simply the road ahead. */
+  roaming = false;
   /** Points from the bike to the goal, about 2 m apart, with the metres still to go. */
   path: Node[] = [];
   left = 0;
@@ -92,13 +94,16 @@ export class Nav {
     return out;
   }
 
-  start(name: string, node: number, bike: Bike) { this.goal = { name, node }; this.tree = this.spread(node); this.update(bike); }
-  stop() { this.goal = this.tree = this.turn = undefined; this.path = []; this.left = 0; }
+  start(name: string, node: number, bike: Bike) { this.roaming = false; this.goal = { name, node }; this.tree = this.spread(node); this.update(bike); }
+  /** Carry on along the road, the way the bike points. */
+  roam(bike: Bike) { this.stop(); this.roaming = true; this.update(bike); }
+  stop() { this.roaming = false; this.goal = this.tree = this.turn = undefined; this.path = []; this.left = 0; }
 
   /** The route follows the bike wherever it goes, so a missed turn simply gives a new route. */
   update(bike: Bike) {
-    if (!this.tree) return;
     const at = this.node(bike.way, bike.s);
+    if (this.roaming) this.ahead(at, bike.heading);
+    if (!this.tree) return;
     this.path = this.follow(this.tree, at); this.left = this.tree.cost[at];
     this.turn = undefined;
     const p = this.path, toward = (a: number, b: number) => Math.atan2(p[b].e - p[a].e, p[b].n - p[a].n);
@@ -112,6 +117,24 @@ export class Nav {
       if (Math.abs(angle) < 0.44) continue;
       this.turn = { angle, far, onto: this.streets.name(p[b].way, p[b].s) }; break;
     }
+  }
+
+  /** The road ahead for some 400 m. Where a road ends, it goes on along the one that bends away least; left is finite only when a dead end is in sight. */
+  private ahead(at: number, heading: number) {
+    const N = this.nodes, out = [N[at]], seen = new Set([N[at].way]);
+    const off = (i: number, step: number, to: number) => { const a = N[i], b = N[i + step]; if (!b || b.way !== a.way) return Infinity; const d = Math.atan2(b.e - a.e, b.n - a.n) - to; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); };
+    let i = at, step = off(at, 1, heading) < Math.PI / 2 || off(at, -1, heading) > Math.PI / 2 ? 1 : -1;
+    this.left = 0;
+    while (out.length < 200) {
+      const next = N[i + step];
+      if (next && next.way === N[i].way) { i += step; this.left += Math.hypot(next.e - out[out.length - 1].e, next.n - out[out.length - 1].n); out.push(next); continue; }
+      const back = out[Math.max(0, out.length - 5)], to = out.length > 1 ? Math.atan2(N[i].e - back.e, N[i].n - back.n) : heading;
+      let least = 2.2, on: [number, number] | undefined;
+      for (const j of this.joins(i)) if (!seen.has(N[j].way)) for (const d of [1, -1]) { const turn = off(j, d, to); if (turn < least) { least = turn; on = [j, d]; } }
+      if (!on) { this.path = out; return; }
+      [i, step] = on; seen.add(N[i].way); out.push(N[i]);
+    }
+    this.path = out; this.left = Infinity;
   }
 
   /** True when the bike points away from the route. */

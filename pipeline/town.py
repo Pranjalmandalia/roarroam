@@ -18,7 +18,7 @@ MARKS = {"Hadimba Devi Temple": "hadimba"}
 
 def zone(q):
     e, n = q
-    if n > -6400 and e < -1850 or n > -5150 and e > -1350 or e < -1950 and n < -7050 or e < -1300 and n < -7450:
+    if n < -7990 or n > -6400 and e < -1850 or n > -5150 and e > -1350 or e < -1950 and n < -7050 or e < -1300 and n < -7450:
         return "village"                              # Old Manali, Vashisht, Dhungri, Siyal: stone, timber and slate among the guest houses
     if -1420 < e < -880 and -7700 < n < -7000:
         return "bazaar"                               # Mall Road and Model Town: brick and plaster, three to five floors
@@ -66,7 +66,7 @@ def main():
     rh = half_widths(np.arange(len(rp)) * route["step_m"])
     keep = in_town(rp)
     lines = [dict(name="Manali-Leh", kind="trunk", p=rp[keep], half=rh[keep][0], bridges=[(g["from_m"], g["to_m"]) for g in route["segments"] if g.get("bridge") == "yes"], step=route["step_m"])]
-    lines += [dict(name=s["name"], kind=s["kind"], p=np.array(s["points"]), half=s["width_m"] / 2, bridges=[(b["from_m"], b["to_m"]) for b in s["bridges"]], step=s["step_m"]) for s in town["streets"] if s["kind"] != "highway"]
+    lines += [dict(name=s["name"], kind=s["kind"], p=np.array(s["points"]), half=s["width_m"] / 2, bridges=[(b["from_m"], b["to_m"]) for b in s["bridges"]], step=s["step_m"]) for s in town["streets"] if s["kind"] != "highway" or s.get("through")]
     P = np.vstack([s["p"] for s in lines])
     H = np.concatenate([np.full(len(s["p"]), s["half"]) for s in lines])
     who = np.concatenate([np.full(len(s["p"]), k) for k, s in enumerate(lines)])
@@ -239,27 +239,36 @@ def main():
             what = h["what"] or str(rng.choice(["clothes", "general", "gift", "cafe", "clothes"]))
             shops.append(dict(e=f[0], n=f[1], h=h["floor"], yaw=h["yaw"], width=min(h["width"], 13), depth=0, name=h["name"] if h["what"] else None, what=what, osm=h["osm"], generated=not h["what"]))
 
-    # No railing across the mouth of a side street.
-    kept, cuts = [], 0
-    street_tree = cKDTree(P[first[1]:, :2])
-    for r in route["barriers"]:
-        sign = 1 if r["side"] == "right" else -1
-        run = None
-        for m in np.arange(r["from_m"], r["to_m"] + .1, 2.):
-            i = min(int(m / route["step_m"]), len(rp) - 2)
-            v = rp[i + 1, :2] - rp[i, :2]
-            v = v / np.hypot(*v)
-            q = rp[i, :2] + np.array([v[1], -v[0]]) * sign * (rh[i] + .9)
-            clear = m > 9000 or street_tree.query(q)[0] > 3.4
-            if clear and run is None:
-                run = m
-            if run is not None and (not clear or m + 2 > r["to_m"]):
-                if m - run > 6:
-                    kept.append({**r, "from_m": round(float(run), 1), "to_m": round(float(m), 1)})
-                run = None
-            cuts += not clear
-    route["barriers"] = kept
-    (OUT / "route.json").write_text(json.dumps(route, ensure_ascii=False, separators=(",", ":")))
+    # No railing across the mouth of a side street, nor in front of a house.
+    fronts, reach = cKDTree(np.array([[h["e"], h["n"]] for h in houses])), np.array([max(h["width"], h["depth"]) / 2 for h in houses])
+    def clear_rails(road, p, half, others, doors, last):
+        kept = []
+        for r in road["barriers"]:
+            sign = 1 if r["side"] == "right" else -1
+            run = None
+            for m in np.arange(r["from_m"], r["to_m"] + .1, 2.):
+                i = min(int(m / road["step_m"]), len(p) - 2)
+                v = p[i + 1, :2] - p[i, :2]
+                v = v / np.hypot(*v)
+                q = p[i, :2] + np.array([v[1], -v[0]]) * sign * (half[i] + .9)
+                clear = m > last or others.query(q)[0] > 3.4
+                if clear and doors:
+                    d, k = fronts.query(q)
+                    clear = d > reach[k] + 2.5
+                if clear and run is None:
+                    run = m
+                if run is not None and (not clear or m + 2 > r["to_m"]):
+                    if m - run > 6:
+                        kept.append({**r, "from_m": round(float(run), 1), "to_m": round(float(m), 1)})
+                    run = None
+        road["barriers"] = kept
+    clear_rails(route, rp, rh, cKDTree(P[first[1]:, :2]), False, 9000)
+    for k, s in enumerate(town["streets"]):
+        if s.get("through"):
+            p = np.array(s["points"])
+            clear_rails(s, p, np.full(len(p), s["width_m"] / 2), cKDTree(P[who != k + 1][:, :2]), True, np.inf)
+    for f, d in (("route.json", route), ("streets.json", town)):
+        (OUT / f).write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")))
 
     H2 = cKDTree(np.array([[h["e"], h["n"]] for h in houses]))
     vehicles, poles = [], []
@@ -278,7 +287,7 @@ def main():
                     z = ground.at(*q)
                     other = [j for j in tree.query_ball_point(q, 5) if who[j] != k]
                     bridge = any(a - 8 < u < b + 8 for a, b in s["bridges"])
-                    if free and not other and not bridge and z is not None and abs(z - P[i, 2]) < .7 and rng.random() < (.5 if s["name"] in BUSY or s["kind"] == "tertiary" else .22) and s["kind"] != "pedestrian":
+                    if free and not other and not bridge and z is not None and abs(z - P[i, 2]) < .7 and rng.random() < (.5 if s["name"] in BUSY or s["kind"] == "tertiary" else .22) and s["kind"] != "pedestrian" and (s["kind"] != "highway" or H2.query(q)[0] < 14):
                         way = v * (-side if rng.random() < .75 else side)
                         j = min(i + 1, first[k + 1] - 1)
                         slope = (P[j, 2] - P[max(first[k], i - 1), 2]) / (2 * s["step"])
@@ -303,7 +312,7 @@ def main():
         k = who[i]
         spots.append(dict(name=label, street=int(k - 1), at_m=round(float((i - first[k]) * lines[k]["step"]), 1), back=bool(tangent(i) @ (np.array(look) - P[i, :2]) < 0)))
     spot("Mall Road", (-985, -7180), (-1010, -7380))
-    spot("Old Manali bridge", (-1900.5, -6354), (-1914, -6337))
+    spot("Old Manali bridge", (-1912.5, -6339), (-1900.5, -6354))      # on the Old Manali side, about to cross towards Sissu
     spot("Hadimba Temple", (-1700, -6915), (-1792, -6832))
     spot("Vashisht", (-1155, -5080), (-1152, -4949))
 

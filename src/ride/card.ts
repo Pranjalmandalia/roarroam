@@ -26,7 +26,7 @@ export function drawCard(canvas: HTMLCanvasElement, view: HTMLCanvasElement, rou
   say(stats.from === stats.to ? `Around ${stats.from}` : `${stats.from} to ${stats.to}`, 56, top - 16, 34, 500, "#dfe8ec", "left", W - 112);
 
   // Height of the whole road, with this ride picked out.
-  const x0 = 56, x1 = W - 56, y0 = 856, tall = 146, low = route.at(0).h, high = route.at(route.length).h;
+  const x0 = 56, x1 = W - 56, y0 = 856, tall = 146, { places } = route.file, low = route.at(0).h, high = route.at(route.length).h;
   const x = (s: number) => x0 + ((x1 - x0) * s) / route.length, y = (s: number) => y0 - ((route.at(s).h - low) / (high - low)) * tall;
   const shape = (a: number, b: number, colour: string) => {
     g.beginPath(); g.moveTo(x(a), y0 + 12);
@@ -35,7 +35,7 @@ export function drawCard(canvas: HTMLCanvasElement, view: HTMLCanvasElement, rou
   };
   shape(0, route.length, "#2c434e");
   if (stats.high > stats.low) shape(stats.low, Math.max(stats.high, stats.low + route.length * 0.004), "#ffb547");
-  say(`Manali ${count(low)} m`, x0, y0 + 48, 24, 500, "#b9c8cf"); say(`Rohtang Pass ${count(high)} m`, x1, y0 + 48, 24, 500, "#b9c8cf", "right");
+  say(`${places[0].name} ${count(low)} m`, x0, y0 + 48, 24, 500, "#b9c8cf"); say(`${places.at(-1)!.name} ${count(high)} m`, x1, y0 + 48, 24, 500, "#b9c8cf", "right");
 
   const cells: [string, string][] = [[`${(stats.distance / 1000).toFixed(1)} km`, "ridden"], [`${count(stats.climb)} m`, "climbed"], [clock(stats.seconds), "in the saddle"],
     [String(stats.hairpins), stats.hairpins === 1 ? "hairpin" : "hairpins"], [String(stats.plates), stats.plates === 1 ? "plate eaten" : "plates eaten"], [String(stats.honks), stats.honks === 1 ? "honk" : "honks"]];

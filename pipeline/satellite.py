@@ -21,7 +21,7 @@ from common import CACHE, LOCAL, OUT, open_runs
 STAC = "https://earth-search.aws.element84.com/v1/search"
 WORLDCOVER = ("https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/"
               "ESA_WorldCover_10m_2021_v200_N30E075_Map.tif")
-NEAR = dict(west=-9000, south=-8500, east=7000, north=20500, cell=10)
+NEAR = dict(west=-9000, south=-14000, east=7000, north=20500, cell=10)
 FAR = dict(west=-18000, south=-24000, east=20000, north=36000, cell=30)
 # Late summer scenes with little cloud over the road, matching the season of the reference photos.
 DATES = {"2021-08-17", "2024-09-20", "2025-09-20", "2026-09-25", "2023-09-26", "2025-09-27", "2024-09-30"}

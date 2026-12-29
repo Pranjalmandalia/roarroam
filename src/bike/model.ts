@@ -1,19 +1,21 @@
 import * as T from "three";
 import { clamp } from "../data";
-import type { Bike } from "./physics";
+import type { Motion } from "./physics";
+import { Dash } from "./dash";
 import { helmet } from "./helmets";
-import { clothe, type Limb } from "./rider";
+import { clothe, type Limb, type Outfit } from "./rider";
 import { LOOKS, type Paint } from "./looks";
 import { Finishes } from "./shapes";
 import { SPECS, type BikeId, type Spec } from "./specs";
 
-const UP = new T.Vector3(0, 1, 0), DOWN = new T.Vector3(0, -1, 0), OUT = new T.Vector3(), HAND = new T.Vector3(), JOINT = new T.Vector3(), LINE = new T.Vector3();
+const DOWN = new T.Vector3(0, -1, 0), OUT = new T.Vector3(), HAND = new T.Vector3(), JOINT = new T.Vector3(), LINE = new T.Vector3(), OVER = new T.Vector3(), FACE = new T.Vector3(), TURN = new T.Matrix4();
 const STAND = 0.06;                            // how far the bike leans on the foot when stopped, radians
 
-/** Set a tube between two joints. */
-function span(m: T.Object3D, a: T.Vector3, b: T.Vector3, long: number) {
+/** Set a tube between two joints, its front towards pole. */
+function span(m: T.Object3D, a: T.Vector3, b: T.Vector3, long: number, pole: T.Vector3) {
   LINE.subVectors(b, a); m.position.copy(a).addScaledVector(LINE, 0.5);
-  m.scale.y = LINE.length() / long; m.quaternion.setFromUnitVectors(UP, LINE.normalize());
+  m.scale.y = LINE.length() / long; LINE.normalize(); OVER.crossVectors(LINE, pole).normalize(); FACE.crossVectors(OVER, LINE);
+  m.quaternion.setFromRotationMatrix(TURN.makeBasis(OVER, LINE, FACE));
 }
 
 /** Bend a limb to reach a point, with the elbow or knee pushed towards pole. */
@@ -22,7 +24,7 @@ function reach(l: Limb, from: T.Vector3, to: T.Vector3, pole: T.Vector3) {
   LINE.subVectors(to, from).normalize();
   pole.addScaledVector(LINE, -pole.dot(LINE)).normalize();
   JOINT.copy(from).addScaledVector(LINE, x * (far / d)).addScaledVector(pole, Math.sqrt(Math.max(0, a * a - x * x)));
-  span(l.upper, from, JOINT, a); span(l.lower, JOINT, to, b); l.end.position.copy(to);
+  span(l.upper, from, JOINT, a, pole); span(l.lower, JOINT, to, b, pole); l.end.position.copy(to);
 }
 
 /** The bike and its rider, moving as one: springs, steering, leaning, and hands and feet that stay where they belong. */
@@ -40,15 +42,19 @@ export class BikeModel {
   private readonly head = new T.Group();
   private readonly axis: T.Vector3;
   private readonly wheels: T.Group[];
-  private readonly arms: Limb[];
-  private readonly legs: Limb[];
+  private arms: Limb[] = [];
+  private legs: Limb[] = [];
+  private clothes: T.Object3D[] = [];
+  private mane?: T.Object3D;
+  private readonly waist: T.Group;
   private readonly skull: T.Group;
   private lid?: T.Group;
   private readonly stand: T.Object3D;
   /** Paint the bike in one of its colour schemes. */
   readonly paint: (p: Paint) => void;
   private readonly make: Finishes;
-  private readonly needle: T.Mesh;
+  /** The working instruments, also shown on the screen. */
+  readonly dash: Dash;
   /** How the rider sits, eased: forward, into the bend, looking round it, and a foot on the ground. */
   private readonly sit = { tuck: 0, roll: 0, look: 0, foot: 1 };
 
@@ -64,12 +70,19 @@ export class BikeModel {
     this.root.add(this.tilt); this.tilt.add(this.sprung); this.sprung.add(this.rider);
     const bars = hinge(this.fork, new T.Vector3(0, 0.9, axle - size.trail + 0.9 * tan), this.sprung), arm = hinge(this.arm, new T.Vector3(0, 0.42, 0.12), this.sprung);
     bars.add(this.slider);
-    const { wheels, needle, stand, paint } = LOOKS[id].build(spec, this.make, { body: this.sprung, bars, slider: this.slider, arm });
-    this.wheels = wheels; this.needle = needle; this.stand = stand; this.paint = paint;
-    const torso = hinge(this.torso, hip, this.rider), { arms, legs } = clothe(spec, this.make, { torso, arms: this.sprung, legs: this.rider });
-    this.arms = arms; this.legs = legs;
+    this.dash = new Dash(id);
+    const { wheels, stand, paint } = LOOKS[id].build(spec, this.make, { body: this.sprung, bars, slider: this.slider, arm, dash: this.dash });
+    this.wheels = wheels; this.stand = stand; this.paint = paint;
+    const torso = this.waist = hinge(this.torso, hip, this.rider);
     this.skull = hinge(this.head, new T.Vector3(0, stance.shoulder[1] + 0.09, stance.shoulder[2] - 0.02), torso);
     this.grip = new T.Vector3(...stance.grip);
+  }
+
+  /** Put a rider in this gear on the bike. */
+  dress(outfit: Outfit) {
+    for (const part of this.clothes) { part.removeFromParent(); part.traverse((o) => { if (o instanceof T.Mesh) { o.geometry.dispose(); o.material.dispose(); } }); }
+    const { arms, legs, mane, parts } = clothe(this.spec, this.make, { torso: this.waist, arms: this.sprung, legs: this.rider }, outfit);
+    this.arms = arms; this.legs = legs; this.mane = mane; this.clothes = parts;
   }
 
   /** Put on a helmet, by its place in the lists of shapes and colours. */
@@ -82,7 +95,7 @@ export class BikeModel {
 
   /** Take the bike out of the scene and free all it used. */
   dispose() {
-    this.root.removeFromParent();
+    this.root.removeFromParent(); this.dash.dispose();
     this.root.traverse((o) => { if (!(o instanceof T.Mesh)) return; o.geometry.dispose(); (o.material as T.MeshStandardMaterial).map?.dispose(); (o.material as T.Material).dispose(); });
   }
 
@@ -95,7 +108,7 @@ export class BikeModel {
   /** Where the right hand holds the bars. */
   private readonly grip: T.Vector3;
 
-  pose(b: Bike, dt: number) {
+  pose(b: Motion, dt: number) {
     const { spec, sit } = this, { size, stance } = spec, ease = (k: number) => 1 - Math.exp(-k * dt), still = Math.max(b.speed, b.reverse) < 0.9 || b.reverse > 0.05;
     this.root.rotation.set(Math.atan(b.grade), -b.heading, 0, "YXZ");
     sit.foot += ((still ? 1 : 0) - sit.foot) * ease(still ? 9 : 5);
@@ -110,12 +123,14 @@ export class BikeModel {
     this.arm.rotation.x = -Math.atan(b.rear / (size.rear - this.arm.position.z));
     this.fork.quaternion.setFromAxisAngle(this.axis, -b.bars);
     this.wheels.forEach((w, i) => { w.rotation.x = (-b.wheel * spec.tyres.rear[0]) / (i ? spec.tyres.front[0] : spec.tyres.rear[0]); });
-    this.needle.rotation.z = 2.2 - (b.rpm / 1000 / spec.engine.dial) * 4.9;
+    this.dash.show(b);
 
     // The rider: the head stays level and looks into the bend, the hands stay on the bars, the left foot holds the bike up.
     this.torso.rotation.set(-sit.tuck, -sit.look * 0.2, -sit.roll);
     this.head.rotation.set(sit.tuck * 0.8, -sit.look, sit.roll + b.lean * 0.55, "YXZ");
     this.torso.updateMatrix();
+    // The wind lifts the hair, more so at speed, and it never hangs quite still.
+    if (this.mane) { const now = performance.now() / 1000, wind = Math.min(1, b.speed / 28); this.mane.rotation.set(-0.42 * wind - 0.05 * wind * Math.sin(now * 7), 0, -b.lean * 0.25 + (0.012 + 0.05 * wind) * Math.sin(now * 4.3)); }
     for (const l of this.arms) {
       OUT.copy(l.from).sub(this.torso.position).applyMatrix4(this.torso.matrix);
       HAND.set(this.grip.x * l.side, this.grip.y, this.grip.z).sub(this.fork.position).applyQuaternion(this.fork.quaternion).add(this.fork.position);

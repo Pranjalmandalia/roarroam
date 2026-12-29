@@ -1,13 +1,14 @@
 import * as T from "three";
 import { Bench, box, cover, lettering, loft, mirror, pipe, rod, round, sheet, slab, tread, turned, type Corner, type Cut, type Finishes, type P } from "./shapes";
 import { Livery, type Draw } from "./livery";
+import type { Dash } from "./dash";
 import type { Paint } from "./looks";
 import type { Spec } from "./specs";
 
 /** Where the parts of a bike go: on the springs, turning with the bars, sliding up the fork, and on the rear arm. */
-export interface Mounts { body: T.Object3D; bars: T.Object3D; slider: T.Object3D; arm: T.Object3D }
+export interface Mounts { body: T.Object3D; bars: T.Object3D; slider: T.Object3D; arm: T.Object3D; dash: Dash }
 /** What the moving model needs back from a drawing. */
-export interface Built { wheels: T.Group[]; needle: T.Mesh; stand: T.Object3D; paint: (p: Paint) => void }
+export interface Built { wheels: T.Group[]; stand: T.Object3D; paint: (p: Paint) => void }
 export type Build = (spec: Spec, make: Finishes, to: Mounts) => Built;
 
 export type Spot = [z: number, y: number];
@@ -32,7 +33,6 @@ export class Kit {
   private own?: Livery;
   readonly main; readonly second; readonly stripe; readonly rim; readonly frame; readonly hide; readonly cases; readonly shine;
   readonly black; readonly matt; readonly rubber; readonly tyre; readonly alloy; readonly steel; readonly gold; readonly cast; readonly silver; readonly grey; readonly lens; readonly red; readonly glow; readonly glass; readonly mirrorGlass;
-  private needle!: T.Mesh;
   private stand!: T.Object3D;
   private readonly wheels: T.Group[] = [];
 
@@ -154,19 +154,8 @@ export class Kit {
     return this;
   }
 
-  /** The rev counter: a round clock, or a flat screen. */
-  dial(y: number, z: number, screen = false, tilt = -0.75, x = 0, on = this.to.bars) {
-    const { make, spec: { engine } } = this, dial = new T.Group(), ink = [make.make(0xffffff, 0.6, 0, { emissive: 0x666666 }), make.make(0xff4422, 0.6, 0, { emissive: 0x551100 })], face = new Bench(), marks = engine.dial * 2, last = engine.up[1] / 500;
-    dial.position.set(x, y, z); dial.rotation.x = tilt; on.add(dial);
-    if (screen) face.add(this.black, box(0.17, 0.108, 0.024, 0.01), [0, 0, 0.004]).add(make.make(0x0b1118, 0.12, 0.2, { emissive: 0x05090e }), box(0.156, 0.094, 0.003, 0.0012), [0, 0, 0.0165]);
-    else face.add(this.black, new T.CylinderGeometry(0.06, 0.056, 0.03, 32), [0, 0, 0.004], [Math.PI / 2, 0, 0]).add(this.black, new T.SphereGeometry(0.056, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1), [0, 0, -0.011], [-Math.PI / 2, 0, 0]).add(this.steel, new T.TorusGeometry(0.059, 0.0035, 8, 36), [0, 0, 0.0195]);
-    const r = screen ? 0.038 : 0.047;
-    for (let i = 0; i <= marks; i++) { const a = 2.2 - (i * 4.9) / marks, big = i % 2 === 0; face.add(ink[i > last ? 1 : 0], new T.BoxGeometry(big ? 0.0035 : 0.0018, big ? 0.012 : 0.007, 0.002), [Math.sin(-a) * r, Math.cos(a) * r, 0.021], [0, 0, a]); }
-    face.into(dial);
-    const hand = new T.BoxGeometry(0.004, r - 0.003, 0.002); hand.translate(0, r * 0.43, 0);
-    this.needle = new T.Mesh(hand, new T.MeshBasicMaterial({ color: 0xff5a36 })); this.needle.position.z = 0.024; dial.add(this.needle);
-    return this;
-  }
+  /** The bike's own instruments. */
+  dial(y: number, z: number, tilt = -0.75, on = this.to.bars) { const all = this.to.dash.build(this.black, this.steel); all.position.set(0, y, z); all.rotation.x = tilt; on.add(all); return this; }
   /** A round headlamp: rim, lens, and an inner ring of light. */
   lamp(y: number, z: number, r: number, bucket: T.Material, ring: T.Material, deep = 0.12, x = 0, b = this.high) {
     b.add(bucket, loft([[0, 0, r * 0.98, r * 0.98, r * 0.98, 2], [deep * 0.35, 0, r * 0.96, r * 0.96, r * 0.96, 2], [deep * 0.8, 0, r * 0.7, r * 0.7, r * 0.7, 2], [deep, 0, r * 0.3, r * 0.3, r * 0.3, 2]], 12, 30), [x, y, z]).add(ring, new T.TorusGeometry(r * 0.97, r * 0.08, 10, 40), [x, y, z])
@@ -227,7 +216,7 @@ export class Kit {
   done(draw?: Draw, tint?: (p: Paint) => void): Built {
     const { to } = this;
     this.body.into(to.body); this.arm.into(to.arm); this.low.into(to.slider); this.high.into(to.bars);
-    return { wheels: this.wheels, needle: this.needle, stand: this.stand, paint: (p) => {
+    return { wheels: this.wheels, stand: this.stand, paint: (p) => {
       this.main.color.set(p.main); this.second.color.set(p.second); this.stripe.color.set(p.stripe);
       if (p.rim !== undefined) this.rim.color.set(p.rim); else this.rim.color.set(0x17181a);
       this.hide.color.set(p.hide ?? 0x1c1c1e);

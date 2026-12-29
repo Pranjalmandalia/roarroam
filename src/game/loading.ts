@@ -29,7 +29,7 @@ export class Loading {
   private readonly turn = setInterval(() => this.joke(), 4000);
 
   constructor(route: string, private readonly packed: boolean) {
-    this.total = Object.entries(SIZES).reduce((sum, [file, [, sent]]) => sum + (file.startsWith(route) ? sent : 0), 0);
+    this.total = Object.entries(SIZES).reduce((sum, [file, [, sent]]) => sum + (file.startsWith(route) || file.startsWith("shared/") ? sent : 0), 0);
     this.joke();
     watch((file, bytes) => { const size = SIZES[file]; if (size) { this.got.set(file, size[1] * Math.min(1, bytes / size[0])); this.show(); } });
   }

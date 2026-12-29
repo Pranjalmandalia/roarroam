@@ -44,7 +44,7 @@ export class Atlas {
       const image = new Image();
       image.onload = () => this.ask(); image.src = url(at(file)); this.pictures.push({ image, box });
     }
-    for (const way of streets.ways) for (const p of way.file.places) { const q = way.at(p.at_m); this.pois.push({ name: p.name, what: p.name.includes("Pass") ? "Mountain pass" : p.name.includes("portal") ? "Tunnel entrance" : "Place on the road", e: q.e, n: q.n, h: p.height_m, section: "sight" }); }
+    for (const way of streets.ways) for (const p of way.sights) { const q = way.at(p.at_m); this.pois.push({ name: p.name, what: p.name.includes("Pass") ? "Mountain pass" : p.name.includes("portal") ? "Tunnel entrance" : "Place on the road", e: q.e, n: q.n, h: p.height_m, section: "sight" }); }
     for (const s of stops) this.pois.push({ name: s.name, what: `Stop here for ${s.dish.name}. ${s.real ? "Real place on OpenStreetMap, menu made up" : "Stall made up for the game"}`, e: s.e, n: s.n, h: s.h, section: "food" });
     for (const j of jokes) { const q = streets.ways[j.street === undefined ? 0 : j.street + 1].at(j.at_m); this.pois.push({ name: "Joke board", what: (j.lines ?? []).join(" ").replaceAll("~", " "), e: q.e, n: q.n, h: q.h, section: "joke" }); }
     for (const v of views) this.pois.push({ name: v.name, what: `Auto ride looks this way as it goes by. ${v.named ? "Name from OpenStreetMap" : "Found from the shape of the land"}`, e: v.e, n: v.n, h: v.h, section: "view" });
@@ -173,7 +173,7 @@ export class Atlas {
         return { name: h.name ?? "Building", what: h.name ? label(h.what) : h.generated ? "Filled in for the game, not on the map" : "On OpenStreetMap, no name given", e: h.e, n: h.n, h: h.floor, node: this.nav.nearest(h.e, h.n).node };
     }
     if (click || road.far < 12 / z) {
-      const on = this.streets.name(q.way, q.s), what = q.way === this.route ? `${(q.s / 1000).toFixed(1)} km from ${this.route.file.places[0].name}` : q.way.long ? `${(q.s / 1000).toFixed(1)} km from where it leaves the old road` : this.street;
+      const on = this.streets.name(q.way, q.s), what = q.way === this.route ? `${(q.s / 1000).toFixed(1)} km from ${this.route.file.places[0].name}` : q.way.file.through ? `${((q.way.length - q.s) / 1000).toFixed(1)} km from ${this.route.file.places[0].name}` : q.way.long ? `${(q.s / 1000).toFixed(1)} km from where it leaves the old road` : this.street;
       return { name: on, what: road.far < 12 / z ? what : words(`${what}, the nearest road to where you clicked`), e: q.e, n: q.n, h: q.h, node: road.node };
     }
     return undefined;
@@ -265,7 +265,7 @@ export class Atlas {
       g.lineWidth = Math.max(4, 2.4 / z); g.setLineDash([6 / z, 6 / z]); g.stroke(); g.setLineDash([]);
     }
     g.lineCap = "round";
-    const trail = this.preview.length ? this.preview : this.nav.path;
+    const trail = this.preview.length ? this.preview : this.nav.goal ? this.nav.path : [];
     if (trail.length) { g.beginPath(); trail.forEach((p, i) => { if (i) g.lineTo(p.e, p.n); else g.moveTo(p.e, p.n); }); g.strokeStyle = "#2f8dff"; g.lineWidth = Math.max(4.5, 5 / z); g.stroke(); }
     g.restore();
 

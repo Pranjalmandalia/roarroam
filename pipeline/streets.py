@@ -12,6 +12,9 @@ from scipy.spatial import cKDTree
 from common import Dem, OUT, chainage, half_widths, load_osm, to_local, to_lonlat
 
 TOWN = (-2700, -8000, -430, -4250)                 # west, south, east, north on the local grid
+LEFT_BANK = (-700, -12620, 900, -7990)             # the villages from Jagatsukh up to Manali, east of the Beas
+VILLAGE_ROAD = "Old Kulu Highway"                  # runs through them: a street in the making here, a through road for the game
+VILLAGES = ["Jagatsukh", "Mujuri", "Arjun Gupha", "Prini", "Aleo"]
 WIDTH = dict(trunk=7.0, trunk_link=6.0, secondary=6.5, tertiary=5.6, unclassified=4.8, residential=4.2, living_street=3.6, pedestrian=7.0, service=3.6)
 RANK = {k: i for i, k in enumerate(WIDTH)}
 RIVERS = {"Beas": 22.0, "Manalsu Nala": 13.0}
@@ -23,7 +26,31 @@ STIFF = dict(trunk=1500., trunk_link=600., secondary=700., tertiary=250.)       
 
 def in_town(p):
     p = np.atleast_2d(p)
-    return (p[:, 0] > TOWN[0]) & (p[:, 0] < TOWN[2]) & (p[:, 1] > TOWN[1]) & (p[:, 1] < TOWN[3])
+    return np.any([(p[:, 0] > w) & (p[:, 0] < e) & (p[:, 1] > s) & (p[:, 1] < n) for w, s, e, n in (TOWN, LEFT_BANK)], axis=0)
+
+
+def in_bed(p):
+    """Where the town's rivers get a bed of their own: all through the town, and below the villages."""
+    p = np.atleast_2d(p)
+    return in_town(p) | (p[:, 1] < -7990) & (p[:, 1] > LEFT_BANK[1] - 600)
+
+
+def through(street, nodes, ways):
+    """Turn the village road into a through road: it runs up to Manali and knows its villages."""
+    p = np.array(street["points"])[::-1]
+    long = (len(p) - 1) * street["step_m"]
+    places = []
+    for name in VILLAGES:
+        n = next(n for n in nodes.values() if n.get("tags", {}).get("name") == name and n["tags"].get("place") == "village")
+        off = np.hypot(*(p[:, :2] - to_local(n["lat"], n["lon"])[0]).T)
+        i = int(off.argmin())
+        places.append(dict(name=name, name_hi=n["tags"].get("name:hi"), at_m=round(i * street["step_m"], 1), height_m=round(float(p[i, 2]), 1), osm_node=n["id"], source="osm"))
+        print(f"  {name:14} {i * street['step_m'] / 1000:6.2f} km {p[i, 2]:7.0f} m, {off[i]:.0f} m from the road")
+    town = next(n for n in nodes.values() if n.get("tags", {}).get("name") == "Manali" and "place" in n["tags"])
+    limit = next(dict(from_m=0, maxspeed=w["tags"]["maxspeed"], osm_way=w["id"]) for w in ways.values() if w.get("tags", {}).get("name") == VILLAGE_ROAD and "maxspeed" in w["tags"])
+    places.append(dict(name="Manali", name_hi=town["tags"].get("name:hi"), at_m=round(long - 40, 1), height_m=round(float(p[-1, 2]), 1), source="osm"))
+    street.update(kind="highway", through=True, tunnels=[], limits=[limit], points=p.tolist(), places=places,
+                  bridges=[{**b, "from_m": round(long - b["to_m"], 1), "to_m": round(long - b["from_m"], 1)} for b in street["bridges"][::-1]])
 
 
 def smooth(p):
@@ -148,7 +175,7 @@ def main():
     ids = list(nodes)
     xy = dict(zip(ids, to_local([nodes[i]["lat"] for i in ids], [nodes[i]["lon"] for i in ids])))
     dem = Dem()
-    water = rivers(ways, xy, dem, RIVERS, in_town)
+    water = rivers(ways, xy, dem, RIVERS, in_bed)
     lines, lost = chains(nodes, ways, xy, route)
     lines = [o for o in lines if chainage(np.array([xy[i] for i in o["n"]]))[-1] > 14]
     lines.sort(key=lambda o: (RANK[o["t"]["highway"]], -len(o["n"])))
@@ -246,6 +273,7 @@ def main():
         out.append(dict(name=s["name"], kind=s["kind"], width_m=s["half"] * 2, width_source="generated", surface=s["surface"], step_m=step,
                         bridges=[dict(from_m=round(a * step, 1), to_m=round(b * step, 1), river=o and o["name"], osm_way=i, **({"style": BRIDGES[i]} if i in BRIDGES else {})) for a, b, o, i in s["bridges"]],
                         points=[[round(float(x), 2), round(float(y), 2), round(float(v), 3)] for (x, y), v in zip(s["p"], z)]))
+    through(max((s for s in out if s["name"] == VILLAGE_ROAD), key=lambda s: len(s["points"])), nodes, ways)
     (OUT / "streets.json").write_text(json.dumps(dict(source="OpenStreetMap lines, names and bridges. Widths are generated.", streets=out,
         rivers=[river_record(r) for r in water]),
         ensure_ascii=False, separators=(",", ":")))

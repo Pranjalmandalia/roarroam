@@ -4,7 +4,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 from common import OUT, load_osm, open_runs, to_local
 import highway
-from streets import RIVERS, in_town
+from streets import RIVERS, in_bed, in_town
 
 NEAR_BUILDING, NEAR_RIVER = 450, 800
 
@@ -67,7 +67,7 @@ def main():
                 p = np.column_stack([np.interp(u, s, g[:, k]) for k in (0, 1)])
                 h = [ground.at(*q) for q in p]
                 if t.get("name") in RIVERS:                          # streets.py draws these two inside Manali
-                    h = [None if inside else v for v, inside in zip(h, in_town(p))]
+                    h = [None if inside else v for v, inside in zip(h, in_bed(p))]
                 keep = [i for i, v in enumerate(h) if v is not None]
                 if len(keep) < 3:
                     continue

@@ -1,7 +1,7 @@
 """Download the inputs once and keep them in pipeline/cache."""
 import urllib.parse
 import urllib.request
-from common import CACHE, DEM_FILE, OSM_FILE, OSM_TUNNEL, ROOT
+from common import CACHE, DEM_FILE, OSM_FILE, OSM_SOUTH, OSM_TUNNEL, ROOT
 
 UA = {"User-Agent": "route-pipeline/0.1"}
 TILE = "Copernicus_DSM_COG_10_N32_00_E077_00_DEM"
@@ -13,7 +13,7 @@ def main():
     CACHE.mkdir(parents=True, exist_ok=True)
     jobs = [(DEM_FILE, DEM_URL, None),
             *((file, OVERPASS, urllib.parse.urlencode({"data": (ROOT / "pipeline" / query).read_text()}).encode())
-              for file, query in ((OSM_FILE, "overpass_query.ql"), (OSM_TUNNEL, "overpass_tunnel.ql")))]
+              for file, query in ((OSM_FILE, "overpass_query.ql"), (OSM_TUNNEL, "overpass_tunnel.ql"), (OSM_SOUTH, "overpass_south.ql")))]
     for path, url, data in jobs:
         if path.exists():
             print("cached", path.name)

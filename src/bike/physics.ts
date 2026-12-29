@@ -23,6 +23,9 @@ function along(line: [number, number][], x: number): number {
   return line[line.length - 1][1];
 }
 
+/** What can be seen of a moving bike. Enough to draw it and its instruments, whoever rides it. */
+export type Motion = Pick<Bike, "speed" | "reverse" | "heading" | "grade" | "lean" | "bars" | "front" | "rear" | "nose" | "wheel" | "h" | "gear" | "rpm" | "mode" | "spec">;
+
 /** Real gearing and climb with an automatic gearbox. It leans, dives and squats like a bike, but never stalls, slides or falls. */
 export class Bike {
   e = 0; n = 0; h = 0; heading = 0; speed = 0; lean = 0; s = 0; side = 0; steer = 0; wheel = 0;
@@ -34,6 +37,8 @@ export class Bike {
   /** Metres a second backwards, pushed along with the feet. */
   reverse = 0;
   mode: Mode = MODES.fast;
+  /** Assisted: the bike follows bends and keeps off the edge by itself. Otherwise only the rider steers, and let go it stands up and runs straight. */
+  assist = false;
   private dt = STEP;
   /** What the hands really do: a key is pressed at once, a lever is not. */
   private readonly hand = { throttle: 0, front: 0, rear: 0 };
@@ -150,7 +155,7 @@ export class Bike {
     this.steer += (c.steer - this.steer) * this.ease(Math.abs(c.steer) < Math.abs(this.steer) ? 11 : 6.5);
     const limit = Math.min(handling.lean - 0.004 * v, Math.atan((v * v) / (4 * G)) + 0.02);
     let want = this.steer * limit;
-    if (v > 1) want += this.follow(v) * (1 - Math.min(1, Math.abs(this.steer)) * 0.8);
+    if (this.assist && v > 1) want += this.follow(v) * (1 - Math.min(1, Math.abs(this.steer)) * 0.8);
     if (c.lean !== undefined) want = c.lean;                      // auto ride steers for itself
     if (this.swing && this.speed < 2.3) this.swingRound();
     else {
@@ -189,14 +194,18 @@ export class Bike {
         this.e = q.e + q.tn * x; this.n = q.n - q.te * x; this.side = x;
         this.speed *= 1 - 0.9 * dt;
         if (this.swing || this.reverse) return this.settle(near, on);
-        const dir = Math.atan2(q.te * ahead, q.tn * ahead);
-        this.heading += wrap(dir - this.heading) * this.ease(6);
+        const away = wrap(Math.atan2(q.te * ahead, q.tn * ahead) - this.heading);
+        if (this.assist || c.lean !== undefined) this.heading += away * this.ease(6);
+        else if (away * x * ahead < 0) {                          // riding into the edge: the wheel skids along it and loses speed; steering away is up to the rider
+          this.speed *= 1 - 2 * Math.abs(Math.sin(away)) * dt;
+          this.heading += (away - clamp(away, -0.3, 0.3)) * this.ease(8);
+        }
       }
     }
     this.settle(near, on);
   }
 
-  /** Beginner help: with the steering released, the lean that keeps to the bend, and away from the edge. */
+  /** The help when assisted: with the steering released, the lean that keeps to the bend, and away from the edge. */
   private follow(v: number): number {
     const d = this.facing(), at = (far: number) => { const q = this.way.at(this.s + far * d); return Math.atan2(q.te * d, q.tn * d); };
     const near = 1 + v * 0.22, here = at(near), bend = wrap(at(near + 3) - at(near - 3)) / 6;

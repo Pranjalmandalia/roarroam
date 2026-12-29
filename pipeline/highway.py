@@ -99,7 +99,7 @@ def main():
         for q, i in zip(t["portals"], (t["from_m"] - 60, t["to_m"] + 60)):
             places.append(dict(name=q["name"], name_hi=None, at_m=round(i, 1), height_m=round(float(np.interp(i, s, h)), 1), osm_way=t["osm_way"], source="osm"))
     places.sort(key=lambda q: q["at_m"])
-    lanes["streets"] = [x for x in lanes["streets"] if x["kind"] != "highway"] + [dict(
+    lanes["streets"] = [x for x in lanes["streets"] if x["name"] != NAME] + [dict(
         name=NAME, kind="highway", width_m=WIDTH, width_source="generated", surface="asphalt", step_m=step, bridges=bridges, tunnels=tunnels, places=places,
         points=[[round(float(x), 2), round(float(y), 2), round(float(v), 3)] for (x, y), v in zip(line, h)])]
     ids = list(nodes)

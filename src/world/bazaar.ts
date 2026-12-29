@@ -1,4 +1,5 @@
 import * as T from "three";
+import { Cells, type Cell } from "./cells";
 import { snow } from "./snow";
 import { detail } from "./ground";
 import { random, type BazaarFile } from "../data";
@@ -40,6 +41,7 @@ const CELL = 256;                              // shops this close together shar
 /** Shopfronts, stalls, parked vehicles and power lines. Only names from OpenStreetMap are written on the boards. */
 export class Bazaar {
   readonly group = new T.Group();
+  private readonly shops: Cells;
   private readonly far: { e: number; n: number; o: T.Object3D }[] = [];
 
   constructor(file: BazaarFile) {
@@ -50,19 +52,32 @@ export class Bazaar {
       const key = `${Math.floor(s.e / CELL)},${Math.floor(s.n / CELL)}`;
       cells.set(key, [...(cells.get(key) ?? []), s]);
     }
-    for (const [key, list] of cells) {
-      const [e, n] = key.split(",").map((v) => Number(v) * CELL), solid = new Heap(), stock = new Heap(), holder = new T.Group();
-      holder.position.set(e, 0, -n);
-      list.forEach((s) => this.shop(s, s.e - e, s.n - n, solid, stock, holder));
-      holder.add(solid.mesh(paint, !detail.light), stock.mesh(goods, false));
-      this.group.add(holder); this.far.push({ e: e + CELL / 2, n: n + CELL / 2, o: holder });
-    }
+    this.shops = new Cells([...cells].map(([key, list]): Cell => {
+      const [e, n] = key.split(",").map((v) => Number(v) * CELL), shop = this.shop.bind(this);
+      return { e: e + CELL / 2, n: n + CELL / 2, *build() {
+        const solid = new Heap(), stock = new Heap(), holder = new T.Group();
+        holder.position.set(e, 0, -n);
+        for (const s of list) { shop(s, s.e - e, s.n - n, solid, stock, holder); yield; }
+        holder.add(solid.mesh(paint, !detail.light)); yield;
+        holder.add(stock.mesh(goods, false));
+        return holder;
+      } };
+    }), (o) => o.traverse((m) => {
+      if (!(m instanceof T.Mesh)) return;
+      m.geometry.dispose();
+      if (m.material !== paint && m.material !== goods) { m.material.map.dispose(); m.material.dispose(); }      // its name board
+    }));
+    this.group.add(this.shops.group);
     this.vehicles(file);
     this.wires(file);
   }
 
-  /** Shop goods and parked cars are too small to see from far off. */
-  update(e: number, n: number) { for (const f of this.far) f.o.visible = Math.hypot(f.e - e, f.n - n) < [900, 520, 330][detail.level]; }
+  /** Shop goods and parked cars are too small to see from far off. Returns true once the shops in sight stand. */
+  update(e: number, n: number, hurry: boolean): boolean {
+    const reach = [900, 520, 330][detail.level];
+    for (const f of this.far) f.o.visible = Math.hypot(f.e - e, f.n - n) < reach;
+    return this.shops.update(e, n, reach, hurry);
+  }
 
   private shop(s: Shop, x: number, y: number, solid: Heap, stock: Heap, holder: T.Group) {
     const r = random(Math.round(s.e * 13 + s.n * 7)), stall = s.depth > 0;

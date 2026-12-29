@@ -46,7 +46,7 @@ export const grand: Build = (spec, make, to) => {
   each((x) => low.add(trim, loft([[0, 0, 0.026, 0.05, 0.045, 3], [0.2, 0, 0.022, 0.042, 0.042, 3], [0.46, 0, 0.026, 0.05, 0.05, 3]], 16, 18), [x * 0.112, fr - 0.02, axle], [-1.08, 0, 0]).add(lens, box(0.008, 0.03, 0.17, 0.004), [x * 0.139, fr + 0.17, axle + 0.1], [-1.08, 0, 0]));
   low.add(trim, box(0.25, 0.05, 0.08, 0.02), [0, fr + 0.39, axle + 0.2]).add(black, rod([-0.11, fr, axle], [0.11, fr, axle], 0.014)); k.calipers([-1, 1], 0.16, trim).guard("front", [-0.85, 1.1], 0.034, 0.088, main, 0.045);
   body.add(cases, box(0.12, 0.05, 0.16, 0.02), [0, 0.78, -0.62]);
-  k.dial(1.105, -0.43, true, -0.5, 0, to.body).bars({ rise: 0.02 }).foot(0.28, 0.14);
+  k.dial(1.165, -0.49, -0.45, to.body).bars({ rise: 0.02 }).foot(0.28, 0.14);
   k.wheel("rear", { inch: 16, disc: 0.158, on: [1], cast: { count: 7, thick: 0.009, pair: 0.09 } }).wheel("front", { inch: 18, disc: 0.16, on: [-1, 1], cast: { count: 7, thick: 0.0075, pair: 0.09 } });
   return k.done(undefined, (p) => bronze.color.set(p.stripe));
 };

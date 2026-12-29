@@ -5,10 +5,11 @@ import { defineConfig } from "vite";
 
 const CDN = "https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js";
 
-/** What the loading screen counts: every file a route needs at the start, its size, and its size as the server sends it. Terrain comes later, tile by tile. */
+/** What the loading screen counts: every file a route needs at the start and the pictures all routes share, its size, and its size as the server sends it. Terrain comes later, tile by tile. */
 const PUBLIC = fileURLToPath(new URL("public/", import.meta.url));
 const routes = (readdirSync(`${PUBLIC}routes`, { recursive: true }) as string[]).filter((f) => /^[^/]+\/[^./][^/]*\.\w+$/.test(f)).map((f) => `routes/${f}`);
-const sizes = Object.fromEntries(routes.map((f) => { const raw = readFileSync(PUBLIC + f); return [f, [raw.length, f.endsWith(".jpg") ? raw.length : gzipSync(raw).length]]; }));
+const shared = readdirSync(`${PUBLIC}shared`).filter((f) => f.endsWith(".jpg")).map((f) => `shared/${f}`);
+const sizes = Object.fromEntries([...routes, ...shared].map((f) => { const raw = readFileSync(PUBLIC + f); return [f, [raw.length, f.endsWith(".jpg") ? raw.length : gzipSync(raw).length]]; }));
 
 export default defineConfig({
   define: { SIZES: JSON.stringify(sizes) },

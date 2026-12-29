@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
-from common import CACHE, Dem, OUT, to_lonlat
+from common import CACHE, Dem, OUT, SHARED, to_lonlat
 from satellite import FAR
 
 W, H = 2048, 1024
@@ -74,8 +74,8 @@ def packed(z, metres, strength, third):
     return np.stack([.5 - .5 * sx * strength * n, .5 - .5 * sy * strength * n, np.clip(third, 0, 1)], -1)
 
 
-def save(name, a, quality=90):
-    Image.fromarray((np.clip(a, 0, 1) * 255).astype("u1")).save(OUT / name, quality=quality, subsampling=0)
+def save(name, a, quality=90, to=SHARED):
+    Image.fromarray((np.clip(a, 0, 1) * 255).astype("u1")).save(to / name, quality=quality, subsampling=0)
 
 
 PHOTOS = {"marble_cliff_02": "2k", "rock_ground_02": "1k"}
@@ -158,7 +158,7 @@ def relief():
     gy, gx = np.gradient(gaussian_filter(z, .5), 30.)
     k = 1 / np.sqrt(1 + gx ** 2 + gy ** 2)
     hollow = np.clip(.5 - (gaussian_filter(z, 5) - z) / 90, 0, 1)          # ridges bright, gullies dark
-    save("relief.jpg", np.stack([.5 - .5 * gx * k, .5 + .5 * gy * k, hollow], -1), 88)
+    save("relief.jpg", np.stack([.5 - .5 * gx * k, .5 + .5 * gy * k, hollow], -1), 88, OUT)
 
 
 def main():
@@ -166,10 +166,10 @@ def main():
     turf()
     scree()
     relief()
-    (OUT / "detail.json").write_text(json.dumps({"rock_m": [18, 9], "rock_depth_m": round(depth, 3), "turf_m": 4,
+    (SHARED / "detail.json").write_text(json.dumps({"rock_m": [18, 9], "rock_depth_m": round(depth, 3), "turf_m": 4,
         "source": "Turf is generated. Rock combines generated beds with Poly Haven marble_cliff_02, scree is Poly Haven rock_ground_02 (both CC0). Relief is from Copernicus GLO-30."}))
     print("surface detail, rock stands out", round(depth, 2), "m;",
-          ", ".join(f"{p.name} {p.stat().st_size // 1000} kB" for p in (OUT / f for f in ("rock-color.jpg", "rock-shape.jpg", "scree.jpg", "scree-shape.jpg", "turf.jpg", "relief.jpg"))))
+          ", ".join(f"{p.name} {p.stat().st_size // 1000} kB" for p in (*(SHARED / f for f in ("rock-color.jpg", "rock-shape.jpg", "scree.jpg", "scree-shape.jpg", "turf.jpg")), OUT / "relief.jpg")))
 
 
 if __name__ == "__main__":

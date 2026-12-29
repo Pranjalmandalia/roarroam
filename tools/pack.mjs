@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
 const DIST = new URL("../dist/", import.meta.url), read = (f) => readFileSync(new URL(f, DIST));
-const files = ["routes", "audio"].flatMap((d) => readdirSync(new URL(d, DIST), { recursive: true, withFileTypes: true })
+const files = ["routes", "shared", "audio"].flatMap((d) => readdirSync(new URL(d, DIST), { recursive: true, withFileTypes: true })
   .filter((f) => f.isFile() && !f.name.startsWith(".")).map((f) => `${f.parentPath}/${f.name}`.split("/dist/").pop().replace(/\/+/g, "/")));
 
 let html = read("index.html").toString(), code = "";

@@ -46,6 +46,25 @@ test("every bike keeps to the hairpins of the Rohtang road by itself, in every m
   }
 });
 
+/** Seconds until the front stays within 5 mm after being pressed down 5 cm at a standstill. */
+const settles = (id) => { const b = start(id); until(b, {}, () => false, 1); const rest = b.front; b.front += 0.05; let last = 0; for (let t = 0; t < 4; t += STEP) { b.step(NONE, STEP); if (Math.abs(b.front - rest) > 0.005) last = t; } return last; };
+
+test("sport bikes settle soon after a bump, tourers and classics float", () => {
+  const all = Object.fromEntries(Object.keys(SPECS).map((id) => [id, settles(id)]));
+  if (process.env.SHOW) console.table(all);
+  assert.equal(new Set(Object.values(SPECS).map((o) => o.springs.damp)).size, Object.keys(SPECS).length);
+  assert.ok(all["triple-765"] < all["triple-660"] && all["triple-660"] < all["roadster-400"] && all["roadster-400"] < all["mountain-450"] && all["mountain-450"] < all["grand-1800"]);
+});
+
+test("springs move the bike, not its grip: stopping and tipping in stay the same", () => {
+  for (const id of Object.keys(SPECS)) {
+    const go = () => { const s = start(id, 100), from = s.n; until(s, { front: 1, rear: 1 }, () => s.speed < 0.05); const l = start(id, 50); return [s.n - from, until(l, { steer: 1, throttle: 0.2 }, () => l.lean > 0.35)]; };
+    const { springs } = SPECS[id], own = springs.damp, now = go();
+    springs.damp = 0.42; const before = go(); springs.damp = own;
+    assert.deepEqual(now, before, id);
+  }
+});
+
 test("rash is the quickest way to ride every bike", () => {
   for (const id of Object.keys(SPECS)) {
     const [slow, fast, rash] = ["slow", "fast", "rash"].map((k) => { const b = start(id); b.mode = MODES[k]; until(b, { throttle: 1 }, () => false, 12); return b.n; });

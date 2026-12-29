@@ -16,3 +16,4 @@ test("a fast phone with hitches keeps full detail", async () => assert.equal((aw
 test("a slow phone settles on less detail", async () => { const r = await ride(60, (s) => [0.045, 0.04, 0.034, 0.026, 0.022, 0.02][s]); assert.equal(r.end, 3); });
 test("a phone held at 30 frames a second gets its detail back", async () => { const r = await ride(200, () => 1 / 30); assert.equal(r.end, 0); assert.ok(r.low < 0.1, `${r.low}`); });
 test("detail returns when the load passes", async () => assert.equal((await ride(90, (s, t) => (t < 12 ? 0.045 : 1 / 60))).end, 0));
+test("a phone near 40 frames a second gets a softer picture, with nothing left out", async () => assert.equal((await ride(60, (s) => [0.026, 0.024, 0.021, 0.018, 0.017, 0.016, 0.015][s])).end, 2));

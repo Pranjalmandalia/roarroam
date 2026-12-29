@@ -1,7 +1,7 @@
 {
   "town": "Manali",
-  "start": "Mall Road",
-  "intro": "Two real roads out of Manali: the old climb to Rohtang Pass, and the highway through the Atal Tunnel to Sissu. Ride any road here, or open the map and pick where to go.",
+  "start": { "name": "Arjun Gupha", "road": "Old Kulu Highway", "at_m": 2500 },
+  "intro": "Real roads around Manali: up from the village of Jagatsukh, over the old climb to Rohtang Pass, and through the Atal Tunnel to Sissu. Ride any road here, or open the map and pick where to go.",
   "card": "the old Rohtang road",
   "finish": "You made it. Press G for your ride card.",
   "roads": [

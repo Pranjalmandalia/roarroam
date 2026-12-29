@@ -33,7 +33,7 @@ export const rally: Build = (spec, make, to) => {
   each((x) => body.add(k.glow, box(0.075, 0.014, 0.012, 0.005), [x * 0.055, 1.055, -0.797], [0, x * 0.25, -x * 0.18]).add(k.glass, box(0.08, 0.05, 0.01, 0.004), [x * 0.052, 1.035, -0.8], [0, x * 0.25, 0]).add(matt, rod([x * 0.15, 0.91, -0.71], [x * 0.15, 0.91, -0.76], 0.024)).add(k.glow, turned([[0, 0.003], [0.018, 0.003], [0.02, 0]], 16).rotateY(Math.PI / 2), [x * 0.15, 0.91, -0.762]));
   k.screen([-0.785, 1.07], [-0.58, 1.445], 0.19, 0.09).fork({ x: 0.105, top: 1.08, join: 0.6, usd: true, outer: gold, clamps: [0.9, 1.05] }).calipers([-1, 1], 0.16, grey);
   k.guard("front", [-0.45, 1.35], 0.035, 0.066, black).panel(k.second, [[-0.72, 0.62], [-0.83, 0.7], [-0.88, 0.69], [-0.79, 0.6], [-0.86, 0.45], [-0.82, 0.42], [-0.76, 0.52]], 0.125, 0.012, undefined, low); k.both(low, matt, rod([0.12, 0.38, leg(0, 0.38)[2] - 0.03], [0.115, 0.6, leg(0, 0.6)[2] - 0.03], 0.024));
-  k.dial(1.2, -0.635, true, -0.35, 0, to.body).bars({ rise: 0.09, mirrors: "wedge", tall: 0.16, guards: matt }).blinkers(body, 1.02, -0.68, 0.17, 0.1).foot(0.34, 0.1);
+  k.dial(1.2, -0.635, -0.35, to.body).bars({ rise: 0.09, mirrors: "wedge", tall: 0.16, guards: matt }).blinkers(body, 1.02, -0.68, 0.17, 0.1).foot(0.34, 0.1);
   k.wheel("rear", { inch: 17, disc: 0.128, on: [1] }).wheel("front", { inch: 21, disc: 0.16, on: [-1, 1] });
   return k.done((g, p) => {
     g.fill(p.main); g.patch(p.second, [[0.1, 1.2], [0.1, 0.7], [-0.36, 0.7], [-0.5, 0.95], [-0.3, 0.985], [-0.1, 0.935], [-0.05, 0.95]]);
@@ -60,7 +60,7 @@ export const adventure: Build = (spec, make, to) => {
   k.panel(matt, [[-0.45, 0.97], [-0.5, 1.25], [-0.58, 1.24], [-0.66, 1.08], [-0.7, 0.955], [-0.56, 0.96]], 0.07, 0.02); body.add(matt, box(0.14, 0.24, 0.05, 0.02), [0, 1.08, -0.625], [-0.28, 0, 0]);
   for (const y of [1.02, 1.115]) body.add(k.mirrorGlass, box(0.12, 0.07, 0.02, 0.01), [0, y, -0.672 + (y - 1.02) * 0.32], [-0.28, 0, 0]).add(k.glow, box(0.085, 0.012, 0.024, 0.005), [0, y + 0.012, -0.676 + (y - 1.02) * 0.32], [-0.28, 0, 0]);
   each((x) => body.add(k.glow, pipe([[x * 0.085, 0.98, -0.69], [x * 0.095, 1.07, -0.665], [x * 0.09, 1.16, -0.63]], 0.004, 16, 6)));
-  k.screen([-0.71, 0.96], [-0.58, 1.44], 0.15, 0.07).dial(1.2, -0.555, true, -0.3, 0, to.body).bars({ rise: 0.08, mirrors: "round", tall: 0.2, guards: k.second }).blinkers(high, 0.9, -0.58, 0.17, 0.1).foot(0.3, 0.08);
+  k.screen([-0.71, 0.96], [-0.58, 1.44], 0.15, 0.07).dial(1.2, -0.555, -0.3, to.body).bars({ rise: 0.08, mirrors: "round", tall: 0.2, guards: k.second }).blinkers(high, 0.9, -0.58, 0.17, 0.1).foot(0.3, 0.08);
   k.wheel("rear", { inch: 17, disc: 0.12, on: [1] }).wheel("front", { inch: 21, disc: 0.16, on: [-1] });
   return k.done((g, p) => {
     g.fill(p.main); g.patch(p.second, [[1, 1.1], [0.3, 1.1], [0.21, 0.755], [-0.02, 0.675], [0.02, 0.4], [1, 0.4]]); g.patch(p.second, [[-0.55, 0.88], [-0.545, 0.7], [-1.09, 0.7], [-1.09, 0.88]]);
@@ -91,7 +91,7 @@ export const mountain: Build = (spec, make, to) => {
   k.fork({ x: 0.1, top: 1.03, join: 0.6, usd: true, outer: cases, clamps: [0.83, 1.0] }).calipers([-1], 0.16).guard("front", [-0.1, 1.75], 0.03, 0.062, matt); k.both(low, matt, rod([0.115, 0.4, leg(0, 0.4)[2] - 0.028], [0.11, 0.6, leg(0, 0.6)[2] - 0.028], 0.02));
   k.shell(hull([[-0.98, 0.785, 0.775, 0.045, 3], [-0.88, 0.822, 0.79, 0.075, 3], [-0.76, 0.855, 0.815, 0.09, 3], [-0.64, 0.855, 0.8, 0.075, 3], [-0.58, 0.83, 0.79, 0.05, 3]]), 24, 28, body);
   k.lamp(0.95, -0.665, 0.088, black, cases, 0.1, 0, body).screen([-0.72, 1.0], [-0.615, 1.25], 0.13, 0.07); body.add(matt, box(0.15, 0.1, 0.02, 0.01), [0, 1.06, -0.65], [-0.35, 0, 0]);
-  k.dial(1.13, -0.575, false, -0.55, 0, to.body).bars({ rise: 0.09, mirrors: "round", tall: 0.24 }).blinkers(body, 0.86, -0.665, 0.17, 0.1).foot(0.3, 0.1);
+  k.dial(1.13, -0.575, -0.55, to.body).bars({ rise: 0.09, mirrors: "round", tall: 0.24 }).blinkers(body, 0.86, -0.665, 0.17, 0.1).foot(0.3, 0.1);
   k.wheel("rear", { inch: 17, disc: 0.135, on: [1] }).wheel("front", { inch: 21, disc: 0.16, on: [-1] });
   return k.done((g, p) => {
     g.fill(p.main); g.patch(p.second, soft([[-0.3, 1.0], [-0.42, 1.02], [-0.56, 0.95], [-0.56, 0.72], [-0.42, 0.7], [-0.33, 0.78], [-0.28, 0.88]]), true);
@@ -122,7 +122,7 @@ export const summit: Build = (spec, make, to) => {
   k.shock(body, [0, 0.66, 0.2], [0, 0.46, 0.28], 0.036, matt).pegs([0.38, 0.45]).swing([0.15, 0.43], 0.032, black, -1, 0.1).guard("rear", [-1.2, -0.5], 0.035, 0.08, matt, 0.03, k.arm);
   k.fork({ x: 0.105, top: 1.03, join: 0.58, usd: true, outer: cases, clamps: [0.84, 1.0] }).calipers([-1, 1], 0.14).guard("front", [-0.35, 1.7], 0.035, 0.072, matt); k.both(low, matt, rod([0.12, 0.36, leg(0, 0.36)[2] - 0.028], [0.115, 0.6, leg(0, 0.6)[2] - 0.028], 0.022));
   k.lamp(0.985, -0.71, 0.072, black, cases, 0.08, 0, body).screen([-0.7, 1.08], [-0.59, 1.38], 0.155, 0.075); body.add(matt, box(0.18, 0.15, 0.02, 0.01), [0, 1.14, -0.645], [-0.3, 0, 0]);
-  k.dial(1.14, -0.585, true, -0.4, 0, to.body).bars({ rise: 0.08, mirrors: "wedge", tall: 0.2, guards: matt }).blinkers(body, 0.985, -0.6, 0.2, 0.12).foot(0.28, 0.08);
+  k.dial(1.14, -0.585, -0.4, to.body).bars({ rise: 0.08, mirrors: "wedge", tall: 0.2, guards: matt }).blinkers(body, 0.985, -0.6, 0.2, 0.12).foot(0.28, 0.08);
   k.wheel("rear", { inch: 17, disc: 0.1275, on: [1] }).wheel("front", { inch: 19, disc: 0.14, on: [-1, 1] });
   return k.done((g, p) => {
     g.fill(p.main); const nose: Spot[] = [[-0.26, 0.7], [-0.36, 0.98], [-0.42, 1.12], [-0.8, 1.12], [-0.8, 0.6], [-0.3, 0.6]];

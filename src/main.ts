@@ -84,6 +84,7 @@ async function start() {
   const setHelp = (on: boolean) => { bike.assist = on; localStorage.setItem("roarroam.steering", on ? "assisted" : "manual"); };
   const otherHelp = () => { setHelp(!bike.assist); tell(bike.assist ? "Assisted: the bike follows bends for you" : "Full manual: only you steer", 2); };
   setHelp(localStorage.getItem("roarroam.steering") === "assisted");
+  const full = (on = !document.fullscreenElement) => { if (on) document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {}); else if (document.fullscreenElement) void document.exitFullscreen(); };
   const showCard = () => { sound.horn(false); if (stats.distance < 50) { tell("Ride a little first, then ask for your grade."); return; } renderer.render(scene, camera); card.show(renderer.domElement); };
   const meal = new Meal(here.world.stops, bike, stats, sound, tell, () => cameras.cut());
   const eat = () => { if (!meal.on && meal.offered && auto.on) cruise(false); meal.eat(); };
@@ -117,6 +118,7 @@ async function start() {
   };
   const drone = () => view(cameras.mode === DRONE ? 0 : DRONE);
   const input = new Input((k) => {
+    if (garage.open) return;
     if (k === "KeyC") view(cameras.mode + 1);
     if (k === "KeyB" && riding) drone();
     if (k === "KeyN") { sound.horn(false); atlas.show(); }
@@ -126,11 +128,12 @@ async function start() {
     if (k === "KeyV" && riding && !paused) otherMode();
     if (k === "KeyX" && riding && !paused) otherHelp();
     if (k === "KeyR" && !meal.on) { bike.place(bike.s, bike.way, facing() < 0); stats.moved(bike); }
+    if (k === "KeyL") full();
     if (k === "KeyU" && riding && !paused && !meal.on) { if (auto.on) cruise(false); bike.turnBack(); }
     if (k === "KeyM") tell(sound.toggle() ? "Sound off" : "Sound on", 1.5);
     if (k === "KeyG" && riding) showCard();
     if (k === "KeyF" && riding && !paused) eat();
-    if (k === "KeyH" && riding && !paused) { sound.horn(true); stats.honks++; traffic.asked = 5; }
+    if (k === "KeyH" && riding && !paused) { sound.horn(true); stats.honks++; traffic.asked = 8; }
     if (k === "KeyP" && riding) { paused = !paused; $("paused").hidden = !paused; }
     if (k === "Escape" && riding) { sound.horn(false); setTimeout(() => panel.show()); }      // after this key press, which would close it again
   }, (k) => { if (k === "KeyH") sound.horn(false); });
@@ -139,8 +142,10 @@ async function start() {
   const leave = () => { riding = false; $("menu").hidden = false; $("hud").hidden = true; $("menu-card").hidden = stats.distance < 50; };
   const panel = new Panel({
     pace: (set) => { if (set) setMode(set); return pace(); }, assist: (set) => { if (set !== undefined) setHelp(set); return bike.assist; },
-    drone: (set) => { if (set !== undefined) view(set ? DRONE : 0); return cameras.mode === DRONE; }, sound: (set) => { if (set !== undefined && set === sound.muted) sound.toggle(); return !sound.muted; },
-    riding: () => riding, card: showCard, leave, closed: () => { last = performance.now(); },
+    drone: (set) => { if (set !== undefined) view(set ? DRONE : 0); return cameras.mode === DRONE; },
+    full: (set) => { if (set !== undefined) full(set); return !!document.fullscreenElement; },
+    sound: (set) => { if (set !== undefined && set === sound.muted) sound.toggle(); return !sound.muted; },
+    riding: () => riding, garage: () => { sound.horn(false); if (meal.on) meal.leave(); bike.halt(); garage.visit("hud"); }, card: showCard, leave, closed: () => { last = performance.now(); },
   });
   $("more").onclick = $("menu-settings").onclick = () => panel.show();
   $("gps").onclick = () => { if (touching()) atlas.show(); };
@@ -161,7 +166,7 @@ async function start() {
   const frame = (now: number) => {
     const dt = clamp((now - last) / 1000, 0, 0.1);            // the first frame can be stamped before the clock was read
     last = now;
-    if (riding && !paused && !atlas.open && !card.open && !panel.open) quality.pace(dt);
+    if (riding && !paused && !atlas.open && !card.open && !panel.open && !garage.open) quality.pace(dt);
     quality.count(now, (fps) => { $("fps").textContent = `${fps} fps`; });
     if (opening) { stage.draw(now); return; }
     const over = riding ? lands.cross(bike) : undefined;
@@ -178,7 +183,7 @@ async function start() {
     const lost = lands.lost(bike);                            // faster than the connection: wait here for the road
     if (lost !== waiting) { waiting = lost; $("wait").hidden = !lost; }
     go.disabled = !ready; go.textContent = ready ? "Ride" : "Loading the road";
-    const going = riding && !paused && !waiting && ready && !card.open && !atlas.open && !panel.open;
+    const going = riding && !paused && !waiting && ready && !card.open && !atlas.open && !panel.open && !garage.open;
     if (going) {
       nav.update(bike);
       const c = auto.on && !meal.on ? auto.controls(bike, dt) : input.read();
@@ -203,7 +208,7 @@ async function start() {
     }
     cameras.orbit.update(dt, bike.speed > 1);
     cameras.update(paused ? 0 : dt, riding, fixed, meal.seat, sight?.target, !!tunnels.over(bike.way, bike.s, 60));
-    model.root.visible = !fixed && !meal.on; model.rider.visible = garage.open || cameras.mode !== 1 || cameras.orbit.blend > 0.4; model.park(garage.open && garage.bare);
+    model.root.visible = !fixed && !meal.on; model.rider.visible = garage.open || cameras.mode !== 1; model.park(garage.open && garage.bare, !garage.open && cameras.mode === 1);
     if (garage.open) here.world.clear();
     cameras.local(model.root.position, bike); model.pose(bike, paused ? 0 : dt);
     if (riding && !paused) hud.update(bike);                // after the bike, whose dial it repeats

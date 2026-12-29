@@ -76,7 +76,8 @@ export class Traffic {
     let sharp = 0;
     for (const d of [5, 11, 18, 27]) { const p = c.way.at(c.s + d * c.dir), z = c.way.at(c.s + (d - 5) * c.dir); sharp = Math.max(sharp, Math.abs(p.te * z.tn - p.tn * z.te) / 5); }
     const bx = b.e - c.e, by = b.n - c.n, ahead = bx * fe + by * fn, meets = Math.sin(b.heading) * fe + Math.cos(b.heading) * fn;
-    const aside = this.asked > 0 && c.stuck === 0 && Math.abs(b.h - c.h) < 6 && Math.abs(bx * fn - by * fe) < 14 && (meets > 0.3 ? ahead < 6 && ahead > -45 : meets < -0.3 && ahead > 0 && ahead < 120);
+    const heard = clamp(b.speed * 5, 50, 140);                    // the faster the rider comes, the sooner they are heard
+    const aside = this.asked > 0 && c.stuck < 3.5 && Math.abs(b.h - c.h) < 6 && Math.abs(bx * fn - by * fe) < 14 && (meets > 0.3 ? ahead < 6 && ahead > -heard : meets < -0.3 && ahead > 0 && ahead < Math.max(120, heard));
     const cruise = this.streets.pace(c.way, c.s).traffic * (aside ? 0.6 : 1), top = Math.min(cruise * (0.88 + (i % 5) * 0.06), Math.sqrt(1.9 / Math.max(sharp, 1e-3)));
     let gap = 200, lead = top;
     const see = (e: number, n: number, room: number, v: number, half: number) => {

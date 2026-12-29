@@ -77,6 +77,11 @@ export class Bike {
     this.side = -q.half * 0.5 * d;
     this.e = q.e + q.tn * this.side; this.n = q.n - q.te * this.side; this.h = q.h;
     this.heading = Math.atan2(q.te * d, q.tn * d); this.slope(q);
+    this.halt();
+  }
+
+  /** Stand still, upright and settled, wherever the bike is. */
+  halt() {
     this.speed = this.lean = this.steer = this.reverse = this.front = this.rear = this.bars = 0; this.gear = 1;
     Object.assign(this.hand, { throttle: 0, front: 0, rear: 0 }); Object.assign(this.rate, { lean: 0, front: 0, rear: 0 }); this.swing = undefined;
   }

@@ -5,6 +5,7 @@ import { url } from "../files";
 import type { Land } from "../game/lands";
 import type { Journey, Way } from "./journey";
 import { Legend, SECTIONS } from "./legend";
+import { NEARBY, Search } from "./search";
 import { metres, minutes, type Tree } from "./nav";
 import { label, off, onto, Sheet, type Frame, type Poi } from "./sheet";
 
@@ -40,6 +41,9 @@ export class Atlas {
   private plan = 0;
   private timer = 0;
   private waiting = false;
+  private readonly names: Search;
+  /** Search only close to the bike. */
+  private near = false;
 
   constructor(private readonly world: WorldFile, private readonly index: Index, private readonly journey: Journey, private readonly bike: Bike, private readonly closed: (go: Leave, at?: Pick) => void) {
     this.picture.onload = () => this.ask(); this.picture.src = url("routes/world.jpg");
@@ -66,7 +70,9 @@ export class Atlas {
     $("atlas-in").onclick = () => this.zoom(1.6); $("atlas-out").onclick = () => this.zoom(1 / 1.6);
     $("atlas-me").onclick = () => { this.view = { ...this.me, z: 0.7 }; this.ask(); };
     $("atlas-all").onclick = () => this.whole();
-    this.find.oninput = () => this.search();
+    this.names = new Search(world, index);
+    this.find.oninput = () => { this.search(); void this.names.ready().then(() => { if (this.open && this.find.value) this.search(); }); };
+    for (const b of $("atlas-where").querySelectorAll("button")) b.onclick = () => { this.near = b.dataset.set === "near"; this.search(); };
     this.pointers();
     addEventListener("resize", () => { if (this.open) this.ask(); });
   }
@@ -106,7 +112,7 @@ export class Atlas {
   show() {
     if (this.open) return;
     this.tree = this.here.nav.spread(this.here.nav.node(this.bike.way, this.bike.s));
-    this.find.value = ""; this.found.replaceChildren();
+    this.find.value = ""; this.found.replaceChildren(); $("atlas-where").hidden = true;
     this.chosen = undefined; this.plans = [];
     this.box.showModal(); this.canvas.focus();
     const { goal } = this.journey;
@@ -263,18 +269,17 @@ export class Atlas {
   }
 
   private search() {
-    const t = this.find.value.trim().toLowerCase();
-    const streets = [...this.sheets.values()].flatMap(({ site, roads }) => roads.ways.filter((w) => !w.long && !w.file.to && w.file.name).map((w) => { const q = w.at(w.length / 2); return { name: w.file.name, what: `Street in ${site.town}`, place: site.id, e: q.e, n: q.n, ...onto(site, q.e, q.n), h: q.h, section: undefined }; }));
-    const towns = this.world.places.filter((s) => this.index.places.some((p) => p.id === s.id)).map((s) => { const [e, n] = s.main[0]; return { name: s.town, what: "Town", place: s.id, e, n, ...onto(s, e, n), h: undefined, section: "sight" as const }; });
-    const seen = new Set<string>(), hits = t ? [...towns, ...this.pois.filter((p) => p.section !== "joke"), ...streets].filter((p) => p.name.toLowerCase().includes(t) && !seen.has(p.name) && seen.add(p.name))
-      .sort((a, b) => Number(b.name.toLowerCase().startsWith(t)) - Number(a.name.toLowerCase().startsWith(t))).slice(0, 7) : [];
+    const { value } = this.find, hits = this.names.find(value, this.me, this.near ? NEARBY : Infinity), text = (tag: string, t: string) => { const o = document.createElement(tag); o.textContent = t; return o; };
+    $("atlas-where").hidden = !value.trim();
+    for (const b of $("atlas-where").querySelectorAll("button")) b.setAttribute("aria-pressed", String((b.dataset.set === "near") === this.near));
     this.found.replaceChildren(...hits.map((p) => {
       const b = document.createElement("button");
-      b.textContent = p.name;
-      b.onclick = () => { void this.choose(p); this.view = { x: p.x, y: p.y, z: Math.max(this.view.z, p.section === "sight" ? 0.3 : 1.4) }; this.found.replaceChildren(); this.find.value = p.name; this.ask(); };
+      b.append(text("b", p.name), text("span", [p.what, p.name === p.town || p.what.includes(p.town) ? "" : p.town, p.away < NEARBY ? `${metres(p.away)} away` : ""].filter(Boolean).join(" · ")));
+      b.onclick = () => { void this.choose(p); this.view = { x: p.x, y: p.y, z: Math.max(this.view.z, p.wide ? 0.3 : 1.4) }; this.found.replaceChildren(); this.find.value = p.name; $("atlas-where").hidden = true; this.ask(); };
       return b;
     }));
-    if (t && !hits.length) this.found.textContent = "No match on this map";
+    if (!value.trim() || hits.length) return;
+    this.found.textContent = this.near ? `Nothing by that name within ${NEARBY / 1000} km. Try the whole map.` : "No match on the whole map";
   }
 
   /** Draw once on the next frame, however many things changed. */

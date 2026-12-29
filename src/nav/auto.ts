@@ -4,7 +4,7 @@ import type { Streets } from "../world/streets";
 import type { Nav } from "./nav";
 import type { Traffic } from "./traffic";
 
-const G = 9.81, AHEAD = 90, OVER = 0.6;         // points of the route looked at, about 2 m apart; a deep lean, radians
+const G = 9.81, AHEAD = 90, FASTER = 4, OVER = 0.6;         // points of the route looked at, about 2 m apart, and how many more for each m/s; a deep lean, radians
 
 /** An unhurried rider: keeps left, slows early for bends, follows traffic and passes only when the road is clear. */
 export class Auto {
@@ -29,7 +29,7 @@ export class Auto {
       const last = p[p.length - 1];
       if (last && Math.hypot(q.e - last.e, q.n - last.n) < 1) continue;
       p.push({ e: q.e, n: q.n, half: q.way.half(q.s) });
-      if (p.length > AHEAD) break;
+      if (p.length > AHEAD + b.speed * FASTER) break;
     }
     if (p.length < 3) return rest;
     for (let k = 0; k < 3; k++) {

@@ -35,7 +35,7 @@ export class Cameras {
   constructor(readonly camera: T.PerspectiveCamera, private readonly bike: Bike, private readonly ground: Pick<Ground, "height">, readonly orbit: Orbit) {}
 
   get name() { return NAMES[this.mode]; }
-  set(mode: number, glide = false) { this.mode = mode % NAMES.length; if (!this.orbit.shown) this.orbit.leave(); if (!glide) this.cut(); }      // a view asked for wins over looking round
+  set(mode: number, glide = false) { this.mode = mode % NAMES.length; this.orbit.first = this.mode === 1; if (!this.orbit.shown) this.orbit.leave(); if (!glide) this.cut(); }      // a view asked for wins over looking round
   /** Jump to the new view instead of gliding there. */
   cut() { this.started = false; this.post.way = undefined; }
 
@@ -69,9 +69,14 @@ export class Cameras {
       this.local(eye, { e: bike.e + fn * lean - fe * back, h: bike.h + eyes * Math.cos(bike.lean) - (bike.front + bike.rear) * 0.5, n: bike.n - fe * lean - fn * back });
       this.local(aim, { e: bike.e + fe * 12 + fn * lean, h: bike.h + eyes - 2.3 + (bike.grade + Math.min(0, bike.nose) * 0.5) * 12, n: bike.n + fn * 12 - fe * lean });
       this.glance(1);
+      const { right, up } = this.orbit.head;
+      if (right || up) {
+        const x = aim.x - eye.x, z = aim.z - eye.z, flat = Math.hypot(x, z), tilt = Math.atan2(aim.y - eye.y, flat) + up, c = Math.cos(right), s = Math.sin(right);
+        aim.set(eye.x + x * c - z * s, eye.y + Math.tan(clamp(tilt, -1.3, 1.3)) * flat, eye.z + x * s + z * c);
+      }
       camera.up.set(Math.sin(bike.lean * 0.55) * fn, Math.cos(bike.lean * 0.55), Math.sin(bike.lean * 0.55) * fe);
     } else this.trackside(fe, fn);
-    if (this.orbit.blend && !fixed && !close) {
+    if (this.orbit.blend && !fixed && !close && (this.mode !== 1 || this.orbit.shown)) {
       const v = this.orbit.view(bike), k = this.orbit.blend ** 2 * (3 - 2 * this.orbit.blend);
       v.eye.h = Math.max(v.eye.h, (this.ground.height(v.eye.e, v.eye.n) ?? -1e9) + 0.35, bike.h + 0.2);
       eye.lerp(this.local(this.away, v.eye), k); aim.lerp(this.local(this.away, v.at), k); camera.up.lerp(UPRIGHT, k).normalize();

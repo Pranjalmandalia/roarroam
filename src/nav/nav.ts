@@ -138,13 +138,13 @@ export class Nav {
     }
   }
 
-  /** The road ahead for some 400 m. Where a road ends, it goes on along the one that bends away least; left is finite only when a dead end is in sight. */
+  /** The road ahead for some 800 m. Where a road ends, it goes on along the one that bends away least; left is finite only when a dead end is in sight. */
   private ahead(at: number, heading: number) {
     const N = this.nodes, out = [N[at]], seen = new Set([N[at].way]);
     const off = (i: number, step: number, to: number) => { const a = N[i], b = N[i + step]; if (!b || b.way !== a.way) return Infinity; const d = Math.atan2(b.e - a.e, b.n - a.n) - to; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); };
     let i = at, step = off(at, 1, heading) < Math.PI / 2 || off(at, -1, heading) > Math.PI / 2 ? 1 : -1;
     this.left = 0;
-    while (out.length < 200) {
+    while (out.length < 400) {
       const next = N[i + step];
       if (next && next.way === N[i].way) { i += step; this.left += Math.hypot(next.e - out[out.length - 1].e, next.n - out[out.length - 1].n); out.push(next); continue; }
       const back = out[Math.max(0, out.length - 5)], to = out.length > 1 ? Math.atan2(N[i].e - back.e, N[i].n - back.n) : heading;

@@ -17,6 +17,8 @@ export class Orbit {
   private idle = false;
   private wait = 0;
   private spin = 0;
+  /** From the rider's own eyes: the head turns, the eye stays. */
+  first = false;
   private readonly fingers = new Map<number, { x: number; y: number }>();
 
   constructor(view: HTMLElement, private readonly free: () => boolean) {
@@ -45,7 +47,8 @@ export class Orbit {
   leave() { Object.assign(this, { stand: RIDE, yaw: 0, pitch: RIDE.pitch, far: RIDE.far, shown: false, idle: false, blend: 0, wait: 0 }); }
 
   update(dt: number, moving: boolean) {
-    if (this.spin) { this.touched(); this.yaw += this.spin * 1.9 * dt; }
+    if (this.spin) { this.touched(); this.yaw += (this.first && !this.shown ? -1 : 1) * this.spin * 1.9 * dt; }
+    if (this.first && !this.shown) { this.yaw = clamp(this.yaw, -2.5, 2.5); this.pitch = clamp(this.pitch, RIDE.pitch - 0.7, RIDE.pitch + 0.8); }
     if (this.fingers.size) this.wait = Math.max(this.wait, 0.5);
     if (this.shown) { if (this.idle && !matchMedia("(prefers-reduced-motion: reduce)").matches) this.yaw += 0.22 * dt; return; }
     if (moving || !this.free()) this.wait -= dt;                 // stopped, the view stays where it was put
@@ -53,6 +56,9 @@ export class Orbit {
     this.blend = clamp(was + (on ? 5 : -1.6) * dt, 0, 1);
     if (!this.blend && was) this.leave();
   }
+
+  /** How far the head is turned, to the right and up. The land follows the finger. */
+  get head() { const k = this.blend ** 2 * (3 - 2 * this.blend); return { right: this.yaw * k, up: (this.pitch - RIDE.pitch) * k }; }
 
   /** Eye and target in map metres. */
   view(b: { e: number; n: number; h: number; heading: number }) {

@@ -23,6 +23,39 @@ def read(place, name): return json.loads((ROUTES / place / f"{name}.json").read_
 def write(place, name, data): (ROUTES / place / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
 
 
+def sights(place):
+    """What the map can name in a place before its files are open: villages on every road, parts of town and landmarks."""
+    route, lanes, town, region = (read(place, f) for f in ("route", "streets", "town", "region"))
+    roads = [route, *lanes["streets"]]
+    where = lambda road, m: road["points"][min(len(road["points"]) - 1, int(m / road["step_m"]))]
+    kind = lambda n: "Mountain pass" if "Pass" in n else "Tunnel entrance" if "portal" in n else "Place on the road"
+    # The town that a through road runs into is already there.
+    found = [(q["name"], kind(q["name"]), where(road, q["at_m"])) for road in roads for q in (road.get("places") or [])[:-1 if road.get("through") else None]]
+    found += [(q["name"], f"Part of {region['town']}", where(roads[0 if q.get("street") is None else q["street"] + 1], q["at_m"])) for q in town["spots"]]
+    found += [(q["name"], q.get("what") or "Temple", (q["e"], q["n"], q["h"])) for q in town["marks"]]
+    first = {}
+    for n, what, (e, n_, h) in found:
+        first.setdefault(n, {"name": n, "what": what, "e": round(float(e), 1), "n": round(float(n_), 1), "h": round(float(h)), "section": "sight"})
+    return list(first.values())
+
+
+def names(place):
+    """Everything else the search can find in a place: streets, food stops, and shops and stays by their kind. Name, kind, east, north, height."""
+    route, lanes, town, bazaar, fun = (read(place, f) for f in ("route", "streets", "town", "bazaar", "fun"))
+    streets, food, shops = {}, [], []
+    for s in lanes["streets"]:
+        if s["name"] and not s.get("places"):
+            streets.setdefault(s["name"], [s["name"], "", *s["points"][len(s["points"]) // 2]])
+    for s in fun["stops"]:
+        road = route if s.get("street") is None else lanes["streets"][s["street"]]
+        food.append([s["name"], fun["dishes"][s["dish"]]["name"], *road["points"][min(len(road["points"]) - 1, int(s["at_m"] / road["step_m"]))]])
+    for h in town["houses"]:
+        if h.get("name"): shops.append([h["name"], h.get("what") or "", h["e"], h["n"], h["floor"]])
+    for s in bazaar["shops"]:
+        if s.get("name"): shops.append([s["name"], s.get("what") or "", s["e"], s["n"], s["h"]])
+    return {k: [[q[0], q[1], *(round(float(v)) for v in q[2:])] for q in v] for k, v in (("streets", streets.values()), ("food", food), ("shops", shops))}
+
+
 INDEX = json.loads((ROUTES / "index.json").read_text())
 TOWNS = {p["id"] for p in INDEX["places"] if not p.get("road")}
 
@@ -419,17 +452,10 @@ def main():
         turn, shift = rigid(p.crs, WORLD, p.at[::200, :2])
         thin = lambda path: [[round(float(v), 1) for v in p.at[i, :2]] for i in [*path[::20], path[-1]]]
         main_ = np.flatnonzero(p.way == 0)
-        views, town, fun = read(name, "views"), read(name, "town"), read(name, "fun")
-        where = lambda o: p.at[main_[min(len(main_) - 1, int(o["at_m"] / p.route["step_m"]))]] if o.get("street") is None else np.array(p.lanes["streets"][o["street"]]["points"][min(len(p.lanes["streets"][o["street"]]["points"]) - 1, int(o["at_m"] / p.lanes["streets"][o["street"]]["step_m"]))])
-        mark = lambda n, what, at, sec: {"name": n, "what": what, "e": round(float(at[0]), 1), "n": round(float(at[1]), 1), "h": round(float(at[2])), "section": sec}
-        sights = [mark(q["name"], "Mountain pass" if "Pass" in q["name"] else "Place on the road", where(q), "sight") for q in p.route["places"]]
-        sights += [mark(q["name"], f"Part of {p.region['town']}", where(q), "sight") for q in town["spots"]]
-        sights += [mark(q["name"], q.get("what") or "Temple", (q["e"], q["n"], q["h"]), "sight") for q in town["marks"]]
-        seen = set()
-        sights = [q for q in sights if not (q["name"] in seen or seen.add(q["name"]))]
         places.append({"id": name, "town": p.region["town"], "at": [round(turn, 7), round(float(shift[0]), 2), round(float(shift[1]), 2)],
-                       "box": [round(float(v)) for v in (*p.at[:, :2].min(0), *p.at[:, :2].max(0))], "main": thin(main_), "sights": sights,
+                       "box": [round(float(v)) for v in (*p.at[:, :2].min(0), *p.at[:, :2].max(0))], "main": thin(main_), "sights": sights(name),
                        "doors": {o: {"at": [round(float(v), 1) for v in p.at[d]], "to": {q: [round(c), thin(path)] for q, (c, path) in links[name][o]["to"].items()}} for o, d in doors.items()}})
+    (ROUTES / "names.json").write_text(json.dumps({name: names(name) for name in all_}, ensure_ascii=False, separators=(",", ":")))
     for name in all_:
         join(name, all_, links)
     knit(all_)

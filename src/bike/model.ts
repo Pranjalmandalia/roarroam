@@ -99,8 +99,8 @@ export class BikeModel {
     this.root.traverse((o) => { if (!(o instanceof T.Mesh)) return; o.geometry.dispose(); (o.material as T.MeshStandardMaterial).map?.dispose(); (o.material as T.Material).dispose(); });
   }
 
-  /** Leave the bike on its side stand, with nobody on it. */
-  park(on: boolean) { this.stand.visible = on; for (const l of this.arms) l.upper.visible = l.lower.visible = l.end.visible = !on; if (on) this.rider.visible = false; }
+  /** Leave the bike on its side stand, with nobody on it. eyes: seen by the rider, who would look into their own sleeves. */
+  park(on: boolean, eyes = false) { this.stand.visible = on; for (const l of this.arms) l.upper.visible = l.lower.visible = l.end.visible = !on; if (eyes) for (const l of this.arms) l.upper.visible = false; if (on) this.rider.visible = false; }
 
   /** Less to reflect inside a tunnel. */
   shade(share: number) { this.make.dim(share); }

@@ -15,7 +15,7 @@ Works on laptops, phones and tablets; best on a laptop in Chrome. The game draws
 ## How to play
 
 1. Press **Ride**. You start on the Ridge in Shimla. To start somewhere else, press **Change start**, click any place or road between Shimla and Sissu, then **Start here**.
-2. Press **N** for the map. Click any place or road, then **Start navigation**, or **Auto ride there** to sit back and watch. Where two roads lead there, the map shows both with their distance.
+2. Press **N** for the map. Search for a place, street or shop, or click any road, then **Start navigation**, or **Auto ride there** to sit back and watch. Where two roads lead there, the map shows both with their distance.
 3. Stop at a food stall and press **F** to eat. Press **G** for your ride card.
 4. The tunnel road has winter snow. The rest is as it looks in September.
 
@@ -30,12 +30,12 @@ Works on laptops, phones and tablets; best on a laptop in Chrome. The game draws
 | H | Horn | M | Sound on or off |
 | P | Pause | Esc | Settings |
 | V | Slow, fast or rash ride | B | Drone view |
-| X | Assisted or full manual steering | | |
-| Drag, or hold Q and E | Look round the bike | Scroll | Closer or further |
+| X | Assisted or full manual steering | L | Full screen |
+| Drag, or hold Q and E | Look round the bike, or left and right in the rider's view | Scroll | Closer or further |
 
 **Three ways to ride:** Slow uses the bike's real power, Fast doubles it, and Rash triples it and goes flat out wherever the road allows, on auto ride too.
 
-**☰ (or Esc)** pauses the ride and holds speed, steering, drone view, sound, the ride card and the full list of keys.
+**☰ (or Esc)** pauses the ride and holds speed, steering, drone view, full screen, sound, the garage, the ride card and the full list of keys.
 
 **Two ways to steer:** in Full manual only you steer, and if you let go the bike runs straight. Assisted follows bends for you when you let go.
 
@@ -47,13 +47,21 @@ On a phone or tablet: push the stick up to go, sideways to steer, and back to br
 
 ![The garage: bikes by company, colours and engine numbers](docs/garage.jpg)
 
-Press **Garage** on the start screen. It has 15 bikes grouped by the company whose bike each is modelled on, with its type, engine numbers and official colours. Each one rides by its own numbers. Pick a helmet and a rider too, with their body, hair and gear colours, and turn the bike to see it from any side. The bikes are our own unbranded drawings and RoarRoam is not connected with any of these companies.
+Press **Garage** on the start screen, or in the settings (Esc) in the middle of a ride. It has 15 bikes grouped by the company whose bike each is modelled on, with its type, engine numbers and official colours. Each one rides by its own numbers. Pick a helmet and a rider too, with their body, hair and gear colours, and turn the bike to see it from any side. The bikes are our own unbranded drawings and RoarRoam is not connected with any of these companies.
 
 ![All 15 bikes](docs/bikes.jpg)
 
 ![Riders, helmets and gear](docs/riders.jpg)
 
 ## What's new
+
+**1.5.0** (30 December 2026)
+- Garage in the middle of a ride: press Esc (or ☰ on a phone), then Garage. Change the bike, paint, helmet or gear and carry on from the same spot
+- The map search finds villages, streets, shops, stays and food stops in every town, says which town each is in, and can look at the whole map or only nearby
+- Auto ride now reaches each bike's own top speed on long straights, instead of stopping at about 153 km/h
+- Look left, right, up and down in the rider's view, also during auto ride
+- Full screen on a laptop: press L, or use the switch in the settings
+- The horn carries further, so cars ahead move aside when you ride yourself too
 
 **1.4.2** (30 December 2026)
 - The lakes are there: Gobind Sagar at Bilaspur and along the Sutlej, and Pandoh lake behind its dam, on the road and on the map

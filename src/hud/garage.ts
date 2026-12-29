@@ -33,11 +33,13 @@ const sheet = (f: Facts): [string, string][] => {
     ["Gearbox", `${f.gears}-speed, ${f.drive.toLowerCase()}`], ["Weight", `${f.weight} kg`], ["Seat height", `${f.seat} mm`], ["Fuel tank", `${f.tank} litres`], ["Top speed", `${f.guess ? "about " : ""}${f.top} km/h`]];
 };
 
-/** The start screen's garage: the bike with its paint and numbers, the helmet, and the rider's gear, seen from any side. Choices are kept for next time. */
+/** The garage, open from the start screen or in the middle of a ride: the bike with its paint and numbers, the helmet, and the rider's gear, seen from any side. Choices are kept for next time. */
 export class Garage {
   open = false;
   /** Looking at the bike alone, without the rider. */
   bare = true;
+  /** The screen it was opened from, and goes back to. */
+  private from = "menu";
   private kind: number;
   private colour: number;
   private paint = 0;
@@ -52,7 +54,7 @@ export class Garage {
     this.list(); this.wardrobe();
     this.row("garage-kinds", HELMETS.map((h) => h.name), (i) => { this.kind = i; this.show(); });
     this.row("garage-colours", COLOURS.map(([name]) => name), (i) => { this.colour = i; this.show(); }).forEach((b, i) => { b.style.background = css(COLOURS[i][1]); });
-    $("menu-garage").onclick = () => this.turn(true);
+    $("menu-garage").onclick = () => this.visit("menu");
     $("garage-done").onclick = () => this.turn(false);
     for (const part of PARTS) $(`garage-${part}`).onclick = () => this.look(part);
     addEventListener("keydown", (e) => { if (this.open && e.code === "Escape") this.turn(false); });
@@ -104,8 +106,10 @@ export class Garage {
     this.show();
   }
 
+  visit(from: "menu" | "hud") { this.from = from; this.turn(true); }
+
   private turn(open: boolean) {
-    this.open = open; $("garage").hidden = !open; $("menu").hidden = open;
+    this.open = open; $("garage").hidden = !open; $(this.from).hidden = open;
     if (open) this.look("bike"); else this.orbit.leave();
     this.moved();
   }

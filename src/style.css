@@ -41,11 +41,14 @@ kbd { font: inherit; font-size: 12px; font-weight: 700; padding: 1px 7px; border
 #panel h3 { margin: 16px 0 6px; font-size: 14px; font-weight: 600; color: #b9c8cf; }
 #panel button { min-height: 46px; padding: 0 12px; font-weight: 700; background: #22363f; color: #fff; }
 .choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
-#panel .choice button[aria-pressed="true"] { background: #fff; color: #14202a; }
+.choice[hidden] { display: none; }
+#atlas-where button { padding: 8px; font-size: 14px; font-weight: 700; background: #22363f; color: #fff; }
+:is(#panel, #atlas-side) .choice button[aria-pressed="true"] { background: #fff; color: #14202a; }
 #panel .switch { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 4px; background: none; padding: 0; }
 #panel .half + .half { margin-top: 12px; }
 #panel [hidden] { display: none; }
 #panel-more { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+#panel-garage { grid-column: 1 / -1; }
 #panel details { margin: 10px 0 0; font-size: 15px; }
 #panel summary { padding: 8px 0; font-weight: 700; cursor: pointer; }
 #panel dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 4px 0; font-size: 13px; }
@@ -88,7 +91,8 @@ body:has(#hud:not([hidden])) #credits span + span { display: none; }      /* the
 #atlas-side input { font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid #52666f; background: #1f323b; color: #fff; }
 #atlas-side input:focus-visible { outline: 3px solid #ffb547; }
 #atlas-found { display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
-#atlas-found button { text-align: left; padding: 8px 12px; background: #1f323b; color: #fff; }
+#atlas-found button { display: flex; flex-direction: column; text-align: left; padding: 8px 12px; background: #1f323b; color: #fff; }
+#atlas-found span { font-size: 13px; color: #b9c8cf; }
 #atlas h2 { margin: 6px 0 0; font-size: 24px; line-height: 1.15; }
 #atlas-facts { margin: 0 0 6px; font-size: 15px; }
 #atlas-side > button { padding: 12px 16px; font-weight: 700; background: #2a424d; color: #fff; }

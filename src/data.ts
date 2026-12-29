@@ -53,6 +53,9 @@ export interface Features {
   /** East, north, length, depth, angle, storeys (0 unknown), lowest and highest ground, and the way the front faces. */
   buildings: [number, number, number, number, number, number, number, number, number][];
   rivers: { width: number; points: [number, number, number][] }[];
+  /** Still water: its height, and strips one cell deep given as south edge, west end, east end. */
+  lakes: { level: number; rows: [number, number, number][] }[];
+  lake_cell: number;
 }
 
 export interface FunFile {

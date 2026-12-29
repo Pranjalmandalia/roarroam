@@ -23,6 +23,7 @@ export const off = ({ at: [turn, e, n] }: Site, x: number, y: number) => ({ e: (
 export class Sheet {
   readonly lines: { way: Route; box: Frame; path: Path2D }[];
   readonly water: { path: Path2D; width: number }[];
+  readonly lakes = new Path2D();
   readonly pois: Poi[] = [];
   private readonly trees = new Map<string, Tree>();
 
@@ -48,6 +49,7 @@ export class Sheet {
       for (const [e, n, h] of r.points) { if (h === null) { pen = false; continue; } if (pen) path.lineTo(e, n); else path.moveTo(e, n); pen = true; }
       return { path, width: r.width };
     });
+    for (const { rows } of features.lakes) for (const [s, w, e] of rows) this.lakes.rect(w, s, e - w, features.lake_cell);
   }
 
   /** The sheet of a place that is open. */

@@ -142,7 +142,7 @@ export class Scenery {
     this.grass = new T.InstancedMesh(cards([0, 1].map((i) => ({ at: [0, 0.45, 0], w: 1, h: 1, ry: i * 1.57 })), 0.95), leafy(grassPicture(), false), GRASS_MAX);
     this.grass.frustumCulled = false; this.grass.receiveShadow = true;
     this.group.add(this.grass);
-    this.rivers(features);
+    this.rivers(features); this.lakes(features);
     ground.onLoad = (t) => this.fill(t);
     ground.onDrop = (t) => this.clear(t);
   }
@@ -326,6 +326,34 @@ export class Scenery {
       g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(ids); g.computeVertexNormals();
       const m = new T.Mesh(g, water);
       m.position.set(oe, 0, -on); m.receiveShadow = true;
+      this.group.add(m);
+    }
+  }
+
+  /** Reservoirs: level sheets that reach into the shore, which hides their edge. */
+  private lakes(f: Features) {
+    if (!f.lakes.length) return;
+    const water = new T.MeshStandardMaterial({ color: 0x4d7f80, roughness: 0.22, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });      // seen from far, the lake bed must not flicker through
+    water.onBeforeCompile = (p) => {
+      p.uniforms.uNoise = { value: this.ground.noise };
+      p.vertexShader = p.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vLake;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLake = position.xz;");
+      p.fragmentShader = p.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vLake; uniform sampler2D uNoise;")
+        .replace("#include <map_fragment>", `
+          // Deep green when looked into, sky where it is seen at a flat angle, with darker patches where the wind touches it.
+          vec4 wide = texture2D(uNoise, vLake / 410.), fine = texture2D(uNoise, vLake / vec2(37., 23.) + wide.rg * .3);
+          float flat_ = pow(1. - abs(dot(normalize(vViewPosition), normalize(vNormal))), 4.), wind = smoothstep(.35, .7, wide.g * .65 + fine.r * .35);
+          diffuseColor.rgb = mix(vec3(.045, .15, .15), vec3(.33, .50, .60), flat_) * (.8 + wind * .35);`);
+    };
+    for (const { level, rows } of f.lakes) {
+      const pos: number[] = [], ids: number[] = [], [[on, oe]] = rows;
+      for (const [s, w, e] of rows) {
+        const v = pos.length / 3, n = s + f.lake_cell;
+        pos.push(w - oe, 0, on - s, e - oe, 0, on - s, e - oe, 0, on - n, w - oe, 0, on - n); ids.push(v, v + 1, v + 2, v, v + 2, v + 3);
+      }
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(ids); g.computeVertexNormals();
+      const m = new T.Mesh(g, water);
+      m.position.set(oe, level, -on); m.receiveShadow = true;
       this.group.add(m);
     }
   }

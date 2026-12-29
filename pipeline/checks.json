@@ -2,55 +2,55 @@
  {
   "check": "No gradient over 15%",
   "pass": true,
-  "detail": "steepest 10.1% at km 3.0; 6.8% of road is over 8%",
+  "detail": "steepest 13.6% at km 38.6; 34.0% of road is over 8%",
   "from_brief": true
  },
  {
   "check": "No height step over 5 cm between road samples",
   "pass": true,
-  "detail": "largest 2.5 cm, samples 0.25 m apart",
+  "detail": "largest 3.4 cm, samples 0.25 m apart",
   "from_brief": true
  },
  {
   "check": "Hairpin count matches source map",
   "pass": false,
-  "detail": "17 hairpins on both, 0 lost, 1 added; strict 140 degree cut-off gives map 12, road 17",
+  "detail": "38 hairpins on both, 7 lost, 8 added; strict 140 degree cut-off gives map 29, road 30",
   "from_brief": true
  },
  {
   "check": "Road stays on the map line",
   "pass": false,
-  "detail": "furthest map point 6.02 m from the road, median 0.19 m",
+  "detail": "furthest map point 4.06 m from the road, median 0.19 m",
   "from_brief": false
  },
  {
   "check": "No bend too tight for the road width",
   "pass": true,
-  "detail": "tightest centre-line radius 4.6 m at km 68.20, half width 3.5 m",
+  "detail": "tightest centre-line radius 4.4 m at km 52.49, half width 3.5 m",
   "from_brief": false
  },
  {
   "check": "Places in order",
   "pass": true,
-  "detail": "Ghanaharet 4.0 > Dharog 6.8 > Bangora 13.6 > Bharaighat 46.4 > Namhol 51.3 > Bilaspur 74.1 km",
+  "detail": "Ani 0.0 > Kamand 12.8 > Jalori Pass 30.7 > Shoja 36.3 > Jibhi 43.8 > Banjar 50.9 > Balichowki 62.4 > Aut 74.3 km",
   "from_brief": false
  },
  {
   "check": "Terrain tiles meet at their edges",
   "pass": true,
-  "detail": "525 tiles, largest gap 2 cm",
+  "detail": "507 tiles, largest gap 2 cm",
   "from_brief": false
  },
  {
   "check": "Ground never covers the road",
   "pass": true,
-  "detail": "0 of 74146 positions; worst -0.10 m above",
+  "detail": "0 of 74458 positions; worst -0.09 m above",
   "from_brief": false
  },
  {
   "check": "Road never floats more than 1 m, bridges and walls aside",
-  "pass": true,
-  "detail": "0 of 73844 positions; worst 0.50 m",
+  "pass": false,
+  "detail": "10 of 73829 positions; worst 1.42 m",
   "from_brief": false
  }
 ]

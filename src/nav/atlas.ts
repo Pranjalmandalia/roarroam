@@ -349,7 +349,8 @@ export class Atlas {
     const { at: [turn, e, n] } = sheet.site, { x, y } = this.view, { features, town } = sheet.pack;
     g.save();
     g.translate(this.canvas.clientWidth / 2, this.canvas.clientHeight / 2); g.scale(z, -z); g.translate(e - x, n - y); g.rotate(turn);
-    g.strokeStyle = "#5fa3c4";
+    g.strokeStyle = g.fillStyle = "#5fa3c4";
+    g.fill(sheet.lakes);
     for (const r of sheet.water) { g.lineWidth = Math.max(r.width, 1.4 / z); g.stroke(r.path); }
     if (z > 0.22) {
       const block = (x: number, y: number, a: number, b: number, turn: number, fill: string) => {

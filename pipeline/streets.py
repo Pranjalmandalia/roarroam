@@ -17,6 +17,7 @@ WIDTH = dict(trunk=7.0, trunk_link=6.0, primary=6.5, secondary=6.5, tertiary=5.6
 RANK = {k: i for i, k in enumerate(WIDTH)}
 PROPER = {"trunk", "trunk_link", "primary", "secondary", "tertiary"}
 STEP, HEADROOM = 2.0, 5.0
+CLEAR = 4.3                                             # metres from any deck down to the river bed, at least
 BURROW = 40                                        # shorter tunnels are left open to the sky
 GRADE = dict(trunk=.07, trunk_link=.09, primary=.09, secondary=.09, tertiary=.12)                # steepest slope by street type
 STIFF = dict(trunk=1500., trunk_link=600., primary=700., secondary=700., tertiary=250.)         # how much the heights are smoothed
@@ -310,6 +311,14 @@ def main():
                         bridges=[dict(from_m=round(a * step, 1), to_m=round(b * step, 1), river=o and o["name"], osm_way=i, **({"style": R.BRIDGES[i]} if i in R.BRIDGES else {})) for a, b, o, i in s["bridges"]],
                         **({"tunnels": [dict(name=w["tags"].get("name"), from_m=round(a * step, 1), to_m=round(b * step, 1), shed=False, maxspeed=None, osm_way=w["id"], portals=[]) for a, b, w in s["tunnels"]]} if s["tunnels"] else {}),
                         points=[[round(float(x), 2), round(float(y), 2), round(float(v), 3)] for (x, y), v in zip(s["p"], z)]))
+    # Some decks are held low by the streets they join. The river makes room there, deepest under the bridge.
+    for s, o in zip(streets, out):
+        for (a, b, over, _) in s["bridges"]:
+            if over:
+                d, k = cKDTree(over["p"]).query(s["p"][a:b + 1])
+                i, along = k[d.argmin()], chainage(over["p"])
+                dug = o["points"][a + int(d.argmin())][2] - CLEAR + .02 * np.maximum(0, np.abs(along - along[i]) - 30)
+                over["bed"] = np.minimum.accumulate(np.minimum(over["bed"], dug))
     if R.THROUGH:
         through(max((s for s in out if s["name"] == R.THROUGH["road"]), key=lambda s: len(s["points"])), nodes, ways)
     (OUT / "streets.json").write_text(json.dumps(dict(source="OpenStreetMap lines, names and bridges. Widths are generated.", streets=out,

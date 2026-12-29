@@ -1,6 +1,6 @@
 import { handheld } from "../input/touch";
 import * as T from "three";
-import { at, binary, json, type GroundFile, type TileInfo } from "../data";
+import { binary, blob, json, type GroundFile, type TileInfo } from "../data";
 import { snow } from "./snow";
 
 export const TILE = 512;
@@ -10,6 +10,11 @@ const MASK = 128, MOUTHS = 4;                       // tiles across the mask of 
 const FAR_TILES = [2600, 1700, 1100];
 
 export interface Tile { info: TileInfo; z: Float32Array; cell: number; mesh?: T.Mesh; stride: number; scenery?: T.Object3D }
+
+async function picture(file: string): Promise<T.Texture> {
+  const here = URL.createObjectURL(await blob(file));
+  try { return await new T.TextureLoader().loadAsync(here); } finally { URL.revokeObjectURL(here); }
+}
 
 /** Streams 512 m terrain tiles around the rider, with one coarse grid for the distant mountains. */
 export class Ground {
@@ -45,19 +50,19 @@ export class Ground {
   get nearBox() { return this.box.near; }
 
   async load(): Promise<void> {
-    const picture = async (file: string, wrap: T.Wrapping, colour = false) => {
-      const t = await new T.TextureLoader().loadAsync(at(file));
+    const tiled = async (file: string, wrap: T.Wrapping, colour = false) => {
+      const t = await picture(file);
       t.wrapS = t.wrapT = wrap; t.anisotropy = 8;
       if (colour) t.colorSpace = T.SRGBColorSpace;
       return t;
     };
-    const [rock, shape, turf, scree, screeShape, relief] = await Promise.all([picture("rock-color.jpg", T.RepeatWrapping, true), picture("rock-shape.jpg", T.RepeatWrapping),
-      picture("turf.jpg", T.RepeatWrapping),
-      picture("scree.jpg", T.RepeatWrapping, true), picture("scree-shape.jpg", T.RepeatWrapping), picture("relief.jpg", T.MirroredRepeatWrapping)]);
+    const [rock, shape, turf, scree, screeShape, relief] = await Promise.all([tiled("rock-color.jpg", T.RepeatWrapping, true), tiled("rock-shape.jpg", T.RepeatWrapping),
+      tiled("turf.jpg", T.RepeatWrapping),
+      tiled("scree.jpg", T.RepeatWrapping, true), tiled("scree-shape.jpg", T.RepeatWrapping), tiled("relief.jpg", T.MirroredRepeatWrapping)]);
     this.pictures = { rock, shape, turf, scree, screeShape, relief };
     const [index, box, cover, near, far] = await Promise.all([
       json<{ tiles: TileInfo[] }>("terrain/index.json"), json<GroundFile>("ground.json"), binary("cover.bin"),
-      new T.TextureLoader().loadAsync(at("ground-near.jpg")), new T.TextureLoader().loadAsync(at("ground-far.jpg"))]);
+      picture("ground-near.jpg"), picture("ground-far.jpg")]);
     this.index = index.tiles; this.box = box; this.cover = new Uint8Array(cover);
     for (const t of [near, far]) { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; }
     this.maskAt = { e: -(MASK / 2) * TILE, n: -(MASK / 2) * TILE, size: MASK };
@@ -114,7 +119,7 @@ export class Ground {
           float lum = dot(sat, vec3(.3, .55, .15));
           // The satellite picture is dark and already shaded by the sun: lift it and flatten its shadows.
           vec3 ground = sat / (lum + .001) * (.035 + pow(lum, .78) * .60);
-          ground = mix(ground, vec3(dot(ground, vec3(.3, .55, .15))), .12);
+          ground = mix(ground, vec3(dot(ground, vec3(.3, .55, .15))), .26);
           ground *= mix(vec3(1.), vec3(.84, 1.05, .80), smoothstep(-.06, .04, sat.g - sat.r) * (1. - smoothstep(.45, .7, lum)));   // September grass
           vec4 a = texture2D(uNoise, en / 128.), b = texture2D(uNoise, en / 16.);
           float closeUp = 1. - smoothstep(60., 420., dist); bool near_ = dist < 430.;             // fine detail is only read where it can be seen
@@ -137,21 +142,33 @@ export class Ground {
           rock = mix(rock, rock * vec3(.72, .82, .60), green * .7);
           vec3 bumps = mix(vec3(s1.r * 2. - 1., s1.g * 2. - 1., 0.), vec3(0., s2.g * 2. - 1., s2.r * 2. - 1.), turn);
 
-          // Low plants: every clump is lit and shaded on its own.
-          vec2 lay = mix(en, mix(w1, w2, turn), step(.22, tilt));             // laid on from the side on steep banks
-          vec3 turf = vec3(.5), turf2 = vec3(.5); vec4 c = vec4(.5);
-          if (near_) { turf = texture2D(uTurf, lay / 4.).rgb; turf2 = texture2D(uTurf, turned / 11.).rgb; c = texture2D(uNoise, en / 2.); }
-          float clumps = 1. - smoothstep(25., 160., dist);
+          // Low plants: every clump is lit and shaded on its own. On steep banks pictures are laid on from the side, or they would smear.
+          float steep = smoothstep(.17, .27, tilt), side = smoothstep(.35, .65, way.x / (way.x + way.z + .001));
+          #define LAID(tex, size) mix(texture2D(tex, en / size).rgb, mix(texture2D(tex, w1 / size).rgb, texture2D(tex, w2 / size).rgb, side), steep)
+          vec3 turf = vec3(.5), turf2 = vec3(.5);
+          if (near_) { turf = LAID(uTurf, 4.); turf2 = texture2D(uTurf, turned / 11.).rgb; }
+          // Two sizes of tufts take turns, so a bank does not look knitted. Right by the road real grass stands on the ground, which stays calm.
+          if (near_ && steep > .004) turf = mix(turf, LAID(uTurf, 9.7), smoothstep(.38, .62, texture2D(uNoise, turned / 41.).g * .6 + b.r * .4) * steep);
+          float clumps = (1. - smoothstep(25., 160., dist)) * mix(.45, 1., smoothstep(8., 45., dist));
           ground *= mix(1., (.30 + 1.25 * turf.b) * (.55 + .85 * turf2.b), mix(.25, 1., clumps) * closeUp);
-          ground = mix(ground, vec3(.125, .165, .055) * (.4 + 1.25 * turf.b) * (.7 + .6 * b.g), green * closeUp * smoothstep(.16, .3, tilt) * .75);
+          ground = mix(ground, vec3(.125, .165, .055) * (.55 + .95 * turf.b) * (.45 + .9 * b.g + .3 * (a.r - .5)), green * closeUp * smoothstep(.16, .3, tilt) * .75);
+          // Further off the tufts blur together: bigger ones and dark patches of scrub carry on to where the satellite picture is sharp enough.
+          float mid = smoothstep(50., 220., dist) * (1. - smoothstep(2500., 7000., dist));
+          vec3 mid1 = vec3(.5), mid2 = vec3(.5);
+          if (mid > .004) {
+            mid1 = texture2D(uTurf, turned / 31.).rgb; mid2 = texture2D(uTurf, en / 137.).rgb;
+            float scrub = smoothstep(.53, .60, texture2D(uNoise, turned / 83.).g * .5 + texture2D(uNoise, en / 23.).r * .3 + mid1.b * .2) * smoothstep(3900., 3500., vSpot.y);
+            ground *= mix(1., (.30 + 1.25 * mid1.b) * (.42 + 1.05 * mid2.b), mid * .85);
+            ground = mix(ground, vec3(.050, .072, .030) * (.5 + mid1.b), scrub * mid * .6);
+          }
           // Rusty autumn plants on the high moor.
-          float rust = smoothstep(3500., 3750., vSpot.y) * smoothstep(.50, .64, b.b * .4 + turf2.b * .3 + c.r * .3);
+          float rust = smoothstep(3500., 3750., vSpot.y) * smoothstep(.50, .60, texture2D(uNoise, turned / 173.).g * .4 + texture2D(uNoise, en.yx / 61.).r * .35 + turf2.b * .25);      // sizes and turns that never line up into a grid
           ground = mix(ground, vec3(.105, .046, .032) * (.3 + 1.4 * turf.b), rust * closeUp * .75);
           ground = mix(ground, ground * vec3(1.12, 1.03, .78), closeUp * a.a * .5);
           // Loose stones gather below the rock and in bare patches higher up.
           float loose = max(smoothstep(.13, .24, tilt + (b.g - .5) * .14) * (1. - green), smoothstep(.60, .72, b.g * .5 + a.b * .5) * high * .8) * (1. - cliff);
           vec3 stones = vec3(.4), lump = vec3(.5);
-          if (loose > .004) { stones = texture2D(uScree, lay / 3.).rgb * 1.5; lump = texture2D(uScreeShape, lay / 3.).rgb; }
+          if (loose > .004) { stones = LAID(uScree, 3.) * 1.5; lump = LAID(uScreeShape, 3.); }
           ground = mix(ground, stones, loose * mix(.35, 1., closeUp) * smoothstep(.15, .5, lump.b + b.r * .35));
           // Break up the 10 m and 30 m pixels with scrub, scree and gullies at a distance.
           float veins = (lie.b - .5) * .9 + (gully.b - .5) * .7 + (rill.b - .5) * .55;
@@ -161,6 +178,7 @@ export class Ground {
           ground *= mix(1., .55 + .45 * smoothstep(.0, .35, mix(s1.b, s2.b, turn)), cliff * closeUp);
           face = normalize(face + cliff * bumps * 1.1 * (1. - smoothstep(150., 500., dist))
             + loose * clumps * vec3(lump.r * 2. - 1., 0., 1. - lump.g * 2.) * .8
+            + (1. - cliff) * mid * (vec3(mid1.r * 2. - 1., 0., 1. - mid1.g * 2.) * .6 + vec3(mid2.r * 2. - 1., 0., 1. - mid2.g * 2.) * .5)
             + (1. - cliff) * (1. - loose) * clumps * (vec3(turf.r * 2. - 1., 0., 1. - turf.g * 2.) * .75 + vec3(turf2.r * 2. - 1., 0., 1. - turf2.g * 2.) * .35));
           diffuseColor.rgb *= ground;`)
         .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(face, 0.)).xyz);");

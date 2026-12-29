@@ -1,6 +1,7 @@
 import { touching, words } from "../input/touch";
 import type { Bike } from "../bike/physics";
 import { at, clamp, type BazaarFile, type Box, type Features, type Sign, type GroundFile, type StreetsFile, type TownFile } from "../data";
+import { url } from "../files";
 import type { Route } from "../world/route";
 import type { Stop } from "../world/stops";
 import type { View } from "../world/views";
@@ -41,7 +42,7 @@ export class Atlas {
     private readonly features: Features, lanes: StreetsFile, ground: GroundFile, stops: Stop[], jokes: Sign[], views: View[], private readonly closed: (go: Leave, at: { name: string; way: Route; s: number }) => void) {
     for (const [file, box] of [["ground-far.jpg", ground.far], ["ground-near.jpg", ground.near]] as const) {
       const image = new Image();
-      image.onload = () => this.ask(); image.src = at(file); this.pictures.push({ image, box });
+      image.onload = () => this.ask(); image.src = url(at(file)); this.pictures.push({ image, box });
     }
     for (const way of streets.ways) for (const p of way.file.places) { const q = way.at(p.at_m); this.pois.push({ name: p.name, what: p.name.includes("Pass") ? "Mountain pass" : p.name.includes("portal") ? "Tunnel entrance" : "Place on the road", e: q.e, n: q.n, h: p.height_m, section: "sight" }); }
     for (const s of stops) this.pois.push({ name: s.name, what: `Stop here for ${s.dish.name}. ${s.real ? "Real place on OpenStreetMap, menu made up" : "Stall made up for the game"}`, e: s.e, n: s.n, h: s.h, section: "food" });

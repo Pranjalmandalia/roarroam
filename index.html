@@ -10,18 +10,28 @@
   </head>
   <body>
     <canvas id="view" aria-label="The road ahead"></canvas>
-    <main id="menu">
+    <main id="menu" class="loading">
       <div>
         <h1>RoarRoam</h1>
         <p id="intro"></p>
       </div>
       <div>
+        <div id="loading" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100">
+          <svg viewBox="0 0 400 74" aria-hidden="true"><path d="M3 70 52 56 78 61 128 40 160 47 214 26 246 34 300 12 328 20 397 4" pathLength="1" /><path d="M3 70 52 56 78 61 128 40 160 47 214 26 246 34 300 12 328 20 397 4" pathLength="1" /></svg>
+          <p id="loading-text" role="status">Loading</p><p id="loading-line"></p>
+        </div>
         <p id="from"></p>
-        <div id="start"><button id="go" disabled>Loading the valley</button><button id="menu-map">Choose start on map</button><button id="snow" role="switch" aria-checked="false">Snow at the tunnel</button><button id="menu-card" hidden>Ride card</button></div>
-        <p class="keys">W throttle, S brake (hold when stopped to reverse), U turn around, Space rear brake, A and D steer. C camera, B drone view, N map, Z zoom the small map, T auto ride, V slow or fast ride, H horn, F eat, G ride card, M sound, R back to the lane, P pause, Esc menu.</p>
-        <p class="thumbs">Push the stick up to go and sideways to steer. Pull it back to brake, and hold it there to reverse. Tap the small map to choose where to go.</p>
+        <div id="start"><button id="go" disabled>Ride</button><button id="menu-map">Choose start on map</button><button id="menu-garage">Garage</button><button id="snow" role="switch" aria-checked="false">Snow at the tunnel</button><button id="menu-card" hidden>Ride card</button></div>
+        <p class="keys">W throttle, S brake (hold when stopped to reverse), U turn around, Space rear brake, A and D steer. C camera, B drone view, drag or hold Q and E to look round the bike, scroll to zoom, N map, Z zoom the small map, T auto ride, V slow, fast or rash ride, H horn, F eat, G ride card, M sound, R back to the lane, P pause, Esc menu.</p>
+        <p class="thumbs">Push the stick up to go and sideways to steer. Pull it back to brake, and hold it there to reverse. Tap the small map to choose where to go. Drag anywhere else to look round the bike, and pinch to zoom.</p>
       </div>
     </main>
+    <div id="garage" role="dialog" aria-label="Garage" hidden>
+      <div role="tablist"><button id="garage-bike" role="tab">Bike</button><button id="garage-helmet" role="tab">Helmet</button><button id="garage-done">Done</button></div>
+      <nav id="garage-bikes" aria-label="Bikes by company"></nav>
+      <div id="garage-of-bike"><h2 id="garage-name"></h2><p id="garage-kind"></p><div id="garage-paints" class="dots"></div><p id="garage-paint"></p><dl id="garage-specs"></dl></div>
+      <div id="garage-of-helmet" hidden><div id="garage-kinds" class="kinds"></div><div id="garage-colours" class="dots"></div><p id="garage-colour"></p></div>
+    </div>
     <div id="hud" hidden>
       <div id="dash">
         <div><span id="speed">0</span> km/h <b id="gear">1</b></div>
@@ -30,7 +40,7 @@
       </div>
       <div id="gps"><canvas id="map"></canvas><div id="next"></div><div id="done"></div></div>
       <button id="leave" data-key="Escape">Menu</button>
-      <div id="corner"><div id="camera">Chase</div><div id="fps"></div><button id="auto" role="switch" aria-checked="false">Auto ride <kbd>T</kbd></button><button id="drone" role="switch" aria-checked="false">Drone view <kbd>B</kbd></button><button id="pace"><span>Slow</span><span>Fast</span> <kbd>V</kbd></button></div>
+      <div id="corner"><div id="camera">Chase</div><div id="fps"></div><button id="auto" role="switch" aria-checked="false">Auto ride <kbd>T</kbd></button><button id="drone" role="switch" aria-checked="false">Drone view <kbd>B</kbd></button><button id="pace"><span>Slow</span><span>Fast</span><span>Rash</span> <kbd>V</kbd></button></div>
       <div id="guide" hidden><span id="guide-arrow" aria-hidden="true"></span><div><div id="guide-turn"></div><div id="guide-left"></div></div></div>
       <div id="touch">
         <div id="stick" role="img" aria-label="Stick: up to go, down to brake, sideways to steer"><div><i></i></div></div>

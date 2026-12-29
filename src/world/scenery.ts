@@ -69,6 +69,8 @@ export class Scenery {
               #endif
               #include <project_vertex>`);
         }
+        // A tree drawn as a picture has no shadows of its own: darken it towards the foot and the edges, as the full models are.
+        if (fade) s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb *= vec3(.94, 1.05, .86) * mix(.32, .78, vMapUv.y * vMapUv.y * .5 + vMapUv.y * .5) * (1. - .35 * abs(vMapUv.x * 2. - 1.));");
         // Leaves are lit by their outward direction on both faces, and glow a little when lit from behind.
         s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;");
       };
@@ -289,14 +291,14 @@ export class Scenery {
       if (h === undefined) continue;
       if (snow.on && snow.at(e, n, h) > 0.3) continue;
       const cover = this.ground.coverAt(e, n), high = clamp((h - 3300) / 500, 0, 1);
-      if (dry > mix(1, 0.3, high) || (cover === 60 && dry > 0.25) || (cover === 50 && dry > 0.35)) continue;
+      if (dry > mix(1, 0.3, high) || (cover === 60 && dry > (h < 3300 ? 0.75 : 0.25)) || (cover === 50 && dry > 0.35)) continue;
       const steepest = h < 3300 ? 1.8 : 0.8;
       if (Math.abs((this.ground.height(e + 1, n) ?? h) - h) > steepest || Math.abs((this.ground.height(e, n + 1) ?? h) - h) > steepest) continue;
       if (this.route.clearance(e, n) < 0.55 + size * 0.5) continue;
       const s = (0.16 + size * size * 0.42) * mix(1, 0.5, high);
       o.position.set(e, h - 0.03, -n); o.rotation.set(0, turn * 6.28, 0); o.scale.set(s * 1.3, s, s * 1.3); o.updateMatrix();
       at.push(...o.matrix.elements);
-      if (high > 0.55 && turn > 0.45) c.setRGB(1.25, 0.6, 0.42); else c.setRGB(0.9 + dry * 0.35, 1, 0.75);
+      if (high > 0.55 && turn > 0.45) c.setRGB(1.25, 0.6, 0.42); else c.setRGB(0.60 + dry * 0.34, 0.86, 0.56);
       c.multiplyScalar(0.75 + size * 0.3);
       color.push(c.r, c.g, c.b);
     }

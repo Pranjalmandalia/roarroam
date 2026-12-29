@@ -179,10 +179,11 @@ export class Road {
   private bank(k: number, from: number, to: number, d: number): T.Mesh | undefined {
     const { file } = this.route, on = (list: { from_m: number; to_m: number }[], s: number, past: number) => list.some((r) => s > r.from_m - past && s < r.to_m + past);
     const rails = file.barriers.filter((r) => (r.side === "left") === d < 0), bridges = file.segments.filter((g) => g.bridge);
+    const stones = this.signs.filter((g) => g.type === "km_stone" && (g.side === "right") === d > 0).map((g) => ({ from_m: g.at_m, to_m: g.at_m }));      // kept clear, to be read
     let any = false;
     const m = this.strip(k, from, to, (s) => {
       const q = this.route.at(s), x = q.half + 1.4, wave = Math.sin(s * 0.31 + d) * 0.3 + Math.sin(s * 0.083 + d * 2) * 0.45 + Math.sin(s * 1.7) * 0.12;
-      const room = on(bridges, s, 5) || on(file.tunnels ?? [], s, 42) ? 0 : this.room!(q.e + q.tn * x * d, q.n - q.te * x * d, q.h);
+      const room = on(bridges, s, 5) || on(stones, s, 3.5) || on(file.tunnels ?? [], s, 42) ? 0 : this.room!(q.e + q.tn * x * d, q.n - q.te * x * d, q.h);
       const top = room * Math.max(0.15, 0.62 + wave * 0.4) * (on(rails, s, 2) ? 0.55 : 1);
       any ||= top > 0.1;
       return ([[0.42, -0.12], [0.62, top * 0.62], [1.1, top], [1.7, top * 0.85], [2.5, top * 0.35 - 0.1], [3.3, -0.45]] as const).map(([a, h]): [number, number] => [d * (q.half + a), top > 0.1 ? h : -0.7]);
@@ -233,7 +234,7 @@ export class Road {
     const q = this.route.at(g.at_m), low = kind === "stone", hand = g.side === "right" ? 1 : -1, small = kind === "fun" && q.half < 2.75 ? 0.72 : 1;
     const off = hand * (q.half + (low ? 0.75 : kind === "fun" ? (small < 1 ? 1.5 : 2.1) : 1.5));
     const node = new T.Group();
-    node.position.set(q.e + q.tn * off - o.e, q.h - 0.1, -(q.n - q.te * off - o.n));
+    node.position.set(q.e + q.tn * off - o.e, q.h - (low ? 0.26 : 0.1), -(q.n - q.te * off - o.n));
     node.rotation.y = Math.atan2(-q.te, q.tn) + (hand > 0 ? Math.PI : 0); node.scale.setScalar(small);      // face the riders who have it on their left
     const face = new T.Mesh(new T.PlaneGeometry(p.w, p.h), p.mat);
     face.position.y = low ? p.h / 2 : 1.7 + p.h / 2; face.castShadow = true;

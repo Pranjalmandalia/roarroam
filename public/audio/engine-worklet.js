@@ -1,5 +1,6 @@
-// Single-cylinder four-stroke, worked out live from its crank angle. No recordings.
-// One cycle is 720 degrees: power 0-180, exhaust 180-360, intake 360-540, compression 540-720.
+// Four-stroke engine of one, two or three cylinders, worked out live from its crank angle. No recordings.
+// One cycle of a cylinder is 720 degrees: power 0-180, exhaust 180-360, intake 360-540, compression 540-720.
+const ONE = [140];
 const TAU = Math.PI * 2;
 
 /** Rings at one frequency. */
@@ -14,14 +15,18 @@ export class Engine {
     this.jog = 1; this.push = 0.3; this.t = 1; this.bang = 0; this.pop = 0; this.tick = 0; this.whine = 0;
     this.pipe = new Float32Array(1024); this.at = 0; this.back = 0;
     this.dc = 0; this.soft = 0; this.soft2 = 0; this.wind = [0, 0, 0, 0]; this.road = 0; this.gust = 0; this.gustTo = 0; this.stones = 0;
-    this.low = new Ring(rate, 92, 1.6); this.mid = new Ring(rate, 215, 1.4); this.high = new Ring(rate, 640, 1.1);
+    this.size(398);
     this.air = new Ring(rate, 480, 1.3); this.metal = new Ring(rate, 3400, 2.2);
     this.seed = 1;
   }
+  /** Bigger engines have wider pipes and larger silencers, which ring lower. */
+  size(cc) { const k = (398 / cc) ** 0.22, { rate } = this; this.cc = cc; this.low = new Ring(rate, 92 * k, 1.6); this.mid = new Ring(rate, 215 * k, 1.4); this.high = new Ring(rate, 640 * k, 1.1); }
   noise() { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) | 0; return this.seed / 2147483648; }
 
-  /** p: rpm, throttle, speed (m/s), gravel, on, near (0 to 1). */
+  /** p: rpm, throttle, speed (m/s), gravel, on, near (0 to 1); fires, the crank angles of the exhaust bursts; cc. */
   render(left, right, p) {
+    const fires = p.fires ?? ONE, many = fires.length, loud = many ** -0.45;
+    if (p.cc && p.cc !== this.cc) this.size(p.cc);
     const dt = 1 / this.rate, ease = 1 - Math.exp(-dt / 0.02), slow = 1 - Math.exp(-dt / 0.08), reach = Math.round(this.rate * 0.0036);
     for (let i = 0; i < left.length; i++) {
       this.rpm += (p.rpm - this.rpm) * ease; this.throttle += (p.throttle - this.throttle) * ease;
@@ -31,21 +36,21 @@ export class Engine {
 
       // The crank slows against compression and jumps after each firing, most of all at idle.
       const was = this.angle;
-      this.angle += rpm * 6 * dt * this.jog * (1 + 0.16 * idle * Math.sin((this.angle / 720) * TAU));
+      this.angle += rpm * 6 * dt * this.jog * (1 + (0.16 / many) * idle * Math.sin((this.angle / 720) * TAU));
       if (this.angle >= 720) {
-        this.angle -= 720; this.fires++;
+        this.angle -= 720;
         this.jog = 1 + idle * 0.045 * this.noise();
         this.push = (0.30 + 0.70 * throttle) * (1 + this.noise() * (0.05 + 0.16 * idle));
         this.pop = throttle < 0.05 && rpm > 3300 && this.noise() > 0.72 ? 0.7 + 0.8 * Math.abs(this.noise()) : 0;   // unburnt fuel going off in the pipe
         this.tick = 1;
       }
-      if (was < 140 && this.angle >= 140) { this.t = 0; this.bang = this.push + this.pop; }
+      for (const at of fires) if (was < at && this.angle >= at) { this.fires++; this.t = 0; this.bang = (this.push + this.pop) * loud; if (at !== fires[0]) this.tick = 0.8; }
       if ((was < 355 && this.angle >= 355) || (was < 545 && this.angle >= 545)) this.tick = 0.6;                    // valves closing
 
       // Pressure leaving the exhaust valve: a sharp burst, then the piston pushing out the rest.
       const a = 0.0011 - 0.0004 * Math.min(1, rpm / 9000), n = this.noise();
       const burst = this.bang * (this.t / a) * Math.exp(1 - this.t / a);
-      const rest = this.angle > 180 && this.angle < 360 ? Math.sin(((this.angle - 180) / 180) * Math.PI) * 0.16 * this.push : 0;
+      const rest = this.angle > 180 && this.angle < 360 ? Math.sin(((this.angle - 180) / 180) * Math.PI) * 0.16 * this.push * loud : 0;
       this.t += dt;
       const out = burst * (1 + n * (0.10 + 0.35 * throttle + this.pop * 0.5)) + rest;
       // The pulse runs down the pipe and part of it returns upside down.

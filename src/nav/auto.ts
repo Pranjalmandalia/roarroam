@@ -4,7 +4,7 @@ import type { Streets } from "../world/streets";
 import type { Nav } from "./nav";
 import type { Traffic } from "./traffic";
 
-const G = 9.81, AHEAD = 90;                     // points of the route looked at, about 2 m apart
+const G = 9.81, AHEAD = 90, OVER = 0.6;         // points of the route looked at, about 2 m apart; a deep lean, radians
 
 /** An unhurried rider: keeps left, slows early for bends, follows traffic and passes only when the road is clear. */
 export class Auto {
@@ -47,9 +47,14 @@ export class Auto {
     if (Math.abs(off) > 1.75) { if (b.speed < 2) b.turnBack(); return rest; }
 
     const { mode } = b, cruise = this.streets.pace(b.way, b.s).cruise * mode.cruise;
-    let speed = cruise;
-    for (let i = 0; i < p.length; i++) speed = Math.min(speed, Math.sqrt(mode.bend / Math.max(bend[i], 1e-4) + 2 * mode.brake * Math.max(0, far[i] - 2)));
-    if (this.nav.left < 120) speed = Math.min(speed, Math.sqrt(2 * 1.2 * Math.max(0, this.nav.left - 3)));      // roll to a stop at the goal
+    let safe = Infinity;                          // what the bends, the sight ahead and the goal allow
+    for (let i = 0; i < p.length; i++) {
+      const a = Math.max(0, i - 1), c = Math.min(p.length - 1, i + 1), left = te[a] * tn[c] - tn[a] * te[c] > 0 ? p[i].half * 0.5 - this.shift : 0;      // the left lane is the tight one in a left bend
+      safe = Math.min(safe, Math.sqrt(mode.bend / Math.max(bend[i] / Math.max(0.3, 1 - bend[i] * left), 1e-4) + 2 * mode.brake * Math.max(0, far[i] - 2 - b.speed * mode.early)));
+    }
+    safe = Math.min(safe, Math.sqrt(25 + 2 * mode.brake * far[far.length - 1]));      // never faster than it can slow down in the road it sees
+    if (this.nav.left < 120) safe = Math.min(safe, Math.sqrt(2 * 1.2 * Math.max(0, this.nav.left - 3)));      // roll to a stop at the goal
+    let speed = Math.min(cruise, safe);
 
     // Read the traffic along the route.
     const side = (i: number, x: number, y: number) => x * tn[i] - y * te[i];
@@ -77,24 +82,28 @@ export class Auto {
     // Pass a slower vehicle only on a wide, straight, empty stretch.
     let straight = true;
     for (let i = 0; i < p.length && far[i] < 85; i++) if (bend[i] > mode.blind) { straight = false; break; }
-    if (!this.passing) this.passing = straight && coming > 165 && slowGap < 14 + b.speed * 0.9 && slow < cruise - 2 && p[0].half > 2.6 && b.speed > 2 && this.nav.left > 200;
-    else if (!beside && (slowGap > 30 || coming < 80 || !straight)) this.passing = false;
+    const close = 14 + b.speed * mode.eager;
+    if (!this.passing) this.passing = straight && coming > mode.clear && slowGap < close && slow < cruise - 2 && p[0].half > 2.6 && b.speed > 2 && this.nav.left > 200;
+    else if (!beside && (slowGap > Math.max(30, close + 6) || coming < mode.clear / 2 || !straight)) this.passing = false;
     if (this.passing) this.traffic.asked = 0.5;
     const want = this.passing ? p[0].half * 0.5 + 0.1 : 0;
     this.shift += clamp(want - this.shift, -mode.swerve * dt, mode.swerve * dt);
-    if (this.passing && !held && this.shift > p[0].half * 0.4) speed = Math.max(speed, Math.min(cruise + 2.5, slow + mode.pass));
+    if (this.passing && !held && this.shift > p[0].half * 0.4) speed = Math.min(safe, Math.max(speed, Math.min(cruise + 2.5, slow + mode.pass)));
 
     // Steer for a point a little ahead in the lane.
-    const reach = 4 + b.speed * 0.75;
-    let k = 1;
+    // In a tight bend the point is closer, or the bike would cut across the inside.
+    let reach = 4 + b.speed * 0.75, k = 1;
+    for (let i = 0; i < p.length && far[i] < reach; i++) reach = Math.min(reach, Math.max(4, b.speed * 0.4, Math.sqrt(2.4 / Math.max(bend[i], 1e-4))));
     while (k < p.length - 1 && far[k] < reach) k++;
     const lane = -p[k].half * 0.5 + this.shift, x = p[k].e + tn[k] * lane - b.e, y = p[k].n - te[k] * lane - b.n;
     const l = Math.max(2.5, Math.hypot(x, y)), angle = Math.atan2(x, y) - b.heading, turn = (2 * Math.sin(Math.atan2(Math.sin(angle), Math.cos(angle)))) / l;
     const lean = Math.atan((b.speed * turn * Math.max(b.speed, 1.6)) / G);
 
+    // Leaned right over there is no grip to spare: ease off until the bike stands up again.
+    if (Math.abs(lean) > OVER) speed = Math.min(speed, b.speed * Math.sqrt(Math.tan(OVER) / Math.tan(Math.min(1.5, Math.abs(lean)))));
     const miss = speed - b.speed, ease = 1 - Math.exp(-dt * 6);
     this.throttle += (clamp(miss * 0.3 + (speed > 0.5 ? 0.12 + Math.max(0, b.grade) * 5 : 0), 0, 0.85) - this.throttle) * ease;
-    this.brake += (clamp((-miss - 0.35) * 0.16 + (speed < 0.3 ? 0.15 : 0), 0, 0.9) - this.brake) * (miss < -3 ? 1 : ease);
+    this.brake += (clamp((-miss - 0.35) * mode.bite + (speed < 0.3 ? 0.15 : 0), 0, 0.9) - this.brake) * (miss < -3 ? 1 : ease);
     return { throttle: this.brake > 0.03 ? 0 : this.throttle, front: this.brake, rear: this.brake * 0.5, steer: 0, lean };
   }
 }

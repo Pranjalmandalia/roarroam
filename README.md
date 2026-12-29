@@ -6,7 +6,7 @@ Ride a motorcycle on real Himalayan roads, in your browser. All of Manali, the o
 
 ## Play
 
-**[Play in the browser](https://pranjalmandalia.github.io/roarroam/)**: nothing to install. The first load is about 23 MB.
+**[Play in the browser](https://pranjalmandalia.github.io/roarroam/)**: nothing to install. It starts after about 11 MB, and the rest of the road arrives as you ride.
 
 **[Download RoarRoam.html](https://github.com/Pranjalmandalia/roarroam/releases/latest/download/RoarRoam.html)** (40 MB) to play without internet: double-click the file.
 
@@ -29,9 +29,12 @@ Works on laptops, phones and tablets; best on a laptop in Chrome. The game draws
 | R | Back to the lane | G | Ride card |
 | H | Horn | M | Sound on or off |
 | P | Pause | Esc | Menu |
-| V | Slow or fast ride | B | Drone view |
+| V | Slow, fast or rash ride | B | Drone view |
+| Drag, or hold Q and E | Look round the bike | Scroll | Closer or further |
 
-On a phone or tablet: push the stick up to go, sideways to steer, and back to brake. Hold it back when stopped to reverse. **Turn** turns around, **Lane** puts you back on the road, **View** changes the camera, and a tap on the small map opens the full one. Holding the phone sideways shows more of the road.
+**Garage** on the start screen: 15 bikes grouped by the company whose bike each is modelled on, with its type, engine numbers and official colours. Each one rides by its own numbers. Pick a helmet too, and turn the bike to see it from any side. The bikes are our own unbranded drawings and RoarRoam is not connected with any of these companies.
+
+On a phone or tablet: push the stick up to go, sideways to steer, and back to brake. Hold it back when stopped to reverse. **Turn** turns around, **Lane** puts you back on the road, **View** changes the camera, dragging the picture looks round the bike and pinching zooms, and a tap on the small map opens the full one. Holding the phone sideways shows more of the road.
 
 ![The Atal Tunnel](docs/tunnel.jpg)
 
@@ -66,7 +69,7 @@ Pushing a tag like `v1.0.0` publishes both (`.github/workflows/publish.yml`).
 The game code knows no place names. Everything about one route is a folder of data in `public/routes/`.
 
 - `src/game/`: loads a route pack, sets picture quality to hold the frame rate, runs the cameras
-- `src/bike/`, `src/audio/`: how the bike rides, looks and sounds
+- `src/bike/`, `src/audio/`: how the bike rides, looks and sounds. Each bike has one id with two halves: how it rides in `src/bike/specs.ts` and how it looks in `src/bike/looks.ts`. [docs/bike-looks.md](docs/bike-looks.md) lists what every drawn bike must get right
 - `src/nav/`: road network and turns (`nav.ts`), map page (`atlas.ts`), moving traffic, auto ride
 - `src/world/`: roads, ground, plants, houses, rivers, shops
 - `src/hud/`, `src/ride/`, `src/input/`: on-screen display, ride card and stats, keys

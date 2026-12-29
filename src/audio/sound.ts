@@ -1,5 +1,5 @@
 import { url } from "../files";
-export interface EngineState { rpm: number; throttle: number; speed: number; gravel: number; on: number; near: number; room: number }
+export interface EngineState { rpm: number; throttle: number; speed: number; gravel: number; on: number; near: number; room: number; fires: number[]; cc: number }
 
 /** Engine, wind, horn and small effects. Starts on the first click, as browsers require. */
 export class Sound {

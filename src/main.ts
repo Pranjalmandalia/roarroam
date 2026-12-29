@@ -1,10 +1,15 @@
 import * as T from "three";
 import { Sound } from "./audio/sound";
 import { BikeModel } from "./bike/model";
+import { skylit } from "./bike/shapes";
+import { chosen, Garage } from "./hud/garage";
+import { Orbit } from "./game/orbit";
 import { MODES } from "./bike/modes";
 import { Bike, STEP } from "./bike/physics";
-import { clamp } from "./data";
+import { clamp, openPack } from "./data";
+import { inside } from "./files";
 import { Cameras, DRONE, type Fixed } from "./game/cameras";
+import { failed, Loading } from "./game/loading";
 import { loadPack } from "./game/pack";
 import { Quality } from "./game/quality";
 import { Hud } from "./hud/hud";
@@ -36,6 +41,7 @@ const LAMPLIGHT = new T.Color(0xe6e0d0), BRIGHT = 120;            // metres into
 const $ = (id: string) => document.getElementById(id)!;
 
 async function start() {
+  const loading = new Loading(await openPack(new URLSearchParams(location.search).get("route")), inside);
   const { region, route: file, signs, features, credits, bazaar, fun, lanes, town, ground: area, views: seen } = await loadPack();
   $("credits").textContent = credits; $("intro").textContent = region.intro;
 
@@ -55,7 +61,7 @@ async function start() {
   scene.add(sun, sun.target);
 
   const route = new Route(file), ground = new Ground(noise);
-  await ground.load();
+  await ground.load(); await loading.build();
   const boards = [...signs, ...fun.signs], road = new Road(route, boards.filter((s) => s.street === undefined), noise), streets = new Streets(route, region, lanes, town, fun, boards, noise, [...bazaar.shops, ...bazaar.vehicles].map((o) => [o.e, o.n])), stops = new Stops(streets.ways, fun), scenery = new Scenery(ground, streets, features), cliffs = new Cliffs(ground, streets);
   snow.lay(region, streets.ways, noise, ground.origin);
   const views = new Views(streets.ways, seen);
@@ -66,10 +72,11 @@ async function start() {
   const outdoors = [ground.group, scenery.group, cliffs.group, houses.group, dome, ...stalls.map((b) => b.group)];
   const nav = new Nav(streets), traffic = new Traffic(streets, nav), auto = new Auto(nav, traffic, streets);
   world.add(traffic.group);
-  const bike = new Bike(streets), model = new BikeModel(), hud = new Hud(route, streets, nav), sound = new Sound(), stats = new Stats(route, region.town, signs);
+  const bike = new Bike(streets, chosen()), shine = skylit(renderer), hud = new Hud(route, streets, nav), sound = new Sound(), stats = new Stats(route, region.town, signs);
+  let model = new BikeModel(bike.id, shine);
   scene.add(model.root);
 
-  const cameras = new Cameras(camera, bike, { height: (e, n) => (tunnels.over(bike.way, bike.s, 14) ? undefined : ground.height(e, n)) });
+  const cameras = new Cameras(camera, bike, { height: (e, n) => (tunnels.over(bike.way, bike.s, 14) ? undefined : ground.height(e, n)) }, new Orbit(renderer.domElement, () => riding && !paused && meal < 0));
   let sight: View | undefined;                                  // the view auto ride is looking at
   let paused = false, riding = false, ready = false, fixed: Fixed | null = null;
   /** Distance along the main road, or of the point on it closest to the street the bike is on. */
@@ -98,8 +105,9 @@ async function start() {
     tell(on ? "Auto ride on. Press any riding key to take over." : "You have the bike.", 3);
   };
   const setMode = (key: keyof typeof MODES) => { bike.mode = MODES[key]; localStorage.setItem("roarroam.mode", key); $("pace").dataset.mode = key; $("pace").setAttribute("aria-label", `${bike.mode.name}. Press to change`); };
-  const otherMode = () => { setMode(bike.mode === MODES.fast ? "slow" : "fast"); tell(bike.mode.name, 1.5); };
-  setMode(localStorage.getItem("roarroam.mode") === "slow" ? "slow" : "fast");
+  const paces = Object.keys(MODES) as (keyof typeof MODES)[];
+  const otherMode = () => { setMode(paces[(paces.findIndex((k) => MODES[k] === bike.mode) + 1) % paces.length]); tell(bike.mode.name, 1.5); };
+  setMode(paces.find((k) => k === localStorage.getItem("roarroam.mode")) ?? "fast");
   const showCard = () => { sound.horn(false); if (stats.distance < 50) { tell("Ride a little first, then ask for your grade."); return; } renderer.render(scene, camera); card.show(renderer.domElement); };
   const eat = () => {
     if (meal < 0) {
@@ -161,6 +169,7 @@ async function start() {
   const stayLit = () => { if (riding && touching() && !document.hidden) navigator.wakeLock?.request("screen").catch(() => {}); };
   document.addEventListener("visibilitychange", stayLit);
   go.onclick = () => { void sound.start(); riding = true; paused = false; $("paused").hidden = true; $("menu").hidden = true; $("hud").hidden = false; go.blur(); settle(); };
+  const garage = new Garage(model, cameras.orbit, (id) => { model.dispose(); bike.ride(id); model = new BikeModel(id, shine); scene.add(model.root); return model; }, () => cameras.cut());
   const first = town.spots.find((p) => p.name === region.start) ?? town.spots[0];
   begin(`${first.name}, ${region.town}`, first.at_m, streets.ways[first.street + 1], first.back);
 
@@ -171,7 +180,7 @@ async function start() {
   };
   addEventListener("resize", size); size();
 
-  let last = performance.now(), spare = 0;
+  let last = performance.now();
   const frame = (now: number) => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
@@ -181,10 +190,10 @@ async function start() {
     if (home.e !== cameras.origin.e || home.n !== cameras.origin.n) { cameras.origin = home; world.position.set(-home.e, 0, home.n); ground.origin.value.set(home.e, 0, -home.n); }
     const depth = fixed ? 0 : tunnels.depth(bike.way, bike.s), buried = Tunnels.hides(depth);
     for (const o of outdoors) o.visible = !buried;
-    sun.intensity = buried ? 0 : 3.7; { const t = clamp(depth / BRIGHT, 0, 1); skylight.intensity = 1.5 + 0.5 * t; skylight.color.setHex(0xc6d4ea).lerp(LAMPLIGHT, t); }
+    sun.intensity = buried ? 0 : 3.7; model.shade(buried ? 0.25 : 1); { const t = clamp(depth / BRIGHT, 0, 1); skylight.intensity = 1.5 + 0.5 * t; skylight.color.setHex(0xc6d4ea).lerp(LAMPLIGHT, t); }
     tunnels.update(fixed?.e ?? bike.e, fixed?.n ?? bike.n, depth > 0);
     const close = ground.update(bike.e, bike.n);
-    if (close && !ready) ready = true;
+    if (close && !ready) { ready = true; loading.end(); }
     go.disabled = !ready; go.textContent = ready ? "Ride" : "Loading the valley";
     mark = onMain() ? bike.s : route.nearest(bike.e, bike.n);
     road.update(mark); streets.update(bike.e, bike.n); houses.update(now / 1000, fixed?.e ?? bike.e, fixed?.n ?? bike.n);
@@ -195,7 +204,7 @@ async function start() {
       const c = auto.on && meal < 0 ? auto.controls(bike, dt) : input.read();
       if (meal >= 0) { if (c.throttle > 0.3) { meal = -1; cameras.cut(); newsFor = 0; } else c.steer = c.throttle = 0; }
       throttle = c.throttle;
-      for (spare += dt; spare >= STEP; spare -= STEP) bike.step(c);
+      for (let i = 0, n = Math.ceil(dt / STEP - 0.01); i < n; i++) bike.step(c, dt / n);      // whole steps in every frame, so nothing judders
       if (traffic.update(bike, dt) && !auto.on) tell("Mind the traffic. Press R to get back to your lane.", 3);
       if (nav.goal && nav.left < (auto.on ? 9 : 14) && bike.speed < (auto.on ? 0.8 : 99)) { const at = nav.goal.name; nav.stop(); if (auto.on) cruise(false); tell(`You have arrived: ${at}`, 6); }
       const v = auto.on && !bike.turning ? views.here(bike.way, bike.s, facing(), bike.speed) : undefined;
@@ -207,12 +216,13 @@ async function start() {
       $("eat").hidden = meal < 0 && !(bike.speed <= 0.6 && stops.here(bike.way, bike.s)?.stall);
       if (!finished && bike.way.long && bike.s > bike.way.length - 30) { finished = true; tell(`${bike.way.file.places[bike.way.file.places.length - 1].name}, ${Math.round(bike.h).toLocaleString("en-IN")} m. ${region.finish}`, 12); }
     }
+    cameras.orbit.update(dt, bike.speed > 1);
     cameras.update(paused ? 0 : dt, riding, fixed, meal >= 0 && table?.stall ? { eye: table.stall.eye, at: table.stall.plate } : null, sight?.target, !!tunnels.over(bike.way, bike.s, 60));
-    model.root.visible = !fixed && meal < 0; model.rider.visible = cameras.mode !== 1;
-    cameras.local(model.root.position, bike); model.pose(bike);
+    model.root.visible = !fixed && meal < 0; model.rider.visible = garage.open || cameras.mode !== 1 || cameras.orbit.blend > 0.4; model.park(garage.open && garage.bare);
+    cameras.local(model.root.position, bike); model.pose(bike, paused ? 0 : dt);
     stops.update(fixed?.e ?? bike.e, fixed?.n ?? bike.n, now / 1000, dt);
     const away = cameras.mode === 2 ? camera.position.distanceTo(model.root.position) : 0;
-    sound.update({ rpm: bike.rpm, throttle, speed: meal >= 0 ? 0 : bike.speed, gravel: Math.abs(bike.side) > bike.way.half(bike.s) - 0.1 ? 1 : 0, on: going ? (meal >= 0 ? 0.12 : 1) : 0, near: 1 / (1 + away / 7), room: tunnels.over(bike.way, bike.s) ? 1 : 0 },
+    sound.update({ rpm: bike.rpm, throttle, speed: meal >= 0 ? 0 : bike.speed, gravel: Math.abs(bike.side) > bike.way.half(bike.s) - 0.1 ? 1 : 0, on: going ? (meal >= 0 ? 0.12 : 1) : 0, near: 1 / (1 + away / 7), room: tunnels.over(bike.way, bike.s) ? 1 : 0, fires: bike.spec.fires, cc: bike.spec.facts.cc },
       away ? clamp(model.root.position.clone().project(camera).x, -1, 1) * 0.7 : 0);
     cliffs.update(fixed?.e ?? bike.e, fixed?.n ?? bike.n);
     scenery.update(fixed?.e ?? bike.e, fixed?.n ?? bike.n, camera.position);
@@ -232,5 +242,5 @@ async function start() {
 
 start().catch((error) => {
   console.error(error);
-  $("go").textContent = "Could not load the route. Reload to try again";
+  failed();
 });

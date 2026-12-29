@@ -2,11 +2,13 @@ import * as T from "three";
 import type { Bike } from "../bike/physics";
 import { clamp, mix } from "../data";
 import type { Ground } from "../world/ground";
+import type { Orbit } from "./orbit";
 
 export interface Fixed { e: number; n: number; h: number; dir: number; pitch: number }
 export interface Point { e: number; n: number; h: number }
 const LENS = 62, ACROSS = 46;             // degrees up and down, and the least side to side, for a phone held upright
 const SIDE = 1.95, SWING = 0.9;            // the most the head turns, radians, and how fast
+const UPRIGHT = new T.Vector3(0, 1, 0);
 const NAMES = ["Chase", "Rider", "Trackside", "Drone"] as const;
 export const DRONE = 3;
 const BACK = 36, UP = 25, CLEAR = 24;      // where the drone flies: metres behind, above the bike, and least above the ground, over the trees
@@ -21,13 +23,15 @@ export class Cameras {
   private tilt = 0;
   /** 0 behind the bike, 1 up with the drone, eased. */
   private lift = 0;
+  private sway = 0;
   private readonly eye = new T.Vector3();
   private readonly aim = new T.Vector3();
+  private readonly away = new T.Vector3();
 
   /** How far the head is turned from straight ahead, eased. */
   private turn = 0;
 
-  constructor(readonly camera: T.PerspectiveCamera, private readonly bike: Bike, private readonly ground: Pick<Ground, "height">) {}
+  constructor(readonly camera: T.PerspectiveCamera, private readonly bike: Bike, private readonly ground: Pick<Ground, "height">, readonly orbit: Orbit) {}
 
   get name() { return NAMES[this.mode]; }
   set(mode: number, glide = false) { this.mode = mode % NAMES.length; if (!glide) this.cut(); }
@@ -51,17 +55,29 @@ export class Cameras {
       aim.set(eye.x + Math.sin(fixed.dir), eye.y + Math.tan(fixed.pitch), eye.z - Math.cos(fixed.dir));
     } else if (close) {
       this.local(eye, close.eye); this.local(aim, close.at);
-    } else if (this.mode === 0 || this.mode === DRONE) this.chase(dt, riding ? 4.6 : 5.6);
+    } else if (this.mode === 0 || this.mode === DRONE) {
+      this.chase(dt, riding ? 4.6 : 5.6);
+      this.sway += (bike.lean * 0.14 * (1 - this.lift) - this.sway) * (1 - Math.exp(-dt * 4));      // the horizon tips a little into the bend
+      camera.up.set(Math.sin(this.sway) * fn, Math.cos(this.sway), Math.sin(this.sway) * fe);
+    }
     else if (this.mode === 1) {
-      const lean = Math.sin(bike.lean) * 1.45;
-      this.local(eye, { e: bike.e + fn * lean - fe * 0.12, h: bike.h + 1.5 * Math.cos(bike.lean), n: bike.n - fe * lean - fn * 0.12 });
-      this.local(aim, { e: bike.e + fe * 12 + fn * lean, h: bike.h + 1.05 + bike.grade * 12, n: bike.n + fn * 12 - fe * lean });
+      const lean = Math.sin(bike.lean) * 1.45, [, tall, neck] = bike.spec.stance.shoulder, eyes = tall + 0.16, back = neck + 0.07 + eyes * (bike.grade + bike.nose);      // the head tips back and forth with the bike
+      this.local(eye, { e: bike.e + fn * lean - fe * back, h: bike.h + eyes * Math.cos(bike.lean) - (bike.front + bike.rear) * 0.5, n: bike.n - fe * lean - fn * back });
+      this.local(aim, { e: bike.e + fe * 12 + fn * lean, h: bike.h + eyes - 1.65 + (bike.grade + Math.min(0, bike.nose) * 0.5) * 12, n: bike.n + fn * 12 - fe * lean });
       this.glance(1);
       camera.up.set(Math.sin(bike.lean * 0.55) * fn, Math.cos(bike.lean * 0.55), Math.sin(bike.lean * 0.55) * fe);
     } else this.trackside(fe, fn);
+    if (this.orbit.blend && !fixed && !close) {
+      const v = this.orbit.view(bike), k = this.orbit.blend ** 2 * (3 - 2 * this.orbit.blend);
+      v.eye.h = Math.max(v.eye.h, (this.ground.height(v.eye.e, v.eye.n) ?? -1e9) + 0.35, bike.h + 0.2);
+      eye.lerp(this.local(this.away, v.eye), k); aim.lerp(this.local(this.away, v.at), k); camera.up.lerp(UPRIGHT, k).normalize();
+    }
     // A wider lens at speed: the road rushes by.
-    const tall = 2 * Math.atan(Math.tan((ACROSS * Math.PI) / 360) / camera.aspect) * (180 / Math.PI), lens = clamp(tall, LENS, 80) + (fixed || close || this.mode === 2 ? 0 : (tall > LENS ? 6 : 14) * clamp((bike.speed - 9) / 24, 0, 1));
+    const tall = 2 * Math.atan(Math.tan((ACROSS * Math.PI) / 360) / camera.aspect) * (180 / Math.PI), lens = clamp(tall, this.orbit.shown ? 44 : LENS, 80) + (fixed || close || this.mode === 2 ? 0 : (tall > LENS ? 6 : 14) * clamp((bike.speed - 9) / 24, 0, 1));
     if (Math.abs(lens - camera.fov) > 0.05) { camera.fov += (lens - camera.fov) * (this.started ? 1 - Math.exp(-dt * 2) : 1); camera.updateProjectionMatrix(); }
+    if (this.orbit.shown && innerHeight <= 500) camera.setViewOffset(innerWidth, innerHeight, innerWidth * 0.22, 0, innerWidth, innerHeight);
+    else if (this.orbit.shown && innerWidth <= 760) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.22, innerWidth, innerHeight);
+    else if (camera.view?.enabled) camera.clearViewOffset();
     this.started = true;
     camera.position.copy(eye); camera.lookAt(aim);
   }

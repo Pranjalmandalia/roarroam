@@ -1,39 +1,56 @@
 import { MODES, type Mode } from "./modes";
+import { SPECS, type BikeId, type Spec } from "./specs";
 import { clamp } from "../data";
 import type { Route } from "../world/route";
 import type { Footing, Streets } from "../world/streets";
 
-const PRIMARY = 88 / 31, FINAL = 43 / 15, GEARS = [34 / 12, 29 / 15, 27 / 19, 24 / 21, 22 / 23, 21 / 25];
-const WHEEL = 0.306, MASS = 245, G = 9.81;          // wheel radius m; bike and rider kg
+const G = 9.81;
+/** The longest step, seconds. */
 export const STEP = 1 / 120;
+/** Metres the ground shakes the wheels. */
+const ROUGH = { asphalt: 0.002, concrete: 0.004, paving: 0.006, verge: 0.012 };
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const bump = (x: number) => 0.5 * Math.sin(x * 0.6) + 0.4 * Math.sin(x * 1.9) + 0.3 * Math.sin(x * 4.7 + 1);
 
 export interface Controls { throttle: number; front: number; rear: number; steer: number; lean?: number }
 
-/** Torque in Nm: 37.5 at 6,500 rpm and 40 hp at 8,000 rpm. */
-function torque(rpm: number): number {
-  const pts = [[0, 0], [1200, 20], [3000, 30], [5000, 35.5], [6500, 37.5], [8000, 35.6], [9000, 30], [9600, 0]];
-  for (let i = 1; i < pts.length; i++) if (rpm <= pts[i][0]) {
-    const [a, x] = pts[i - 1], [b, y] = pts[i];
-    return x + ((y - x) * (rpm - a)) / (b - a);
+/** A value read off a line drawn through points. */
+function along(line: [number, number][], x: number): number {
+  for (let i = 1; i < line.length; i++) if (x <= line[i][0]) {
+    const [a, y] = line[i - 1], [b, z] = line[i];
+    return y + ((z - y) * (x - a)) / (b - a);
   }
-  return 0;
+  return line[line.length - 1][1];
 }
 
-/** A simple rider for phase 2: real gearing and climb, automatic gearbox, no stalling or wheel slip yet. */
+/** Real gearing and climb with an automatic gearbox. It leans, dives and squats like a bike, but never stalls, slides or falls. */
 export class Bike {
-  e = 0; n = 0; h = 0; heading = 0; speed = 0; lean = 0; pitch = 0; s = 0; side = 0; steer = 0; wheel = 0;
+  e = 0; n = 0; h = 0; heading = 0; speed = 0; lean = 0; s = 0; side = 0; steer = 0; wheel = 0;
   gear = 1; rpm = 1300; grade = 0;
+  /** Metres the front and the back are pressed down on their springs, and the turn of the handlebars, radians to the right. */
+  front = 0; rear = 0; bars = 0;
   /** The road under the wheels; s and side are measured on it. */
   way: Route;
   /** Metres a second backwards, pushed along with the feet. */
   reverse = 0;
   mode: Mode = MODES.fast;
+  private dt = STEP;
+  /** What the hands really do: a key is pressed at once, a lever is not. */
+  private readonly hand = { throttle: 0, front: 0, rear: 0 };
+  private readonly rate = { lean: 0, front: 0, rear: 0 };
+  private trip = 0;
   private hold = 0;
   private waited = 0;
   /** While turning round: the heading to end on, which hand to swing to, and the pace, which a slope cannot take away. */
   private swing?: { aim: number; hand: 1 | -1; pace: number };
 
-  constructor(private readonly net: Streets) { this.way = net.main; }
+
+  constructor(private readonly net: Streets, private kind: BikeId = "roadster-400") { this.way = net.main; }
+
+  get id() { return this.kind; }
+  get spec(): Spec { return SPECS[this.kind]; }
+  /** Swap to another motorcycle, standing where this one stands. */
+  ride(id: BikeId) { this.kind = id; this.gear = 1; this.rpm = this.spec.engine.idle; }
 
   /** Put the bike in the left lane, facing along the road or back down it. */
   place(s: number, way = this.net.main, back = false) {
@@ -42,11 +59,21 @@ export class Bike {
     const q = way.at(this.s), d = back ? -1 : 1;
     this.side = -q.half * 0.5 * d;
     this.e = q.e + q.tn * this.side; this.n = q.n - q.te * this.side; this.h = q.h;
-    this.heading = Math.atan2(q.te * d, q.tn * d);
-    this.speed = this.lean = this.steer = this.reverse = 0; this.gear = 1; this.swing = undefined;
+    this.heading = Math.atan2(q.te * d, q.tn * d); this.slope(q);
+    this.speed = this.lean = this.steer = this.reverse = this.front = this.rear = this.bars = 0; this.gear = 1;
+    Object.assign(this.hand, { throttle: 0, front: 0, rear: 0 }); Object.assign(this.rate, { lean: 0, front: 0, rear: 0 }); this.swing = undefined;
   }
 
   private facing(): 1 | -1 { const q = this.way.at(this.s); return Math.sin(this.heading) * q.te + Math.cos(this.heading) * q.tn >= 0 ? 1 : -1; }
+
+  /** The share of a change to make in this step. */
+  private ease(speed: number) { return 1 - Math.exp(-speed * this.dt); }
+
+  /** Roll towards a lean with some weight behind it: it builds up, and settles without a jerk. */
+  private roll(want: number, quick: number) {
+    this.rate.lean += (quick * quick * (want - this.lean) - 1.8 * quick * this.rate.lean) * this.dt;
+    this.lean += this.rate.lean * this.dt;
+  }
 
   get turning() { return !!this.swing; }
 
@@ -61,74 +88,84 @@ export class Bike {
   /** A tight walking-pace half circle that ends in the correct lane. */
   private swingRound() {
     const q = this.way.at(this.s), { aim, hand } = this.swing!, off = aim - this.heading;
-    const left = Math.atan2(Math.sin(off), Math.cos(off));
+    const left = wrap(off);
     if (Math.abs(left) < 0.05) { this.swing = undefined; return; }
-    this.swing!.pace = Math.min(1.7, Math.max(this.swing!.pace, this.speed) + 1.5 * STEP);
+    this.swing!.pace = Math.min(1.7, Math.max(this.swing!.pace, this.speed) + 1.5 * this.dt);
     this.speed = this.swing!.pace;
-    this.heading += (hand * this.speed * STEP) / clamp(q.half * 0.52, 1.2, 1.9);
-    this.lean += (hand * 0.16 - this.lean) * 0.03;
+    this.heading += (hand * this.speed * this.dt) / clamp(q.half * 0.52, 1.2, 1.9);
+    this.roll(hand * 0.16, 6);
   }
 
   /** Holding the front brake at a standstill walks the bike backwards. */
   private back(c: Controls) {
     const asked = c.lean === undefined && !this.swing && this.speed < 0.1 && c.throttle < 0.05 && c.front > 0.5;
-    this.waited = asked ? this.waited + STEP : 0;
+    this.waited = asked ? this.waited + this.dt : 0;
     const want = this.waited > 0.5 ? 1.5 : 0;
-    this.reverse += clamp(want - this.reverse, -4 * STEP, 1.2 * STEP);
-    this.heading -= this.steer * this.reverse * 0.45 * STEP;
+    this.reverse += clamp(want - this.reverse, -4 * this.dt, 1.2 * this.dt);
+    this.heading -= this.steer * this.reverse * 0.45 * this.dt;
   }
 
-  private ratio(gear: number) { return GEARS[gear - 1] * PRIMARY * FINAL; }
+  private ratio(gear: number) { const { primary, gears, final } = this.spec.drive; return gears[gear - 1] * primary * final; }
 
-  step(given: Controls) {
-    const c = this.swing ? { throttle: 0, front: this.speed > 2.2 ? 0.6 : 0, rear: 0, steer: 0 } : given;
-    const v = this.speed;
+  /** How far the nose points above the road, radians: the springs at work. */
+  get nose() { return (this.rear - this.front) / this.spec.size.base; }
+
+  /** Throttle and brakes follow the keys as hands do. Auto ride is already gentle. */
+  private hands(given: Controls): Controls {
+    const c = this.swing ? { throttle: 0, front: this.speed > 2.2 ? 0.6 : 0, rear: 0, steer: 0 } : given, { hand } = this;
+    if (c.lean !== undefined) { Object.assign(hand, { throttle: c.throttle, front: c.front, rear: c.rear }); return c; }
+    for (const k of ["throttle", "front", "rear"] as const) hand[k] += (c[k] - hand[k]) * this.ease(c[k] < hand[k] ? 16 : k === "throttle" ? 6 : 8);
+    return { ...c, ...hand };
+  }
+
+  /** Ride for dt seconds, at most STEP. */
+  step(given: Controls, dt = STEP) {
+    this.dt = dt;
+    const c = this.hands(given), v = this.speed, was = this.heading;
+    const { engine, facts, mass, brakes, handling, size, tyres: { rear: [wheel] } } = this.spec, kg = mass.wet + mass.rider;
     // Engine
-    const turning = (v / WHEEL) * this.ratio(this.gear) * 9.549;
-    this.rpm += (Math.max(turning, 1300 + c.throttle * 2600 * clamp(1 - v / 4, 0, 1)) - this.rpm) * 0.12;
-    this.hold = Math.max(0, this.hold - STEP);
+    const turning = (v / wheel) * this.ratio(this.gear) * 9.549;
+    this.rpm += (Math.max(turning, engine.idle + c.throttle * 2600 * clamp(1 - v / 4, 0, 1)) - this.rpm) * this.ease(15);
+    this.hold = Math.max(0, this.hold - dt);
     if (!this.hold) {
-      const up = 3600 + 4300 * c.throttle, down = 2100 + 2300 * c.throttle;
-      if (turning > up && this.gear < 6) { this.gear++; this.hold = 0.35; }
+      const [up, down] = [engine.up, engine.down].map(([shut, open]) => shut + (open - shut) * c.throttle);
+      if (turning > up && this.gear < this.spec.drive.gears.length) { this.gear++; this.hold = 0.35; }
       else if (turning < down && this.gear > 1 && turning * (this.ratio(this.gear - 1) / this.ratio(this.gear)) < up * 0.92) { this.gear--; this.hold = 0.25; }
     }
     const air = Math.exp(-this.h / 8400);                         // thin air: about two thirds at the pass
-    const drive = this.hold > 0.22 ? 0 : (c.throttle * this.mode.power * torque(this.rpm) * air * this.ratio(this.gear) * 0.92) / WHEEL;
-    const engineBrake = v > 0.5 ? (1 - c.throttle) * (14 + this.rpm * 0.0035) * this.ratio(this.gear) * 0.35 : 0;
+    const drive = this.hold > 0.22 ? 0 : Math.min(kg * G * handling.launch * this.mode.launch, (c.throttle * this.mode.power * along(engine.torque, this.rpm) * air * this.ratio(this.gear) * 0.92) / wheel);
+    const engineBrake = v > 0.5 ? (1 - c.throttle) * (14 + this.rpm * 0.0035) * (facts.cc / 398) * this.ratio(this.gear) * 0.35 : 0;
     // Resistance
-    const drag = 0.5 * 1.225 * air * 0.55 * v * v, roll = v > 0.05 ? MASS * G * 0.016 : 0, climb = MASS * G * this.grade;
-    const verge = Math.abs(this.side) > this.way.half(this.s) - 0.1 ? 1 : 0, grip = verge ? 0.5 : 0.95;
-    const brake = Math.min(grip, c.front * 0.72 + c.rear * 0.34) * MASS * G;
-    let a = (drive - engineBrake - drag - roll - climb - verge * 260 * Math.min(1, v / 4)) / MASS;
-    const stop = brake / MASS;
-    if (v < 0.4 && c.throttle < 0.05 && (stop > 0 || Math.abs(climb) < MASS * G * 0.12)) a = -v / STEP;   // hold still when stopped
-    this.speed = Math.max(0, v + a * STEP);
-    this.speed = Math.max(0, this.speed - stop * STEP);
-    this.pitch += ((-a + stop) * 0.004 - this.pitch) * 0.06;
+    const drag = 0.5 * 1.225 * air * this.spec.drag * v * v, roll = v > 0.05 ? kg * G * 0.016 : 0, climb = kg * G * this.grade;
+    const verge = Math.abs(this.side) > this.way.half(this.s) - 0.1 ? 1 : 0, grip = verge ? 0.5 : brakes.both;
+    const brake = Math.min(grip * Math.cos(this.lean), c.front * brakes.front + c.rear * brakes.rear) * kg * G;
+    let a = (drive - engineBrake - drag - roll - climb - verge * 260 * Math.min(1, v / 4)) / kg;
+    const stop = brake / kg;
+    if (v < 0.4 && c.throttle < 0.05 && (stop > 0 || Math.abs(climb) < kg * G * 0.12)) a = -v / dt;   // hold still when stopped
+    this.speed = Math.max(0, v + a * dt);
+    this.speed = Math.max(0, this.speed - stop * dt);
+    const pull = clamp((this.speed - v) / dt, -9, 9);
 
-    // Steering: the rider asks for a lean, the lean makes the turn.
-    this.steer += (c.steer - this.steer) * 0.045;
-    const road = this.way.at(this.s), look = this.way.at(this.s + 3 + v * 0.45), along = Math.sin(this.heading) * road.te + Math.cos(this.heading) * road.tn >= 0 ? 1 : -1;
-    const limit = Math.min(0.75, Math.atan((v * v) / (4 * G)) + 0.02);
+    // Steering: the rider asks for a lean, the lean makes the turn. A quick tap at speed moves the bike less than at walking pace.
+    this.steer += (c.steer - this.steer) * this.ease(Math.abs(c.steer) < Math.abs(this.steer) ? 11 : 6.5);
+    const limit = Math.min(handling.lean - 0.004 * v, Math.atan((v * v) / (4 * G)) + 0.02);
     let want = this.steer * limit;
-    // Beginner help: with the steering released, ease towards the direction of the road.
-    if (v > 1) {
-      const aim = along > 0 ? look : this.way.at(this.s - 3 - v * 0.45);
-      let off = Math.atan2(aim.te * along, aim.tn * along) - this.heading;
-      off = Math.atan2(Math.sin(off), Math.cos(off));
-      want += Math.atan((off * v * 1.5) / G) * 0.75 * (1 - Math.abs(this.steer) * 0.65);
-    }
+    if (v > 1) want += this.follow(v) * (1 - Math.min(1, Math.abs(this.steer)) * 0.8);
     if (c.lean !== undefined) want = c.lean;                      // auto ride steers for itself
     if (this.swing && this.speed < 2.3) this.swingRound();
     else {
-      this.lean += (clamp(want, -0.8, 0.8) - this.lean) * 0.07;
+      this.roll(clamp(want, -0.8, 0.8), c.lean !== undefined ? 13 : handling.roll - 0.06 * v);
       const yaw = v > 0.3 ? Math.min(1.9, (G * Math.tan(Math.abs(this.lean))) / Math.max(v, 1.6)) * Math.sign(this.lean) : 0;
-      this.heading += yaw * STEP * clamp(v / 1.5, 0, 1);
+      this.heading += yaw * dt * clamp(v / 1.5, 0, 1);
     }
     this.back(c);
-    const ground = this.speed - this.reverse;
-    this.e += Math.sin(this.heading) * ground * STEP;
-    this.n += Math.cos(this.heading) * ground * STEP;
+    const ground = this.speed - this.reverse, turned = wrap(this.heading - was) / dt;
+    // The bars point into the bend, but first flick the other way to tip the bike in.
+    const bars = ground > 0.5 ? Math.atan((size.base * turned) / Math.max(ground, 1)) - this.rate.lean * 0.05 * clamp(v / 8, 0, 1) : this.steer * 0.4;
+    this.bars += (clamp(bars, -0.55, 0.55) - this.bars) * this.ease(14);
+    this.springs(pull, verge ? "verge" : this.way.style(this.s).surface ?? "asphalt");
+    this.e += Math.sin(this.heading) * ground * dt;
+    this.n += Math.cos(this.heading) * ground * dt;
 
     // Roads overlap where they meet. Take the one that best fits the way the bike points, and prefer the one it is on.
     const near = this.net.around(this.e, this.n, this.h, this.way, this.s);
@@ -150,18 +187,42 @@ export class Bike {
       if (Math.abs(on.side) > edge) {                             // scrape along, never fall
         const x = Math.sign(on.side) * edge;
         this.e = q.e + q.tn * x; this.n = q.n - q.te * x; this.side = x;
-        this.speed *= 1 - 0.9 * STEP;
+        this.speed *= 1 - 0.9 * dt;
         if (this.swing || this.reverse) return this.settle(near, on);
         const dir = Math.atan2(q.te * ahead, q.tn * ahead);
-        this.heading += Math.atan2(Math.sin(dir - this.heading), Math.cos(dir - this.heading)) * 0.05;
+        this.heading += wrap(dir - this.heading) * this.ease(6);
       }
     }
     this.settle(near, on);
   }
 
+  /** Beginner help: with the steering released, the lean that keeps to the bend, and away from the edge. */
+  private follow(v: number): number {
+    const d = this.facing(), at = (far: number) => { const q = this.way.at(this.s + far * d); return Math.atan2(q.te * d, q.tn * d); };
+    const near = 1 + v * 0.22, here = at(near), bend = wrap(at(near + 3) - at(near - 3)) / 6;
+    const edge = this.side * d, close = Math.max(0, Math.abs(edge) - this.way.half(this.s) + 1.1);
+    const off = wrap(here - this.heading) - Math.sign(edge) * Math.min(0.2, close * 0.22);
+    return Math.atan((v * v * bend + v * off * 1.9) / G);
+  }
+
+  /** Braking presses the front down and lifts the back, the throttle does the opposite; bends, dips and rough ground press both. */
+  private springs(pull: number, ground: keyof typeof ROUGH) {
+    const { rate, dt, spec: { springs, size } } = this, rough = ROUGH[ground], heavy = (1 / Math.cos(this.lean) - 1) * 0.06;
+    this.trip += (this.speed - this.reverse) * dt;
+    const spring = (end: "front" | "rear", aim: number) => {
+      rate[end] += (springs.bounce ** 2 * (aim - this[end]) - 2 * springs.damp * springs.bounce * rate[end]) * dt;
+      this[end] = clamp(this[end] + rate[end] * dt, -0.35 * springs[end], 0.65 * springs[end]);
+    };
+    spring("front", heavy - pull * springs.dive + bump(this.trip) * rough);
+    spring("rear", heavy + pull * springs.squat + bump(this.trip - size.base) * rough);
+  }
+
+  /** How steeply the road rises the way the bike points. */
+  private slope(road: { grade: number; te: number; tn: number }) { this.grade = road.grade * (Math.sin(this.heading) * road.te + Math.cos(this.heading) * road.tn); }
+
   /** Sit on the surface. Height is shared between overlapping roads, so there is no step from one to the next. */
   private settle(near: Footing[], on: Footing) {
-    this.grade = on.way.at(on.s).grade * this.facing();
+    this.slope(on.way.at(on.s));
     let sum = 0, height = 0;
     for (const f of near) {
       if (f.inside <= 0 && f !== on) continue;
@@ -169,8 +230,8 @@ export class Bike {
       sum += w; height += w * (p.h + 0.03 - 0.05 * Math.min(1, Math.abs(f.side) / p.half) - over * 0.118);
     }
     // Inside a tight hairpin the closest point can leap from one leg to the other; the bike still rises and falls smoothly.
-    const rise = 0.012 + (this.speed + this.reverse) * STEP * 0.3;
+    const rise = 1.44 * this.dt + (this.speed + this.reverse) * this.dt * 0.3;
     this.h += clamp(height / sum - this.h, -rise, rise);
-    this.wheel += ((this.speed - this.reverse) * STEP) / WHEEL;
+    this.wheel += ((this.speed - this.reverse) * this.dt) / this.spec.tyres.rear[0];
   }
 }

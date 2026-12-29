@@ -1,89 +1,130 @@
 import * as T from "three";
+import { clamp } from "../data";
+import type { Bike } from "./physics";
+import { helmet } from "./helmets";
+import { clothe, type Limb } from "./rider";
+import { LOOKS, type Paint } from "./looks";
+import { Finishes } from "./shapes";
+import { SPECS, type BikeId, type Spec } from "./specs";
 
-/** Plain placeholder motorcycle and rider, not a copy of any real design. */
+const UP = new T.Vector3(0, 1, 0), DOWN = new T.Vector3(0, -1, 0), OUT = new T.Vector3(), HAND = new T.Vector3(), JOINT = new T.Vector3(), LINE = new T.Vector3();
+const STAND = 0.06;                            // how far the bike leans on the foot when stopped, radians
+
+/** Set a tube between two joints. */
+function span(m: T.Object3D, a: T.Vector3, b: T.Vector3, long: number) {
+  LINE.subVectors(b, a); m.position.copy(a).addScaledVector(LINE, 0.5);
+  m.scale.y = LINE.length() / long; m.quaternion.setFromUnitVectors(UP, LINE.normalize());
+}
+
+/** Bend a limb to reach a point, with the elbow or knee pushed towards pole. */
+function reach(l: Limb, from: T.Vector3, to: T.Vector3, pole: T.Vector3) {
+  const [a, b] = l.long, far = from.distanceTo(to), d = Math.min(far, (a + b) * 0.999), x = (d * d + a * a - b * b) / (2 * d);
+  LINE.subVectors(to, from).normalize();
+  pole.addScaledVector(LINE, -pole.dot(LINE)).normalize();
+  JOINT.copy(from).addScaledVector(LINE, x * (far / d)).addScaledVector(pole, Math.sqrt(Math.max(0, a * a - x * x)));
+  span(l.upper, from, JOINT, a); span(l.lower, JOINT, to, b); l.end.position.copy(to);
+}
+
+/** The bike and its rider, moving as one: springs, steering, leaning, and hands and feet that stay where they belong. */
 export class BikeModel {
   readonly root = new T.Group();
   readonly rider = new T.Group();
   private readonly tilt = new T.Group();
+  /** All that rides on the springs. */
+  private readonly sprung = new T.Group();
   private readonly fork = new T.Group();
-  private readonly wheels: T.Group[] = [];
+  /** The lower legs and front wheel, which slide up the fork, and the arm that carries the rear wheel. */
+  private readonly slider = new T.Group();
+  private readonly arm = new T.Group();
+  private readonly torso = new T.Group();
+  private readonly head = new T.Group();
+  private readonly axis: T.Vector3;
+  private readonly wheels: T.Group[];
+  private readonly arms: Limb[];
+  private readonly legs: Limb[];
+  private readonly skull: T.Group;
+  private lid?: T.Group;
+  private readonly stand: T.Object3D;
+  /** Paint the bike in one of its colour schemes. */
+  readonly paint: (p: Paint) => void;
+  private readonly make: Finishes;
   private readonly needle: T.Mesh;
+  /** How the rider sits, eased: forward, into the bend, looking round it, and a foot on the ground. */
+  private readonly sit = { tuck: 0, roll: 0, look: 0, foot: 1 };
 
-  constructor() {
-    const mat = (color: number, roughness = 0.6, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness });
-    const black = mat(0x1a1b1d, 0.7), metal = mat(0x8d9296, 0.35, 0.8), paint = mat(0x8e1f1c, 0.3, 0.2), rubber = mat(0x141414, 0.95), hide = mat(0x2b2521, 0.85), cloth = mat(0x33404a, 0.95), denim = mat(0x2a3342, 1);
-    const add = (g: T.BufferGeometry, m: T.Material, p: [number, number, number], r: [number, number, number] = [0, 0, 0], to: T.Object3D = this.tilt) => {
-      const q = new T.Mesh(g, m);
-      q.position.set(...p); q.rotation.set(...r); q.castShadow = true; to.add(q);
-      return q;
-    };
-    const tube = (a: [number, number, number], b: [number, number, number], w: number, m: T.Material, to: T.Object3D = this.tilt) => {
-      const u = new T.Vector3(...a), v = new T.Vector3(...b), d = v.clone().sub(u);
-      const q = add(new T.CapsuleGeometry(w, d.length(), 4, 10), m, [0, 0, 0], [0, 0, 0], to);
-      q.position.copy(u).addScaledVector(d, 0.5); q.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
-      return q;
-    };
-    this.root.add(this.tilt);
-    // Forward is -z. The wheelbase is 1.377 m.
-    const wheel = (w: number, to: T.Object3D, z: number) => {
-      const g = new T.Group();
-      g.position.set(0, 0.3, z);
-      add(new T.TorusGeometry(0.25, w, 12, 36), rubber, [0, 0, 0], [0, Math.PI / 2, 0], g);
-      add(new T.TorusGeometry(0.205, 0.014, 8, 32), metal, [0, 0, 0], [0, Math.PI / 2, 0], g);
-      add(new T.CylinderGeometry(0.045, 0.045, 0.14, 14), metal, [0, 0, 0], [0, 0, Math.PI / 2], g);
-      add(new T.CylinderGeometry(0.13, 0.13, 0.006, 24), metal, [0.07, 0, 0], [0, 0, Math.PI / 2], g);
-      for (let i = 0; i < 5; i++) add(new T.BoxGeometry(0.03, 0.2, 0.035), black, [0, Math.cos(i * 1.257) * 0.11, Math.sin(i * 1.257) * 0.11], [i * 1.257, 0, 0], g);
-      to.add(g); this.wheels.push(g);
-    };
-    wheel(0.075, this.tilt, 0.64);
-    this.fork.position.set(0, 0, 0); this.tilt.add(this.fork);
-    wheel(0.055, this.fork, -0.737);
-    for (const x of [-0.095, 0.095]) {
-      tube([x, 0.32, -0.735], [x, 0.93, -0.5], 0.024, metal, this.fork);
-      tube([x, 0.3, 0.64], [x * 0.9, 0.42, 0.12], 0.024, black);
-      tube([x, 0.44, 0.45], [x, 0.74, 0.32], 0.02, metal);
-      tube([x, 0.45, -0.36], [x, 0.4, 0.15], 0.018, black);
-      tube([x, 0.86, -0.46], [x, 0.72, 0.4], 0.018, black);
-    }
-    add(new T.BoxGeometry(0.25, 0.3, 0.34), black, [0, 0.46, -0.04]);
-    add(new T.CylinderGeometry(0.085, 0.095, 0.3, 16), metal, [0, 0.68, -0.14], [0.35, 0, 0]);
-    tube([0.1, 0.5, -0.28], [0.15, 0.3, 0.1], 0.026, metal); tube([0.15, 0.3, 0.1], [0.17, 0.42, 0.66], 0.045, metal);
-    const tank = add(new T.SphereGeometry(0.5, 24, 16), paint, [0, 0.87, -0.2]); tank.scale.set(0.3, 0.27, 0.56);
-    const seat = add(new T.CapsuleGeometry(0.11, 0.44, 6, 14), hide, [0, 0.79, 0.32], [Math.PI / 2, 0, 0]); seat.scale.set(1.1, 1, 0.55);
-    add(new T.CylinderGeometry(0.09, 0.075, 0.1, 20), black, [0, 0.9, -0.62], [Math.PI / 2, 0, 0], this.fork);
-    add(new T.CircleGeometry(0.08, 20), new T.MeshStandardMaterial({ color: 0xfff6dd, emissive: 0x665f4c }), [0, 0.9, -0.671], [0, Math.PI, 0], this.fork);
-    add(new T.BoxGeometry(0.1, 0.04, 0.03), new T.MeshStandardMaterial({ color: 0xa01010, emissive: 0x500000 }), [0, 0.76, 0.66]);
-    // Bars, mirrors and a single dial
-    tube([-0.36, 1.04, -0.36], [-0.14, 1.03, -0.47], 0.013, black, this.fork); tube([0.36, 1.04, -0.36], [0.14, 1.03, -0.47], 0.013, black, this.fork); tube([-0.14, 1.03, -0.47], [0.14, 1.03, -0.47], 0.013, black, this.fork);
-    for (const x of [-1, 1]) {
-      tube([x * 0.3, 1.04, -0.39], [x * 0.38, 1.04, -0.35], 0.019, rubber, this.fork);
-      tube([x * 0.24, 1.05, -0.42], [x * 0.34, 1.2, -0.44], 0.006, black, this.fork);
-      const mirror = add(new T.CylinderGeometry(0.055, 0.055, 0.015, 20), metal, [x * 0.36, 1.23, -0.44], [Math.PI / 2, 0, 0], this.fork); mirror.scale.x = 1.25;
-    }
-    const dial = new T.Group();
-    dial.position.set(0, 1.09, -0.5); dial.rotation.x = -0.75; this.fork.add(dial);
-    add(new T.CylinderGeometry(0.06, 0.055, 0.04, 28), black, [0, 0, 0], [Math.PI / 2, 0, 0], dial);
-    for (let i = 0; i < 10; i++) { const a = 2.2 - i * 0.49; add(new T.BoxGeometry(0.004, 0.012, 0.002), mat(i > 7 ? 0xff4422 : 0xffffff), [Math.sin(-a) * 0.047, Math.cos(a) * 0.047, 0.021], [0, 0, a], dial); }
-    const hand = new T.BoxGeometry(0.004, 0.044, 0.002); hand.translate(0, 0.02, 0);
-    this.needle = add(hand, new T.MeshBasicMaterial({ color: 0xff5a36 }), [0, 0, 0.024], [0, 0, 0], dial);
+  private readonly spec: Spec;
 
-    this.tilt.add(this.rider);
-    const body = add(new T.CapsuleGeometry(0.17, 0.36, 8, 18), cloth, [0, 1.13, 0.17], [-0.32, 0, 0], this.rider); body.scale.set(1.12, 1, 0.8);
-    add(new T.SphereGeometry(0.145, 24, 18), mat(0xe9e6dd, 0.3), [0, 1.55, 0.02], [0, 0, 0], this.rider).scale.set(0.9, 1.02, 1.08);
-    const visor = add(new T.SphereGeometry(0.146, 24, 12, Math.PI * 1.1, Math.PI * 0.8, 1.15, 0.62), mat(0x101418, 0.12, 0.4), [0, 1.55, 0.012], [0, 0, 0], this.rider); visor.scale.set(0.92, 1.02, 1.1);
-    for (const x of [-1, 1]) {
-      tube([x * 0.2, 1.34, 0.08], [x * 0.33, 1.13, -0.12], 0.052, cloth); tube([x * 0.33, 1.13, -0.12], [x * 0.33, 1.06, -0.33], 0.043, cloth);
-      add(new T.SphereGeometry(0.05, 12, 10), hide, [x * 0.33, 1.06, -0.37]);
-      tube([x * 0.1, 0.86, 0.26], [x * 0.2, 0.76, -0.14], 0.075, denim, this.rider); tube([x * 0.2, 0.74, -0.12], [x * 0.18, 0.38, 0.1], 0.055, denim, this.rider);
-      add(new T.BoxGeometry(0.085, 0.09, 0.25), hide, [x * 0.18, 0.31, 0.05], [0, 0, 0], this.rider);
-    }
+  constructor(readonly id: BikeId, sky: T.Texture) {
+    const spec = this.spec = SPECS[id];
+    const { size, stance } = spec, axle = size.rear - size.base, tan = Math.tan(size.rake), hip = new T.Vector3(0, stance.hip[1], stance.hip[2]);
+    this.make = new Finishes(sky);
+    this.axis = new T.Vector3(0, 1, tan).normalize();
+    /** A group that turns about a point, with its parts still placed in the bike's own metres. */
+    const hinge = (g: T.Group, p: T.Vector3, to: T.Object3D) => { const inner = new T.Group(); g.position.copy(p); inner.position.copy(p).negate(); g.add(inner); to.add(g); return inner; };
+    this.root.add(this.tilt); this.tilt.add(this.sprung); this.sprung.add(this.rider);
+    const bars = hinge(this.fork, new T.Vector3(0, 0.9, axle - size.trail + 0.9 * tan), this.sprung), arm = hinge(this.arm, new T.Vector3(0, 0.42, 0.12), this.sprung);
+    bars.add(this.slider);
+    const { wheels, needle, stand, paint } = LOOKS[id].build(spec, this.make, { body: this.sprung, bars, slider: this.slider, arm });
+    this.wheels = wheels; this.needle = needle; this.stand = stand; this.paint = paint;
+    const torso = hinge(this.torso, hip, this.rider), { arms, legs } = clothe(spec, this.make, { torso, arms: this.sprung, legs: this.rider });
+    this.arms = arms; this.legs = legs;
+    this.skull = hinge(this.head, new T.Vector3(0, stance.shoulder[1] + 0.09, stance.shoulder[2] - 0.02), torso);
+    this.grip = new T.Vector3(...stance.grip);
   }
 
-  pose(b: { heading: number; lean: number; pitch: number; grade: number; wheel: number; rpm: number; steer: number; speed: number }) {
-    this.root.rotation.set(Math.atan(b.grade) + b.pitch, -b.heading, 0, "YXZ");
-    this.tilt.rotation.z = -b.lean;
-    this.fork.rotation.y = -(b.lean * 0.12 + b.steer * 0.25 * Math.max(0, 1 - b.speed / 6));
-    for (const w of this.wheels) w.rotation.x = -b.wheel;
-    this.needle.rotation.z = 2.2 - (b.rpm / 1000) * 0.49;
+  /** Put on a helmet, by its place in the lists of shapes and colours. */
+  wear(kind: number, colour: number) {
+    this.lid?.removeFromParent(); this.lid?.traverse((o) => { if (o instanceof T.Mesh) { o.geometry.dispose(); o.material.dispose(); } });
+    this.lid = helmet(kind, colour, this.make);
+    this.lid.position.set(0, this.head.position.y + 0.125, this.head.position.z - 0.03);
+    this.skull.add(this.lid);
+  }
+
+  /** Take the bike out of the scene and free all it used. */
+  dispose() {
+    this.root.removeFromParent();
+    this.root.traverse((o) => { if (!(o instanceof T.Mesh)) return; o.geometry.dispose(); (o.material as T.MeshStandardMaterial).map?.dispose(); (o.material as T.Material).dispose(); });
+  }
+
+  /** Leave the bike on its side stand, with nobody on it. */
+  park(on: boolean) { this.stand.visible = on; for (const l of this.arms) l.upper.visible = l.lower.visible = l.end.visible = !on; if (on) this.rider.visible = false; }
+
+  /** Less to reflect inside a tunnel. */
+  shade(share: number) { this.make.dim(share); }
+
+  /** Where the right hand holds the bars. */
+  private readonly grip: T.Vector3;
+
+  pose(b: Bike, dt: number) {
+    const { spec, sit } = this, { size, stance } = spec, ease = (k: number) => 1 - Math.exp(-k * dt), still = Math.max(b.speed, b.reverse) < 0.9 || b.reverse > 0.05;
+    this.root.rotation.set(Math.atan(b.grade), -b.heading, 0, "YXZ");
+    sit.foot += ((still ? 1 : 0) - sit.foot) * ease(still ? 9 : 5);
+    sit.tuck += (Math.min(0.2, b.speed * 0.006) + clamp((b.front - b.rear) * 1.5, -0.08, 0.16) - sit.tuck) * ease(7);
+    sit.roll += (b.lean * 0.2 - sit.roll) * ease(5);
+    sit.look += (clamp(b.lean * 0.5 + b.bars * 0.8, -0.6, 0.6) - sit.look) * ease(6);
+    this.tilt.rotation.z = -b.lean + (this.stand.visible ? 0.14 : this.rider.visible && b.reverse < 0.05 ? STAND * sit.foot : 0);
+
+    // Springs: the body moves, the wheels stay on the road.
+    this.sprung.rotation.x = b.nose; this.sprung.position.y = size.rear * b.nose - b.rear;
+    this.slider.position.copy(this.axis).multiplyScalar(b.front * Math.cos(size.rake));
+    this.arm.rotation.x = -Math.atan(b.rear / (size.rear - this.arm.position.z));
+    this.fork.quaternion.setFromAxisAngle(this.axis, -b.bars);
+    this.wheels.forEach((w, i) => { w.rotation.x = (-b.wheel * spec.tyres.rear[0]) / (i ? spec.tyres.front[0] : spec.tyres.rear[0]); });
+    this.needle.rotation.z = 2.2 - (b.rpm / 1000 / spec.engine.dial) * 4.9;
+
+    // The rider: the head stays level and looks into the bend, the hands stay on the bars, the left foot holds the bike up.
+    this.torso.rotation.set(-sit.tuck, -sit.look * 0.2, -sit.roll);
+    this.head.rotation.set(sit.tuck * 0.8, -sit.look, sit.roll + b.lean * 0.55, "YXZ");
+    this.torso.updateMatrix();
+    for (const l of this.arms) {
+      OUT.copy(l.from).sub(this.torso.position).applyMatrix4(this.torso.matrix);
+      HAND.set(this.grip.x * l.side, this.grip.y, this.grip.z).sub(this.fork.position).applyQuaternion(this.fork.quaternion).add(this.fork.position);
+      reach(l, OUT, HAND, DOWN.set(l.side * 0.7, -1, 0.2));
+    }
+    for (const l of this.legs) {
+      const f = l.side < 0 || b.reverse > 0.05 ? sit.foot : 0, walk = b.reverse > 0.05 ? Math.sin(b.wheel * 1.2 + (l.side > 0 ? Math.PI : 0)) : 0, [x, y, z] = stance.peg;
+      HAND.set(l.side * (x + (0.32 - x) * f), y + (0.1 + Math.max(0, walk) * 0.08 - y) * f - this.sprung.position.y * f, z + (0.02 + walk * 0.14) * f);
+      reach(l, l.from, HAND, DOWN.set(l.side * 0.3, 0.35, -1));
+    }
   }
 }

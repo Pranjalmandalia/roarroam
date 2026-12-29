@@ -52,3 +52,11 @@ test("idle is uneven, steady revs are not", () => {
   assert.ok(spread(1300) > 0.015 && spread(1300) < 0.08, `idle ${spread(1300)}`);
   assert.ok(spread(6000) < 0.02, `6,000 rpm ${spread(6000)}`);
 });
+
+test("twins, triples and the six fire once for every cylinder, without clipping", () => {
+  for (const [fires, cc, rpm] of [[[140, 410], 1200, 4000], [[140, 380, 620], 2458, 5000], [[20, 140, 260, 380, 500, 620], 1833, 4000]]) {
+    const { e, l } = run({ rpm, throttle: 1, fires, cc }, 5), want = (rpm / 120) * fires.length;
+    assert.ok(Math.abs(e.fires / 5 - want) < want * 0.03, `${fires.length} cylinders: ${e.fires / 5} a second, expected ${want}`);
+    assert.ok(l.every((v) => Math.abs(v) < 1) && level(l) > 0.02);
+  }
+});

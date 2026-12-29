@@ -3,6 +3,7 @@ import { clamp } from "../data";
 /** True on phones and tablets: a finger is the main pointer. They also draw a lighter world. */
 export const handheld = matchMedia("(pointer: coarse)").matches;
 const page = document.documentElement.classList;
+page.toggle("touch", handheld);                                 // at once, so the loading screen already fits
 export const touching = () => page.contains("touch");
 
 /** Instructions written for a keyboard, reworded for the buttons on screen. */
@@ -19,7 +20,6 @@ export class Touch {
   private y = 0;
 
   constructor(press: (code: string) => void, lift: (code: string) => void, down: Set<string>) {
-    page.toggle("touch", handheld);
     addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") page.add("touch"); }, true);
     addEventListener("keydown", (e) => { if (/^(Key|Arrow|Space)/.test(e.code)) page.remove("touch"); });
     for (const b of document.querySelectorAll<HTMLElement>("[data-key]")) b.addEventListener("click", () => { b.blur(); press(b.dataset.key!); });

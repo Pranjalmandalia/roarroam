@@ -1,11 +1,13 @@
-import { url } from "./files";
+import { load } from "./files";
 
 let folder = "";
 /** A file of the open route. */
-export const at = (file: string) => url(`routes/${folder}/${file}`);
-export async function openPack(name: string | null): Promise<void> {
-  const all = (await (await fetch(url("routes/index.json"))).json()) as string[];
+export const at = (file: string) => `routes/${folder}/${file}`;
+/** Opens a route by its folder, or the first one listed, and tells where it is. */
+export async function openPack(name: string | null): Promise<string> {
+  const all = JSON.parse(await (await load("routes/index.json")).text()) as string[];
   folder = name && all.includes(name) ? name : all[0];
+  return at("");
 }
 
 /** Names and speeds of one route. Speeds are metres a second: auto ride and moving traffic. */
@@ -52,15 +54,12 @@ export interface House { e: number; n: number; yaw: number; width: number; depth
 export interface TownFile extends BazaarFile { houses: House[]; marks: { kind: string; name: string; e: number; n: number; h: number }[]; spots: { name: string; street: number; at_m: number; back: boolean }[] }
 
 export async function json<T>(file: string): Promise<T> {
-  const r = await fetch(at(file));
-  if (!r.ok) throw new Error(`${file}: ${r.status}`);
-  return r.json() as Promise<T>;
+  return JSON.parse(await (await load(at(file))).text()) as T;
 }
 export async function binary(file: string): Promise<ArrayBuffer> {
-  const r = await fetch(at(file));
-  if (!r.ok) throw new Error(`${file}: ${r.status}`);
-  return r.arrayBuffer();
+  return (await load(at(file))).arrayBuffer();
 }
+export const blob = (file: string) => load(at(file));
 
 /** Repeatable random numbers, so the same place always looks the same. */
 export function random(seed: number): () => number {

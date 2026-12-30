@@ -35,6 +35,11 @@ def half_widths(s):
     return np.interp(s, x, y)
 
 
+def tarmac(route):
+    """Metres along the main road where the tarmac ends and a track goes on, if one does."""
+    return next((q["from_km"] * 1000 for q in route["styles"] if q.get("surface") == "dirt"), np.inf)
+
+
 def to_local(lat, lon):
     e, n = warp("EPSG:4326", LOCAL, list(np.atleast_1d(lon)), list(np.atleast_1d(lat)))
     return np.column_stack([e, n])

@@ -1,3 +1,4 @@
+import type { Dot, Guide } from "../bike/pen";
 import type { Bike } from "../bike/physics";
 import type { Route } from "../world/route";
 import type { Roads } from "../world/roads";
@@ -154,6 +155,21 @@ export class Nav {
       [i, step] = on; seen.add(N[i].way); out.push(N[i]);
     }
     this.path = out; this.left = Infinity;
+  }
+
+  /** What the bike's own screen shows on the way to a destination: the next turn and the roads within reach. */
+  guide(bike: Bike, reach = 190): Guide | undefined {
+    if (!this.goal) return;
+    const cos = Math.cos(bike.heading), sin = Math.sin(bike.heading), near = (e: number, n: number) => Math.hypot(e - bike.e, n - bike.n) < reach;
+    const place = (e: number, n: number): Dot => [(e - bike.e) * cos - (n - bike.n) * sin, (e - bike.e) * sin + (n - bike.n) * cos], path: Dot[] = [], roads: Dot[][] = [];
+    for (const p of this.path) { if (!near(p.e, p.n)) break; path.push(place(p.e, p.n)); }
+    for (const { file: { points, step_m } } of this.streets.ways) {
+      const [e, n] = points[0]; if (Math.hypot(e - bike.e, n - bike.n) > reach + points.length * step_m) continue;
+      let part: Dot[] | undefined;
+      for (let i = 0; i < points.length; i += 3) { const [x, y] = points[i]; if (!near(x, y)) { part = undefined; continue; } if (!part) roads.push(part = []); part.push(place(x, y)); }
+    }
+    const { turn } = this, compass = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][((Math.round(bike.heading / (Math.PI / 4)) % 8) + 8) % 8];
+    return { turn: turn?.angle, far: metres(turn?.far ?? this.left + this.beyond), onto: turn ? turn.onto : this.goal.name, compass, path, roads };
   }
 
   /** True when the bike points away from the route. */

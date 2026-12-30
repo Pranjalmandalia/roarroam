@@ -8,7 +8,7 @@ import { house, Kit } from "./house";
 import { landmark } from "./landmarks";
 import type { Route } from "./route";
 import type { Streets } from "./streets";
-import { facadePicture, railPicture, slatePicture, tinPicture } from "./textures";
+import { facadePicture, railPicture, slatePicture, tilePicture, tinPicture } from "./textures";
 
 const NEARBY = [1200, 700, 450], RUN = 250;                      // metres from which river stones are drawn; stones drawn together
 const CELL = 256, SPAN = 16;
@@ -28,11 +28,12 @@ export class Town {
     const wall = new T.MeshStandardMaterial({ map: facadePicture(), vertexColors: true, roughness: 0.9 });
     const tin = white(new T.MeshStandardMaterial({ map: tinPicture(), vertexColors: true, roughness: 0.5, metalness: 0.2, side: T.DoubleSide }));
     const slate = white(new T.MeshStandardMaterial({ map: slatePicture(), vertexColors: true, roughness: 0.95, side: T.DoubleSide }));
+    const tile = new T.MeshStandardMaterial({ map: tilePicture(), vertexColors: true, roughness: 0.9, side: T.DoubleSide });
     const rail = new T.MeshStandardMaterial({ map: railPicture(), vertexColors: true, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.7 });
     const paint = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-    const dress = (kit: Kit) => ([[kit.wall, wall], [kit.tin, tin], [kit.slate, slate], [kit.rail, rail], [kit.solid, paint]] as const).filter(([part]) => part.size).map(([part, m]) => part.mesh(m));
+    const dress = (kit: Kit) => ([[kit.wall, wall], [kit.tin, tin], [kit.slate, slate], [kit.tile, tile], [kit.rail, rail], [kit.solid, paint]] as const).filter(([part]) => part.size).map(([part, m]) => part.mesh(m));
     const cells = new Map<string, House[]>();
-    for (const h of squeeze([...town.houses, ...roadside(features, shops)], streets.ways)) { const key = `${Math.floor(h.e / CELL)},${Math.floor(h.n / CELL)}`; cells.set(key, [...(cells.get(key) ?? []), h]); }
+    for (const h of squeeze([...town.houses, ...roadside(features, shops, streets.region.land === "ghats")], streets.ways)) { const key = `${Math.floor(h.e / CELL)},${Math.floor(h.n / CELL)}`; cells.set(key, [...(cells.get(key) ?? []), h]); }
     this.houses = new Cells([...cells].map(([key, list]): Cell => {
       const [e, n] = key.split(",").map((v) => Number(v) * CELL);
       return { e: e + CELL / 2, n: n + CELL / 2, *build() {
@@ -153,12 +154,12 @@ export function squeeze(houses: House[], ways: Route[]): House[] {
 }
 
 /** The map's buildings along the roads out of town, as houses that face the road or their own shop door. */
-export function roadside(f: Features, shops: BazaarFile["shops"]): House[] {
+export function roadside(f: Features, shops: BazaarFile["shops"], ghats = false): House[] {
   return f.buildings.map(([e, n, long, deep, angle, levels, low, high, yaw]) => {
     const reach = Math.hypot(long, deep) / 2 + 1, door = shops.find((s) => !s.depth && Math.abs(s.e - e) < reach && Math.abs(s.n - n) < reach && Math.hypot(s.e - e, s.n - n) < reach), face = door?.yaw ?? yaw;
     const across = Math.abs(Math.sin(face) * Math.cos(angle) + Math.cos(face) * Math.sin(angle)) > 0.7, area = long * deep;      // the front looks along the footprint's long side
     // On a slope the house starts low, at its shop door if it has one, and has more storeys on the side of the valley.
     const floor = door ? door.h : Math.min(high, low + 2.5), more = Math.max(0, Math.round((high - floor) / 3));
-    return { e, n, yaw: face, width: across ? deep : long, depth: across ? long : deep, low, high, floor, levels: Math.min(7, (levels || (area < 60 ? 1 : area < 180 ? 2 : 3)) + more), zone: area > 260 ? "hotels" : "village", shop: !!door, generated: false };
+    return { e, n, yaw: face, width: across ? deep : long, depth: across ? long : deep, low, high, floor, levels: Math.min(7, (levels || (area < 60 ? 1 : area < 180 ? 2 : 3)) + more), zone: area > 260 ? (ghats ? "kodagu_town" : "hotels") : ghats ? "kodagu" : "village", shop: !!door, generated: false };
   });
 }

@@ -15,7 +15,8 @@ html = html.replace(/<script type="module"[^>]*src="\.\/([^"]+)"[^>]*><\/script>
 if (!code || /(src|href)="\.\//.test(html)) throw new Error("The built page still points at files outside itself");
 
 files.push(code);
-const towns = Buffer.from(JSON.stringify({ ...places, places: places.places.filter((p) => !p.road), trips: [] }));
+const kept = places.places.filter((p) => !p.road);
+const towns = Buffer.from(JSON.stringify({ ...places, places: kept, trips: [], sections: places.sections.map((s) => ({ ...s, places: s.places.filter((id) => kept.some((p) => p.id === id)) })).filter((s) => s.places.length) }));
 const alone = Buffer.from(JSON.stringify({ joins: [], borders: [] }));       // no neighbours in this file, so a town keeps the land up to its edge
 const parts = files.map((f) => (f === "routes/index.json" ? towns : f.endsWith("/joins.json") ? alone : read(f))), index = files.map((f, i) => [f, parts[i].length]);
 

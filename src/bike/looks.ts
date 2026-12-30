@@ -2,7 +2,9 @@ import type { Build } from "./kit";
 import { heritage, heritageRS, twin, vintage } from "./classics";
 import { grand } from "./grand";
 import { muscle } from "./muscle";
+import { retro } from "./retro";
 import { roadster } from "./roadster";
+import { scooter } from "./scooter";
 import { scrambler, street } from "./streets";
 import { adventure, mountain, rally, summit } from "./tourers";
 import { triple660, triple765 } from "./triples";
@@ -22,6 +24,8 @@ export interface Look { name: string; maker: Maker; kind: string; build: Build; 
 export type Maker = "Honda" | "KTM" | "Royal Enfield" | "Triumph";
 
 const BLACK = 0x0a0b0d, STORM = 0x484a4d, PEWTER = 0x4b4c4c, PEARL = 0xe9e7e1, WHITE = 0xefece6, SILVER = 0xb4b6b8, GREY = 0x7b7b7a, ORANGE = 0xe85a08, GREEN = 0x3b4030;
+/** The scooter's brown seat and inner panels, the same with every paint. */
+const COCOA = { second: 0x4a3a31, hide: 0x52392c, stripe: SILVER, ink: BLACK };
 
 /** One look for each id in specs.ts; leaving one out does not compile. */
 export const LOOKS: Record<BikeId, Look> = {
@@ -78,6 +82,18 @@ export const LOOKS: Record<BikeId, Look> = {
       { name: "Carbon Black / Sapphire Black", year: "2024", main: 0x1b1c1e, second: BLACK, stripe: 0x6a6c6e, ink: WHITE, art: "dark", frame: 0x707274 },
     ],
   },
+  "retro-350": {
+    name: "Retro 350", maker: "Triumph", kind: "Modern classic", build: retro,
+    paints: [
+      { name: "Meriden Blue / Tangerine", year: "T40, 2026", main: 0x8fb4c8, second: 0xd8560a, stripe: 0xe9e7e1, ink: BLACK, rim: 0x7e8285 },
+      { name: "Aegean Blue / Fusion White", year: "T40, 2026", main: 0x0a72c4, second: 0xd9d4c4, stripe: 0x202224, ink: BLACK, rim: 0x7e8285 },
+      { name: "Fusion White / Phantom Black", year: "T40, 2026", main: 0xe2ddd0, second: 0x121315, stripe: SILVER, ink: WHITE, rim: 0x7e8285 },
+      { name: "Black", year: "T40 Black, 2026", main: 0x1b1c1d, second: 0x0f1011, stripe: 0x6d7072, ink: WHITE, hide: 0x33261f, frame: BLACK, matt: true },
+      { name: "Competition Green", year: "T4, 2026", main: 0x003a26, second: BLACK, stripe: SILVER, ink: WHITE, frame: BLACK, art: "plain" },
+      { name: "Carnival Red", year: "T4, 2026", main: 0x7e0508, second: BLACK, stripe: SILVER, ink: WHITE, frame: BLACK, art: "plain" },
+      { name: "Phantom Black", year: "T4, 2026", main: BLACK, second: 0x1c1d1f, stripe: SILVER, ink: WHITE, frame: BLACK, art: "plain" },
+    ],
+  },
   "twin-1200": {
     name: "Twin 1200", maker: "Triumph", kind: "Modern classic", build: twin,
     paints: [
@@ -120,6 +136,17 @@ export const LOOKS: Record<BikeId, Look> = {
       { name: "Matte Marshal Green", year: "DLX", main: GREEN, second: BLACK, stripe: 0x1c1d1f, ink: WHITE, matt: true },
       { name: "Pearl Siren Blue", year: "DLX Pro", main: 0x12264e, second: 0xc4c6c8, stripe: 0x9a9c9e, ink: WHITE, art: "loop" },
       { name: "Mat Massive Grey", year: "DLX", main: 0x55575a, second: 0x18191b, stripe: 0x1c1d1f, ink: WHITE, matt: true, art: "bars" },
+    ],
+  },
+  "scooter-125": {
+    name: "Scooter 125", maker: "Honda", kind: "Scooter", build: scooter,
+    paints: [
+      { name: "Rebel Red Metallic", year: "India, 2025", main: 0x560813, ...COCOA },
+      { name: "Pearl Siren Blue", year: "India, 2025", main: 0x111c40, ...COCOA },
+      { name: "Pearl Deep Ground Gray", year: "India, 2025", main: 0x66796c, ...COCOA },
+      { name: "Pearl Igneous Black", year: "India, 2025", main: 0x141416, ...COCOA },
+      { name: "Mat Axis Gray Metallic", year: "India, 2025", main: 0x4d4f51, ...COCOA },
+      { name: "Pearl Precious White", year: "India, 2025", main: PEARL, ...COCOA },
     ],
   },
   "heritage-350-rs": {

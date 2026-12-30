@@ -18,7 +18,7 @@ export function discard(m: T.Material) {
   m.dispose();
 }
 
-function canvas(w: number, h: number): CanvasRenderingContext2D {
+export function canvas(w: number, h: number): CanvasRenderingContext2D {
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
   return c.getContext("2d")!;
@@ -50,7 +50,7 @@ export function noiseTexture(size = 256): T.DataTexture {
 }
 
 /** Fill see-through pixels with the leaf colour so edges do not turn dark when shrunk. */
-function finish(g: CanvasRenderingContext2D, back: string): T.CanvasTexture {
+export function finish(g: CanvasRenderingContext2D, back: string): T.CanvasTexture {
   const { width: w, height: h } = g.canvas, img = g.getImageData(0, 0, w, h), d = img.data;
   const c = new T.Color(back), rgb = [c.r, c.g, c.b].map((v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)));
   for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 8) { d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = 1; }
@@ -101,10 +101,10 @@ export const branchPicture = once((): T.CanvasTexture => {
   return finish(g, "#2b3a25");
 });
 
-function leaves(g: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, n: number, r: () => number, hue: number, size = 5) {
+export function leaves(g: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, n: number, r: () => number, hue: number, size = 5, light = 1) {
   for (let i = 0; i < n; i++) {
     const a = r() * 6.283, q = Math.sqrt(r()), px = x + Math.cos(a) * q * rx, py = y + Math.sin(a) * q * ry;
-    const up = 0.5 - (py - y) / ry / 2, l = 13 + up * 17 + r() * 9;
+    const up = 0.5 - (py - y) / ry / 2, l = (13 + up * 17 + r() * 9) * light;
     g.fillStyle = `hsl(${hue + r() * 16 - 8},${36 + r() * 16}%,${l}%)`;
     g.beginPath(); g.ellipse(px, py, size * (0.6 + r() * 0.6), size * 0.55, r() * 3.14, 0, 6.283); g.fill();
   }
@@ -122,10 +122,10 @@ export const broadleafPicture = once((seed: number): T.CanvasTexture => {
   return finish(g, "#4a5c2a");
 });
 
-export const leafPicture = once((): T.CanvasTexture => {
+export const leafPicture = once((hue: number = 86, light: number = 1, size: number = 3.6): T.CanvasTexture => {
   const g = canvas(128, 128), r = random(31);
-  for (let i = 0; i < 9; i++) leaves(g, 64 + (r() - 0.5) * 60, 64 + (r() - 0.5) * 60, 28, 26, 60, r, 86, 3.6);
-  return finish(g, "#4a5c2a");
+  for (let i = 0; i < 9; i++) leaves(g, 64 + (r() - 0.5) * 60, 64 + (r() - 0.5) * 60, 28, 26, 60, r, hue, size, light);
+  return finish(g, light < 1 ? "#24361a" : "#4a5c2a");
 });
 
 export const grassPicture = once((): T.CanvasTexture => {
@@ -368,6 +368,18 @@ export const slatePicture = once((): T.CanvasTexture => {
     for (const o of [0, -512]) { g.fillStyle = `hsl(${30 + r() * 25},${5 + r() * 9}%,${34 + r() * 24}%)`; g.fillRect(x + o, y, 60, 66 + r() * 6); }
     g.fillStyle = "rgba(0,0,0,.4)"; g.fillRect(x, y + 60, 62, 5);
   }
+  return wrapped(g);
+});
+
+/** Rows of red Mangalore tiles, weathered darker in places. */
+export const tilePicture = once((): T.CanvasTexture => {
+  const g = canvas(512, 512), r = random(27);
+  for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
+    const x = i * 32, y = j * 32, s = g.createLinearGradient(x, 0, x + 32, 0), hue = 14 + r() * 9, l = 34 + r() * 12;
+    s.addColorStop(0, `hsl(${hue},48%,${l * 0.6}%)`); s.addColorStop(0.35, `hsl(${hue},52%,${l * 1.15}%)`); s.addColorStop(1, `hsl(${hue},48%,${l * 0.75}%)`);
+    g.fillStyle = s; g.fillRect(x, y, 32, 32); g.fillStyle = "rgba(30,8,4,.5)"; g.fillRect(x, y + 27, 32, 5);
+  }
+  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(28,22,16,${r() * 0.16})`; g.fillRect(r() * 512, r() * 512, 20 + r() * 60, 30 + r() * 80); }
   return wrapped(g);
 });
 

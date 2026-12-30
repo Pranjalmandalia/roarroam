@@ -1,5 +1,7 @@
 import * as T from "three";
-import { random, type Range, type Sign } from "../data";
+import { clamp, random, type Range, type Sign } from "../data";
+import { CELLS, EARTH, reach } from "./dirt";
+import { stones } from "./ground";
 import type { Route } from "./route";
 import { snow } from "./snow";
 import { discard, once, signPicture } from "./textures";
@@ -21,6 +23,10 @@ const bare = (s: T.WebGLProgramParametersWithUniforms) => {
     .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nif (!gl_FrontFacing) totalEmissiveRadiance = vec3(0.);");
 };
 
+/** From the photos: steel rail on some stretches, white blocks on others, much of the old road bare. i is the number of the barrier. */
+const chance = (i: number) => random(i + 9)();
+const stands = (way: Route, r: Range, i: number, a = r.from_m) => way.style(a).surface === "lane" ? chance(i) > 0.84 : !(way.style(a).edge === "blocks" && a < 27500 && chance(i) < 0.62);
+
 /** The road surface, verges, barriers, walls and signs, built in short lengths around the rider. */
 export class Road {
   readonly group = new T.Group();
@@ -32,6 +38,8 @@ export class Road {
   private readonly striped: T.MeshStandardMaterial;
   private readonly pictures = new Map<string, { w: number; h: number; mat: T.Material }>();
   private readonly blockShape = new T.BoxGeometry(0.42, 0.62, 1.25);
+  private readonly pebble = new T.IcosahedronGeometry(1, 0);
+  private readonly rock = new T.MeshStandardMaterial({ roughness: 1, flatShading: true });
   private readonly postShape = new T.BoxGeometry(0.1, 0.8, 0.14);
 
   constructor(readonly route: Route, private readonly signs: Sign[], noise: T.Texture,
@@ -45,16 +53,17 @@ export class Road {
     this.steel.side = T.DoubleSide;
 
     this.surface = new T.MeshStandardMaterial({ roughness: 0.92, metalness: 0 });
+    if (route.earth.length) this.surface.defines!.EARTH = "";
     this.surface.onBeforeCompile = (s) => {
-      s.uniforms.uNoise = { value: noise };
+      s.uniforms.uNoise = { value: noise }; s.uniforms.uStones = stones;
       s.vertexShader = s.vertexShader
-        .replace("#include <common>", "#include <common>\nattribute vec4 road; varying vec4 vRoad;")
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRoad = road;");
-      // road = metres from the centre, metres along, half width, surface: 0 old road, 1 painted lines, 2 concrete, 3 paving, 4 plain town asphalt
+        .replace("#include <common>", "#include <common>\nattribute vec4 road; varying vec4 vRoad;\n#ifdef EARTH\nattribute float earth; varying float vEarth;\n#endif")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRoad = road;\n#ifdef EARTH\nvEarth = earth;\n#endif");
+      // road = metres from the centre, metres along, half width, surface: 0 old road, 1 painted lines, 2 concrete, 3 paving, 4 plain town asphalt, 5 a worn country lane
       s.fragmentShader = s.fragmentShader
-        .replace("#include <common>", "#include <common>\nvarying vec4 vRoad; uniform sampler2D uNoise;")
+        .replace("#include <common>", "#include <common>\nvarying vec4 vRoad; uniform sampler2D uNoise;\n#ifdef EARTH\nuniform sampler2D uStones; varying float vEarth;\n" + CELLS + "\n#endif")
         .replace("#include <map_fragment>", `
-          vec2 q = vRoad.xy; float half_ = vRoad.z, lines = smoothstep(.4, .6, vRoad.w) * step(vRoad.w, 1.5), town = step(1.5, vRoad.w);
+          vec2 q = vRoad.xy; float half_ = vRoad.z, lines = smoothstep(.4, .6, vRoad.w) * step(vRoad.w, 1.5), town = step(1.5, vRoad.w) * step(vRoad.w, 4.5), lane = step(4.5, vRoad.w);
           vec4 a = texture2D(uNoise, q / vec2(18., 40.)), b = texture2D(uNoise, q / 3.1), c = texture2D(uNoise, q / .7);
           float x = abs(q.x);
           vec3 tar = mix(vec3(.17, .172, .17), vec3(.115, .118, .122), lines) * (.78 + .34 * a.r + .2 * (c.r - .4));
@@ -81,10 +90,31 @@ export class Road {
             tar = mix(vec3(.33, .32, .30), vec3(.34, .20, .15), min(1., band) * .75) * (.8 + .3 * b.r) * mix(1., .82 + .3 * id, close_);
             tar *= 1. - .45 * close_ * max(smoothstep(.43, .49, f.x), smoothstep(.38, .47, f.y));
           }
+          if (lane > .5) {
+            // Thin tar, bleached nearly to the colour of its stones, sandy down the sides, with leaves blown over it.
+            tar = mix(vec3(.175, .17, .162), vec3(.285, .275, .258), clamp(a.r * .75 + b.r * .5 - .1, 0., 1.)) * (.80 + .32 * c.r);
+            tar *= 1. + .10 * exp(-pow((x - half_ * .5) / .4, 2.));
+            tar = mix(tar, tar * .66, smoothstep(.71, .76, texture2D(uNoise, q / vec2(7., 17.) + .37).a) * .8);
+            tar *= 1. - .35 * smoothstep(.03, .0, abs(b.b - .5)) * smoothstep(.45, .7, a.g);
+            tar = mix(tar, vec3(.29, .195, .115) * (.75 + .5 * c.g), .65 * smoothstep(half_ - .75, half_ - .05, x + (b.g - .5) * .9));
+            vec2 lf = q * 5.; vec2 li = floor(lf); float ld = fract(sin(dot(li, vec2(41.3, 289.1))) * 43758.5);
+            float leaf = step(.80 + .2 * (1. - smoothstep(.42, .66, a.a)) - .06 * smoothstep(half_ - 1., half_, x), ld) * smoothstep(.34, .26, length((fract(lf) - vec2(.35 + .3 * fract(ld * 91.), .35 + .3 * fract(ld * 57.))) * vec2(1. + fract(ld * 13.), 2. - fract(ld * 13.)))) * close_;
+            tar = mix(tar, mix(vec3(.20, .115, .05), vec3(.40, .30, .10), fract(ld * 33.)), leaf * .85);
+          }
           vec3 grit = mix(vec3(.20, .175, .14), vec3(.33, .30, .25), c.r * .6 + b.g * .4);
           vec3 turf = mix(vec3(.075, .095, .03), vec3(.17, .18, .07), c.b * .7 + b.r * .3);
-          float out_ = x - half_ + (b.g - .5) * mix(.55, .22, lines);
-          vec3 verge = mix(grit, turf, smoothstep(.25, .9, out_ + (a.b - .5) * 1.6 - town * .45) * smoothstep(3900., 3300., vHigh));
+          float out_ = x - half_ + (b.g - .5) * mix(.55, .22, lines) + lane * ((a.b - .5) * .9 + (c.g - .5) * .22);
+          vec3 verge = mix(mix(grit, vec3(.24, .13, .06) * (.7 + .6 * c.r), lane * smoothstep(.0, .3, out_)), turf, smoothstep(.25 + lane * .35, .9 + lane * .5, out_ + (a.b - .5) * 1.6 - town * .45) * smoothstep(3900., 3300., vHigh));
+          #ifdef EARTH
+          float soil = smoothstep(.3, .7, vEarth + ((b.r - .5) * .6 + (a.g - .5) * .5) * step(.001, vEarth) * step(vEarth, .999));
+          if (soil > 0.) {
+            ${EARTH}
+            tar = mix(tar, mix(earth, vec3(dot(earth, vec3(.5, .4, .1))) * vec3(1.32, 1.2, 1.05), .75 * lane * (1. - smoothstep(.45, .95, vEarth))), soil);        // under the lane lies grey gravel, not earth
+            // Grass creeps in from the sides and grows in tufts between the wheel tracks.
+            out_ = mix(out_, max(x - half_ * .96 + (b.g - .5) * .9 + (a.r - .5) * .9, (a.b - .57) * 2.2 - x), soil);
+            verge = mix(verge, mix(earth * .8, turf * 1.25, smoothstep(.0, .3, out_ + (c.g - .5) * .3)), soil);
+          }
+          #endif
           diffuseColor.rgb *= mix(tar, verge, smoothstep(-.03, .05, out_));`)
         .replace("varying vec4 vRoad;", "varying vec4 vRoad; varying float vHigh;");
       s.vertexShader = s.vertexShader.replace("varying vec4 vRoad;", "varying vec4 vRoad; varying float vHigh;")
@@ -120,24 +150,25 @@ export class Road {
     const from = Math.max(0, Math.floor((s - VIEW) / CHUNK)), to = Math.floor(Math.min(this.route.length - 0.1, s + VIEW) / CHUNK);
     for (const [k, g] of this.chunks) if (k < from - 1 || k > to + 1) this.drop(k, g);
     const mid = Math.floor(s / CHUNK), missing: number[] = [];
+    if (this.route.earth.length) for (const [k, g] of this.chunks) for (const m of g.children) if (m.userData.near) m.visible = Math.abs(k - mid) < 2;
     for (let k = from; k <= to; k++) if (!this.chunks.has(k)) missing.push(k);
     missing.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
     for (const k of missing.slice(0, this.chunks.size < 6 ? 40 : 2)) this.build(k);
   }
 
   /** A strip through rows of points; each row is [side metres, height above road]. */
-  private strip(k: number, from: number, to: number, rows: (s: number) => [number, number][], material: T.Material, uvLength = 0): T.Mesh | undefined {
-    const o = this.route.at(k * CHUNK), n = Math.max(1, Math.round((to - from) / 2));
+  private strip(k: number, from: number, to: number, rows: (s: number) => [number, number][], material: T.Material, uvLength = 0, step = 2): T.Mesh | undefined {
+    const o = this.route.at(k * CHUNK), n = Math.max(1, Math.round((to - from) / step)), painted = material === this.surface, earth: number[] = [];
     if (to - from < 0.5) return;
     const pos: number[] = [], road: number[] = [], uv: number[] = [], ids: number[] = [];
     let w = 0;
     for (let i = 0; i <= n; i++) {
-      const s = from + ((to - from) * i) / n, q = this.route.at(s), row = rows(s), style = this.route.style(s), line = style.lines ? 1 : style.surface ? { concrete: 2, paving: 3, asphalt: 4 }[style.surface] : 0;
+      const s = from + ((to - from) * i) / n, q = this.route.at(s), row = rows(s), style = this.route.made(s), line = style.lines ? 1 : style.surface ? { concrete: 2, paving: 3, asphalt: 4, dirt: 4, lane: 5 }[style.surface] : 0, soft = painted ? Math.max(this.route.dirt(s) + this.route.slabs(s), this.route.broken(s)) : 0;
       w = row.length;
       row.forEach(([x, y], j) => {
         const e = q.e + q.tn * x, n_ = q.n - q.te * x;
-        pos.push(e - o.e, material === this.surface ? this.settle(e, n_, q.h + y) : q.h + y, -(n_ - o.n));
-        road.push(x, s, q.half, line);
+        pos.push(e - o.e, painted ? this.settle(e, n_, q.h + y) : q.h + y, -(n_ - o.n));
+        road.push(x, s, q.half, line); earth.push(soft);
         uv.push(uvLength ? s / uvLength : 0, j / (w - 1));
       });
       if (i) for (let j = 0; j < w - 1; j++) {
@@ -148,6 +179,7 @@ export class Road {
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
     g.setAttribute("road", new T.Float32BufferAttribute(road, 4));
+    if (painted && this.route.earth.length) g.setAttribute("earth", new T.Float32BufferAttribute(earth, 1));
     g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
     g.setIndex(ids); g.computeVertexNormals();
     const m = new T.Mesh(g, material);
@@ -158,13 +190,24 @@ export class Road {
   private build(k: number) {
     const from = k * CHUNK, to = Math.min(this.route.length, from + CHUNK), o = this.route.at(from), group = new T.Group();
     group.position.set(o.e, 0, -o.n);
-    const street = this.route.style(from).edge === "none";
+    const { route } = this, street = route.made(from).edge === "none";
     const add = (m?: T.Object3D) => { if (m) group.add(m); };
-    add(this.strip(k, from, to, (s) => {
-      const h = this.route.half(s);
+    const smooth = (s: number): [number, number][] => {
+      const h = route.half(s);
       if (street) return [[-h - 0.9, -0.16], [-h, -0.02], [0, -0.01], [h, -0.02], [h + 0.9, -0.16]];
       return [[-h - VERGE, -0.22], [-h, -0.02], [0, 0.03], [h, -0.02], [h + VERGE, -0.22]];
-    }, this.surface));
+    };
+    // Earth has more rows of points, for its ruts.
+    const rutted = (s: number): [number, number][] => {
+      const [[edge, low], , [, top]] = smooth(s), h = route.half(s), d = route.dirt(s), out = -edge * (1 - d) + (h + 1.3) * d;
+      return [[-out, low], ...[-1, -0.86, -0.72, -0.58, -0.45, -0.31, -0.15, 0, 0.15, 0.31, 0.45, 0.58, 0.72, 0.86, 1].map((u): [number, number] => [u * h, top - (top + 0.02) * Math.abs(u) + route.relief(s, u * h)]), [out, low]];
+    };
+    let at = from;
+    for (const [a, b] of route.earth) {
+      const start = clamp(a - reach, at, to), end = clamp(b + reach, start, to);
+      add(this.strip(k, at, start, smooth, this.surface)); add(this.strip(k, start, end, rutted, this.surface, 0, 0.6)); add(this.rubble(k, start, end, o)); at = end;
+    }
+    add(this.strip(k, at, to, smooth, this.surface));
 
     if (this.room) for (const d of [-1, 1]) add(this.bank(k, from, to, d));
     const cut = (r: { from_m: number; to_m: number }): [number, number] => [Math.max(from, r.from_m), Math.min(to, r.to_m)];
@@ -188,6 +231,22 @@ export class Road {
     this.chunks.set(k, group);
   }
 
+  /** Stones that lie loose on an earth track: many along its sides and crown, and only small ones where the wheels run. */
+  private rubble(k: number, from: number, to: number, o: { e: number; n: number }): T.InstancedMesh | undefined {
+    const { route } = this, n = Math.round((to - from) * 6), r = random(k * 7 + 3), t = new T.Object3D(), c = new T.Color();
+    if (n < 4) return;
+    const mesh = new T.InstancedMesh(this.pebble, this.rock, n);
+    for (let j = 0; j < n; j++) {
+      const s = from + r() * (to - from), q = route.at(s), u = r() < 0.62 ? (0.74 + r() * 0.42) * (r() < 0.5 ? -1 : 1) : (r() - 0.5) * 1.5, run = Math.abs(Math.abs(u) - 0.45) < 0.17, side = u * q.half;
+      const size = (run ? 0.03 + r() * 0.05 : 0.06 + r() ** 3 * (Math.abs(u) > 0.8 ? 0.24 : 0.12)) * (route.dirt(s) > 0.5 ? 1 : 0.6), over = Math.max(0, Math.abs(u) - 1) * q.half * 0.12;
+      t.position.set(q.e + q.tn * side - o.e, q.h - 0.02 - over + route.relief(s, side) + size * 0.12, -(q.n - q.te * side - o.n));
+      t.rotation.set(r() * 0.7, r() * 6.28, r() * 0.7); t.scale.set(size, size * (0.5 + r() * 0.4), size * (0.7 + r() * 0.5)); t.updateMatrix(); mesh.setMatrixAt(j, t.matrix);
+      const tone = 0.7 + r() * 0.5; mesh.setColorAt(j, c.setRGB(0.40 * tone, 0.285 * tone, 0.17 * tone));
+    }
+    mesh.receiveShadow = true; mesh.userData.shared = true; mesh.userData.near = true; mesh.computeBoundingSphere();
+    return mesh;
+  }
+
   /** Snow pushed aside by the plough: uneven, lower where a rail stands, and open at bridges, tunnels and anything built. */
   private bank(k: number, from: number, to: number, d: number): T.Mesh | undefined {
     const { file } = this.route, on = (list: { from_m: number; to_m: number }[], s: number, past: number) => list.some((r) => s > r.from_m - past && s < r.to_m + past);
@@ -205,9 +264,8 @@ export class Road {
   }
 
   private barrier(group: T.Group, k: number, a: number, b: number, r: Range, i: number, o: { e: number; n: number }) {
-    const d = r.side === "left" ? -1 : 1, style = this.route.style(a), roll = random(i + 9)();
-    // From the photos: steel rail on some stretches, white blocks on others, much of the old road bare.
-    if (style.edge === "blocks" && a < 27500 && roll < 0.62) return;
+    const d = r.side === "left" ? -1 : 1, style = this.route.style(a), roll = chance(i);
+    if (!stands(this.route, r, i, a)) return;
     const rail = style.edge === "rail_striped" || roll > 0.84, x = (s: number) => d * (this.route.half(s) + 0.85);
     if (rail) {
       const m = this.strip(k, a, b, (s) => [[x(s), 0.32], [x(s) - d * 0.06, 0.42], [x(s), 0.5], [x(s) - d * 0.06, 0.58], [x(s), 0.68]],

@@ -1,7 +1,7 @@
 type At = [x: number, y: number, z: number];
 
 /** Every bike's fixed id. It joins the two halves of a bike: how it rides (SPECS, here) and how it looks (LOOKS, in looks.ts). */
-export type BikeId = "roadster-400" | "scrambler-400" | "muscle-2500" | "twin-1200" | "rally-900" | "street-390" | "adventure-390" | "heritage-350" | "heritage-350-rs" | "mountain-450" | "mountain-750" | "vintage-350" | "triple-660" | "triple-765" | "grand-1800";
+export type BikeId = "roadster-400" | "scrambler-400" | "muscle-2500" | "twin-1200" | "rally-900" | "street-390" | "adventure-390" | "heritage-350" | "heritage-350-rs" | "mountain-450" | "mountain-750" | "vintage-350" | "triple-660" | "triple-765" | "grand-1800" | "scooter-125" | "retro-350";
 
 /** The published sheet of the real bike, as the garage shows it. */
 export interface Facts {
@@ -10,7 +10,8 @@ export interface Facts {
   cc: number; bore: number; stroke: number; squeeze: number;
   /** Peak power in PS and peak torque in Nm, each with its rpm. */
   power: [ps: number, rpm: number]; torque: [nm: number, rpm: number];
-  gears: number; drive: "Chain" | "Shaft";
+  /** A belt has no gears: it changes its ratio by itself, between the two ends in Spec.drive.gears. */
+  gears: number; drive: "Chain" | "Shaft" | "Belt";
   /** Ready to ride, kg; seat height, mm; tank, litres; top speed, km/h, as published or reported, or estimated where nobody has. */
   weight: number; seat: number; tank: number; top: number; guess?: true;
 }
@@ -114,6 +115,11 @@ export const SPECS: Record<BikeId, Spec> = {
     facts: { layout: "Parallel twin", cooling: "Liquid", cc: 1200, bore: 97.6, stroke: 80, squeeze: 12.1, power: [105, 7750], torque: [112, 4250], gears: 6, drive: "Chain", weight: 216, seat: 805, tank: 14.5, top: 215, guess: true }, fires: TWIN,
     low: 0.86, red: 8200, idle: 1050, gears: [2.5, 1.77, 1.36, 1.12, 0.96, 0.85], size: { base: 1.413, rake: 22.4 * deg, trail: 0.091, bars: 0.77 }, tyres: { front: tyre(120, 70, 17), rear: tyre(160, 60, 17) },
     brakes: { front: 0.84, rear: 0.3, both: 1 }, handling: { roll: 7.6, lean: 0.7, launch: 0.9 }, travel: [0.12, 0.116], firm: 1.15, damp: 0.52, hip: 0.25, grip: [0.33, 1.04, -0.34], peg: [0.18, 0.42, 0.17] }),
+  // Triumph Bonneville T40 as sold in India, where the engine is 349 cc
+  "retro-350": build({
+    facts: { layout: "Single", cooling: "Liquid", cc: 349, bore: 89, stroke: 56.1, squeeze: 12.1, power: [29, 7000], torque: [31.2, 5500], gears: 6, drive: "Chain", weight: 195, seat: 790, tank: 14, top: 130, guess: true },
+    low: 0.82, red: 9000, idle: 1300, gears: SIX, size: { base: 1.418, rake: 25.4 * deg, trail: 0.1, bars: 0.81 }, tyres: { front: tyre(100, 90, 18), rear: tyre(150, 70, 17) },
+    brakes: { front: 0.66, rear: 0.3, both: 0.9 }, handling: { roll: 7, lean: 0.6, launch: 0.66 }, travel: [0.13, 0.13], firm: 0.92, damp: 0.36, hip: 0.29, grip: [0.35, 1.075, -0.255], peg: [0.18, 0.39, 0.12] }),
   // Triumph Trident 660, 2026
   "triple-660": build({
     facts: { layout: "Inline triple", cooling: "Liquid", cc: 660, bore: 74, stroke: 51.1, squeeze: 12, power: [95, 11250], torque: [68, 8250], gears: 6, drive: "Chain", weight: 195, seat: 810, tank: 14, top: 210, guess: true }, fires: TRIPLE,
@@ -144,6 +150,11 @@ export const SPECS: Record<BikeId, Spec> = {
     facts: { layout: "Single", cooling: "Liquid", cc: 399, bore: 89, stroke: 64, squeeze: 12.6, power: [45, 8500], torque: [39, 7000], gears: 6, drive: "Chain", weight: 182, seat: 830, tank: 14.5, top: 155, guess: true },
     low: 0.74, red: 10000, idle: 1500, gears: SIX, size: { base: 1.464, rake: 26 * deg, trail: 0.11, bars: 0.84 }, tyres: { front: tyre(90, 90, 21), rear: tyre(130, 80, 17) },
     brakes: { front: 0.7, rear: 0.32, both: 0.88 }, handling: { roll: 7.9, lean: 0.64, launch: 0.72 }, travel: [0.2, 0.205], firm: 0.72, damp: 0.43, hip: 0.22, grip: [0.37, 1.13, -0.27], peg: [0.18, 0.42, 0.14] }),
+  // Honda Activa 125, with the front disc. Its belt keeps the engine at the speed that suits the throttle
+  "scooter-125": build({
+    facts: { layout: "Single", cooling: "Air", cc: 124, bore: 50, stroke: 63.1, squeeze: 10, power: [8.4, 6500], torque: [10.5, 5000], gears: 1, drive: "Belt", weight: 106, seat: 765, tank: 5.3, top: 90 },
+    low: 0.8, red: 7800, idle: 1700, gears: [3.1, 1], size: { base: 1.26, rake: 26.5 * deg, trail: 0.08, bars: 0.6 }, tyres: { front: tyre(90, 90, 12), rear: tyre(90, 100, 10) },
+    brakes: { front: 0.5, rear: 0.3, both: 0.76 }, handling: { roll: 8.6, lean: 0.56, launch: 0.3 }, travel: [0.09, 0.08], firm: 0.95, damp: 0.34, hip: 0.22, grip: [0.24, 0.985, -0.21], peg: [0.12, 0.428, -0.17] }),
   // Honda H'ness CB350
   "heritage-350": build({
     facts: { layout: "Single", cooling: "Air", cc: 348, bore: 70, stroke: 90.5, squeeze: 9.5, power: [21.1, 5500], torque: [30, 3000], gears: 5, drive: "Chain", weight: 181, seat: 800, tank: 15, top: 125 },

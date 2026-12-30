@@ -1,7 +1,7 @@
 """Signs for riders leaving town, on the main road and the highway. Every entry says where it came from."""
 import json
 import numpy as np
-from common import OUT, R, hairpins
+from common import OUT, R, hairpins, tarmac
 
 
 def along(p, step, places, speeds, tunnels=(), **where):
@@ -77,6 +77,7 @@ def main():
     for k, s in enumerate(lanes["streets"]):
         if s["kind"] == "highway":
             signs += along(np.array(s["points"]), s["step_m"], s["places"], s.get("limits", s["tunnels"]), s["tunnels"], street=k)
+    signs = [s for s in signs if s["at_m"] < tarmac(route) or "street" in s or s["type"] == "place_name"]           # nobody signs a track
     (OUT / "signs.json").write_text(json.dumps(
         {"direction": f"Leaving {R.LEAVING}", "signs": signs}, ensure_ascii=False, indent=1))
     (OUT / "attribution.json").write_text(json.dumps({"credits": [

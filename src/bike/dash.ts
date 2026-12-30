@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Motion } from "./physics";
-import { Pen, type Face, type Reading } from "./pen";
+import { Pen, type Face, type Guide, type Reading } from "./pen";
 import { CLOCKS } from "./clocks";
 import type { BikeId } from "./specs";
 
@@ -16,11 +16,17 @@ export class Dash {
   private readonly map: T.CanvasTexture;
   /** The speed the picture shows now, in km/h, for anything that shows it again beside. */
   speed = 0;
+  /** Set by whoever knows the way, for bikes whose screen can show it. */
+  guide?: Guide;
+  readonly maps: boolean;
+  private mode = "";
+  private changed = -Infinity;
   private last = "";
   private due = 0;
 
   constructor(readonly id: BikeId) {
     const face = this.face = CLOCKS[id], [w, h] = face.size;
+    this.maps = !!face.maps;
     for (const c of [this.canvas, this.still]) { c.width = w * FINE; c.height = h * FINE; }
     const set = (c: HTMLCanvasElement) => { const g = c.getContext("2d")!; g.setTransform(FINE, 0, 0, FINE, (w / 2) * FINE, (h / 2) * FINE); return new Pen(g); }, back = set(this.still);
     const { g } = back; g.beginPath(); for (const part of face.parts) { part.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); } g.clip();
@@ -43,11 +49,12 @@ export class Dash {
     const now = performance.now();
     if (now < this.due) return;
     const { up } = b.spec.engine, still = Math.max(b.speed, b.reverse) < 0.3, time = new Date(), top = up[1];
-    const r: Reading = {
+    if (b.mode.name !== this.mode) { if (this.mode) this.changed = now; this.mode = b.mode.name; }
+    const { guide } = this, r: Reading = {
       speed: (b.speed + b.reverse) * 3.6, rpm: b.rpm, gear: b.reverse > 0.05 ? "R" : still ? "N" : String(b.gear), trip: Math.abs(b.wheel * b.spec.tyres.rear[0]) / 1000, height: b.h, mode: b.mode.name.split(" ")[0],
-      clock: `${time.getHours()}:${String(time.getMinutes()).padStart(2, "0")}`, warn: b.rpm > top * 0.95 ? 2 : b.rpm > top * 0.86 ? 1 : 0, blink: Math.floor(now / 100) % 2 === 0, eco: !still && b.rpm < top * 0.5,
+      clock: `${time.getHours()}:${String(time.getMinutes()).padStart(2, "0")}`, warn: b.rpm > top * 0.95 ? 2 : b.rpm > top * 0.86 ? 1 : 0, blink: Math.floor(now / 100) % 2 === 0, eco: !still && b.rpm < top * 0.5, fresh: now - this.changed < 3000, guide,
     };
-    const key = [Math.round(r.speed * 2), Math.round(r.rpm / 40), r.gear, r.trip.toFixed(1), Math.round(r.height), r.mode, r.clock, r.warn, r.warn && r.blink, r.eco].join();
+    const key = [Math.round(r.speed * 2), Math.round(r.rpm / 40), r.gear, r.trip.toFixed(1), Math.round(r.height), r.mode, r.clock, r.warn, r.warn && r.blink, r.eco, r.fresh, guide && [guide.far, guide.onto, guide.compass, guide.path.slice(0, 3).map((p) => p.map((v) => v.toFixed(1)))]].join();
     if (key === this.last) return;
     this.last = key; this.due = now + LIFE; this.speed = Math.round(r.speed);
     const { g } = this.pen; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.canvas.width, this.canvas.height); g.drawImage(this.still, 0, 0); g.restore();

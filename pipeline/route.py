@@ -9,7 +9,7 @@ from common import (Dem, LAT0, LOCAL, LON0, MAX_GRADE, MIN_RADIUS, OUT, R, STEP,
                     chainage, load_osm, to_local, to_lonlat)
 
 SHORT_BORE, LONG_BRIDGE = 40, 100                      # metres
-MAIN = {"trunk", "primary", "secondary", "tertiary"}  # keeps the route off back lanes
+MAIN = {"trunk", "primary", "secondary", "tertiary", *getattr(R, "ALSO", ())}  # keeps the route off back lanes
 
 
 def find_route(nodes, ways):
@@ -82,7 +82,7 @@ def passed(nodes, line, step, h):
         near = []
         for n in nodes.values():
             t = n.get("tags", {})
-            if t.get("name") == name and ("place" in t or "mountain_pass" in t or t.get("natural") == "saddle"):
+            if t.get("name") == name and ("place" in t or "mountain_pass" in t or t.get("natural") == "saddle" or t.get("tourism") == "attraction"):
                 d = np.hypot(*(line - to_local(n["lat"], n["lon"])[0]).T)
                 near.append((float(d.min()), int(d.argmin()), n))
         if not near or min(near, key=lambda q: q[0])[0] > 900:
@@ -149,14 +149,14 @@ def smooth_line(p):
     return even(fine, STEP)
 
 
-def fit_heights(raw, step):
-    """Smooth heights: a stiff curve that ignores outliers and never exceeds MAX_GRADE."""
+def fit_heights(raw, step, grade=MAX_GRADE):
+    """Smooth heights: a stiff curve that ignores outliers and never exceeds the steepest slope, one for all or one for each point."""
     n = len(raw)
     lam = (90.0 / step) ** 4        # smoothing length of about 90 m
     w = np.ones(n)
     target, dual = np.zeros(n-1), np.zeros(n-1)
     rho = 200.0
-    lim = MAX_GRADE * step
+    lim = np.broadcast_to(grade, n)[1:] * step
     d2 = np.zeros((3, n))           # banded matrix of the second-difference penalty
     c = np.array([1., -2., 1.])
     for a in range(3):
@@ -223,7 +223,10 @@ def main():
             tunnels[-1]["to_m"] = round(b, 1)
         elif bore:
             tunnels.append(dict(name=t.get("name"), from_m=round(a, 1), to_m=round(b, 1), maxspeed=t.get("maxspeed"), osm_way=wid, shed=False, portals=[]))
-    h = fit_heights(dem, step)
+    grade = np.full(len(dem), MAX_GRADE)
+    for a, b, wid in runs(used):
+        grade[int(at[a] / step):int(at[b] / step) + 1] = getattr(R, "GRADE", {}).get(ways[wid]["tags"]["highway"], MAX_GRADE)
+    h = fit_heights(dem, step, grade)
 
     segments = []
     for a, b, wid in runs(used):

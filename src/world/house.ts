@@ -34,7 +34,7 @@ export class Shell {
 }
 
 /** What the houses of one square are gathered into: a mesh for each material. */
-export class Kit { readonly wall = new Shell(); readonly tin = new Shell(); readonly slate = new Shell(); readonly rail = new Shell(); readonly solid = new Heap(); }
+export class Kit { readonly wall = new Shell(); readonly tin = new Shell(); readonly slate = new Shell(); readonly tile = new Shell(); readonly rail = new Shell(); readonly solid = new Heap(); }
 
 const { BRICK, PLASTER, STONE, PLANK, TIMBER, GALLERY, ARCH, HALF, ROWS } = FACADE;
 export const PLAIN = 3;                                                      // the column of the facade picture without a window
@@ -83,7 +83,7 @@ function round(walls: Wall[]): Stake[] {
  */
 export function house(h: House, x: number, y: number, kit: Kit) {
   const r = random(Math.round(h.e * 17 + h.n * 5)), pick = <X,>(list: X[]) => list[Math.floor(r() * list.length)], chance = (p: number) => r() < p;
-  const s = Math.sin(h.yaw), c = Math.cos(h.yaw), y0 = h.floor, X = h.width / 2, Z = h.depth / 2, levels = h.levels, top = y0 + levels * STOREY, fine = detail.light ? 3 : 6;
+  const s = Math.sin(h.yaw), c = Math.cos(h.yaw), y0 = h.floor, X = h.width / 2, Z = h.depth / 2, home = h.zone === "kodagu", shops = h.zone === "kodagu_town", levels = home ? Math.min(h.levels, 2) : h.levels, top = y0 + levels * STOREY, fine = detail.light ? 3 : 6;
   // Local: +x along the front, +z towards the street.
   const at = (a: number, up: number, z: number): V => [x + a * c + z * s, up, -(y - a * s + z * c)], dir = ([a, z]: P2): V => [a * c + z * s, 0, a * s - z * c];
   const off = (k: Stake, d: number, up: number) => at(k.p[0] + k.out[0] * d, up, k.p[1] + k.out[1] * d);
@@ -92,9 +92,9 @@ export function house(h: House, x: number, y: number, kit: Kit) {
     kit.solid.add(BOX, m.makeScale(sx, sy, sz).setPosition(a, up, -z).premultiply(turn), colour);
 
   const village = h.zone === "village", hill = h.zone === "old", old = village && levels > 1 && !h.shop && Math.min(X, Z) < 7 && chance(0.42) && !h.tight;
-  const row = old ? pick([TIMBER, TIMBER, TIMBER, STONE]) : hill ? pick([PLASTER, STONE, HALF, HALF, PLASTER, STONE]) : village ? pick([TIMBER, STONE, STONE, BRICK, PLASTER, PLASTER, PLASTER, PLASTER, PLANK]) : h.zone === "flats" ? pick([PLASTER, PLASTER, PLASTER, PLASTER, PLASTER, PLASTER, PLASTER, BRICK]) : h.zone === "bazaar" ? pick([BRICK, BRICK, PLASTER, PLASTER, PLASTER, STONE]) : pick([PLASTER, PLASTER, PLASTER, STONE, BRICK, PLANK]);
-  const tint = new T.Color(row === PLASTER ? pick(h.zone === "flats" ? [0xffffff, 0xf7efdc, 0xf4cfc6, 0xefb9ae, 0xf6e3b4, 0xdfe6d2, 0xf2d9c4, 0xe6e4de] : [0xffffff, 0xf6e7bd, 0xf1cfa2, 0xc9dc86, 0xe9b7a0, 0xbfd9d6, 0xffffff, 0xf3d777]) : row === PLANK ? pick([0x6fa8d6, 0xc99a62, 0x9fc7a4, 0xb9875a]) : 0xffffff).multiplyScalar(0.86 + r() * 0.14);
-  const upper = hill ? (chance(0.75) ? HALF : row) : levels > 2 && h.zone !== "flats" && chance(0.35) ? pick([PLASTER, PLANK, BRICK]) : row, porch = hill ? pick([STONE, STONE, ARCH, BRICK]) : row === PLASTER && chance(0.4) ? ARCH : row, trim = hill ? pick([0x33261d, 0x2f5a44, 0x7a2a22, 0xf2eee4]) : pick([0xf2eee4, 0xf2eee4, 0xb23a2e, 0xd9c9a5, 0x8a5a36]);
+  const row = home || shops ? PLASTER : old ? pick([TIMBER, TIMBER, TIMBER, STONE]) : hill ? pick([PLASTER, STONE, HALF, HALF, PLASTER, STONE]) : village ? pick([TIMBER, STONE, STONE, BRICK, PLASTER, PLASTER, PLASTER, PLASTER, PLANK]) : h.zone === "flats" ? pick([PLASTER, PLASTER, PLASTER, PLASTER, PLASTER, PLASTER, PLASTER, BRICK]) : h.zone === "bazaar" ? pick([BRICK, BRICK, PLASTER, PLASTER, PLASTER, STONE]) : pick([PLASTER, PLASTER, PLASTER, STONE, BRICK, PLANK]);
+  const tint = new T.Color(home || shops ? pick(home ? [0xffffff, 0xffffff, 0xfaf1da, 0xf3e6c4, 0xdfeadb, 0xbfd8ea, 0xf4dcd0] : [0xffffff, 0xf6ecd2, 0xf3dd9c, 0xcfe3d8, 0xf0cdbd, 0xcfdcea, 0xe8d6e6]) : row === PLASTER ? pick(h.zone === "flats" ? [0xffffff, 0xf7efdc, 0xf4cfc6, 0xefb9ae, 0xf6e3b4, 0xdfe6d2, 0xf2d9c4, 0xe6e4de] : [0xffffff, 0xf6e7bd, 0xf1cfa2, 0xc9dc86, 0xe9b7a0, 0xbfd9d6, 0xffffff, 0xf3d777]) : row === PLANK ? pick([0x6fa8d6, 0xc99a62, 0x9fc7a4, 0xb9875a]) : 0xffffff).multiplyScalar(0.86 + r() * 0.14);
+  const upper = hill ? (chance(0.75) ? HALF : row) : levels > 2 && h.zone !== "flats" && !shops && chance(0.35) ? pick([PLASTER, PLANK, BRICK]) : row, porch = hill ? pick([STONE, STONE, ARCH, BRICK]) : row === PLASTER && chance(0.4) ? ARCH : row, trim = hill ? pick([0x33261d, 0x2f5a44, 0x7a2a22, 0xf2eee4]) : pick([0xf2eee4, 0xf2eee4, 0xb23a2e, 0xd9c9a5, 0x8a5a36]);
 
   /** A band along the walls from one distance out to another: slabs, mouldings and parapets. */
   const band = (path: Stake[], from: number, to: number | ((i: number) => number), lo: number, hi: number, colour: T.ColorRepresentation, inside = false) => {
@@ -139,17 +139,17 @@ export function house(h: House, x: number, y: number, kit: Kit) {
   };
   /** A sloping roof over a rectangle: two gables, or four slopes, with a small window standing in the front one. */
   const roof = (A: number, B: number, up: number, slate: boolean, hip: boolean, wall: T.ColorRepresentation) => {
-    const kind = slate ? kit.slate : kit.tin, colour = slate ? 0xffffff : pick([0x3f9a6b, 0x2f8f86, 0xb8453a, 0xb8453a, 0xa8adb0, 0x3d6fa8, 0xc7cbcc, 0xc27b86]);
+    const tiled = home || shops, kind = tiled ? kit.tile : slate ? kit.slate : kit.tin, colour = tiled ? pick([0xffffff, 0xf2dcd2, 0xd9bdb2, 0xffe6d8]) : slate ? 0xffffff : pick([0x3f9a6b, 0x2f8f86, 0xb8453a, 0xb8453a, 0xa8adb0, 0x3d6fa8, 0xc7cbcc, 0xc27b86]);
     const over = h.tight ? 0.25 : 0.9, along = A >= B, half = along ? B : A, L = (along ? A : B) + over * (hip ? 1 : 0.7), W = half + over, rise = Math.min(W * (slate ? 0.5 : 0.56), 2 + W * 0.16) * (hill ? 1.7 : 1), eave = up - over * (rise / W) * 0.6 + 0.02;
     const g = (a: number, v: number, b: number) => along ? at(a, v, b) : at(b, v, -a), ridge = hip ? Math.max(0.02, L - W) : L, peak = eave + rise;
     for (const q of [-1, 1]) {
       const u = L / 1.5, k = ridge / 1.5;
       kind.quad([g(-L * q, eave, W * q), g(L * q, eave, W * q), g(ridge * q, peak, 0), g(-ridge * q, peak, 0)], [[0, 0], [u, 0], [(u + k) / 2, 1.4], [(u - k) / 2, 1.4]], colour);
       if (hip) kind.quad([g(L * q, eave, W * q), g(L * q, eave, -W * q), g(ridge * q, peak, 0)], [[0, 0], [W / 1.5, 0], [W / 3, 1.4]], colour);
-      else { const end = (along ? A : B) * q, [a, b, d] = cell(PLAIN, hill ? HALF : PLANK); kit.wall.quad([g(end, up, half * q), g(end, up, -half * q), g(end, peak - 0.04, 0)], [a, b, [(a[0] + b[0]) / 2, d[1]]], hill ? 0xffffff : 0xd8a56c); }
+      else { const end = (along ? A : B) * q, [a, b, d] = cell(PLAIN, hill ? HALF : tiled ? PLASTER : PLANK); kit.wall.quad([g(end, up, half * q), g(end, up, -half * q), g(end, peak - 0.04, 0)], [a, b, [(a[0] + b[0]) / 2, d[1]]], hill ? 0xffffff : tiled ? wall : 0xd8a56c); }
     }
-    if (hip) box(0, peak, 0, along ? ridge * 2 + 0.2 : 0.22, 0.12, along ? 0.22 : ridge * 2 + 0.2, colour);
-    if (along && rise > 1.7 && A > 2.6 && chance(hip ? 0.6 : 0.3)) for (const a of ridge > 4 && chance(0.6) ? [-ridge * 0.6, ridge * 0.6] : [0]) {
+    if (hip) box(0, peak, 0, along ? ridge * 2 + 0.2 : 0.22, 0.12, along ? 0.22 : ridge * 2 + 0.2, tiled ? 0x7d3524 : colour);
+    if (!tiled && along && rise > 1.7 && A > 2.6 && chance(hip ? 0.6 : 0.3)) for (const a of ridge > 4 && chance(0.6) ? [-ridge * 0.6, ridge * 0.6] : [0]) {
       const wide = 0.42 * rise + 0.15, lo = eave + rise * 0.3, mid = eave + rise * 0.62, hi = eave + rise * 0.9, back = (v: number) => W * (1 - (v - eave) / rise), front = back(lo), uv = cell(0, ARCH), lip = front + 0.22;
       kit.wall.quad([at(a - wide, lo, front), at(a + wide, lo, front), at(a + wide, mid, front), at(a - wide, mid, front)], uv, wall);
       kit.wall.quad([at(a - wide, mid, front), at(a + wide, mid, front), at(a, hi, front)], DOT, wall);
@@ -175,9 +175,23 @@ export function house(h: House, x: number, y: number, kit: Kit) {
     return;
   }
 
-  const large = Math.min(X, Z) > 7, flat = levels > 1 && !hill && (large ? chance(0.7) : chance(h.zone === "bazaar" ? 0.6 : h.zone === "hotels" || h.zone === "flats" ? 0.45 : 0.1));
+  // House of the coffee country: pale walls under a big tiled roof, the ground floor set back behind a veranda on pillars.
+  if (home) {
+    const deep = h.shop ? 0 : Math.min(2.1, Z * 0.6), walls = plan(X, Z, 0, 0, 1), wood = pick([0x6b3f22, 0x7a2a22, 0x4a3020]), RED = 0x8a3b2a, edge = Z - 0.18, n = Math.max(2, Math.round(X * 2 / 2.6));
+    footing(walls);
+    storey(plan(X, Z - deep / 2, 0, 0, 1).map((w) => ({ ...w, stakes: w.stakes.map((k): Stake => ({ p: [k.p[0], k.p[1] - deep / 2], out: k.out })) })), y0, PLASTER, true, tint);
+    for (let l = 1; l < levels; l++) storey(walls, y0 + l * STOREY, PLASTER, false, tint);
+    box(0, y0 + 0.25, -deep / 2, X * 2 + 0.06, 0.5, Z * 2 - deep + 0.06, RED);                    // red oxide along the foot of the wall
+    roof(X, Z, top, false, chance(0.65), tint);
+    if (!deep) return;
+    box(0, y0 - 0.1, Z - deep / 2, X * 2 + 0.1, 0.36, deep + 0.1, RED); box(0, y0 + STOREY - 0.06, Z - deep / 2, X * 2, 0.12, deep, 0xe8e0cc); box(0, y0 + STOREY - 0.25, edge, X * 2, 0.3, 0.2, wood);
+    for (let i = 0; i <= n; i++) { const a = -X + 0.18 + (i * (X * 2 - 0.36)) / n; box(a, y0 + STOREY / 2, edge, 0.24, STOREY, 0.24, 0xf4efe2); box(a, y0 + 0.45, edge, 0.36, 0.8, 0.36, 0xf4efe2); }
+    return;
+  }
+
+  const large = Math.min(X, Z) > 7, flat = levels > 1 && !hill && (large ? chance(0.7) : chance(h.zone === "bazaar" || shops ? 0.6 : h.zone === "hotels" || h.zone === "flats" ? 0.45 : 0.1));
   // Round corners, on town houses above all. A shop needs its whole front.
-  const most = Math.min(3, X * 0.85, Z * 0.85), bend = !h.shop && levels > 1 && most > 1.5 && chance(village ? 0.16 : 0.5) ? most * (0.75 + r() * 0.25) : 0, sides = bend ? pick([[1, 0], [0, 1], [1, 1]]) : [0, 0];
+  const most = Math.min(3, X * 0.85, Z * 0.85), bend = !h.shop && levels > 1 && most > 1.5 && chance(village || shops ? 0.16 : 0.5) ? most * (0.75 + r() * 0.25) : 0, sides = bend ? pick([[1, 0], [0, 1], [1, 1]]) : [0, 0];
   const left = X - bend * 2 < 0.6 && sides[0] && sides[1] ? 0 : bend * sides[0], right = bend * sides[1], walls = plan(X, Z, left, right, fine), whole = round(walls);
   const small = flat && !village && levels > 3 && chance(0.4), body = small ? levels - 1 : levels, roofAt = y0 + body * STOREY;
   footing(walls);
@@ -185,7 +199,7 @@ export function house(h: House, x: number, y: number, kit: Kit) {
   if (!village && row !== PLANK && chance(0.6)) for (let l = 1; l < body; l++) band(whole, 0, 0.1, y0 + l * STOREY - 0.14, y0 + l * STOREY + 0.06, trim);
 
   // The front: a bow window up the wall, or balconies: straight, curved outwards, or a gallery right round.
-  const span = X * 2 - left - right, mid = (left - right) / 2, bow = !h.tight && levels > 1 && span > 5 && chance(village ? 0.14 : hill ? 0.35 : 0.3);
+  const span = X * 2 - left - right, mid = (left - right) / 2, bow = !h.tight && levels > 1 && span > 5 && chance(village || shops ? 0.14 : hill ? 0.35 : 0.3);
   if (bow) {
     const wide = Math.min(1.9, span * 0.3), deep = 0.95, a0 = mid + (chance(0.5) ? 0 : pick([-1, 1]) * (span / 2 - wide - 0.4)), n = fine + 2, lo = y0 + STOREY, hi = roofAt - (flat ? 0 : 0.35), tin = pick([0x3f9a6b, 0xb8453a, 0x3d6fa8, 0xa8adb0]);
     const ring = arc(0, 0, 1, -QUARTER, QUARTER, n).map(({ p, out }): Stake => ({ p: [a0 + p[0] * wide, Z + p[1] * deep], out }));
@@ -238,7 +252,7 @@ export function house(h: House, x: number, y: number, kit: Kit) {
     const hip = chance(village ? 0.35 : hill ? 0.25 : 0.5);
     roof(X, Z, top, slate || hill && chance(0.25), hip, row === PLASTER ? tint : 0xf2eee4);
     if (hill) gables();
-    if (!slate && !hill && chance(0.4)) kit.solid.add(DRUM, new T.Matrix4().makeScale(1, 1.2, 1).setPosition(...at(X + 0.7, top - 1.2, -Z + 1)), 0x15171a);
+    if (!slate && !hill && !shops && chance(0.4)) kit.solid.add(DRUM, new T.Matrix4().makeScale(1, 1.2, 1).setPosition(...at(X + 0.7, top - 1.2, -Z + 1)), 0x15171a);
     return;
   }
   // Flat roof: a parapet, then what families put up there.

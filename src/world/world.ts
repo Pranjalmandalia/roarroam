@@ -34,7 +34,7 @@ export class World {
 
   /** pause runs when all files are here and between the heavy steps, so a ride can go on meanwhile. */
   static async load(pack: Pack, noise: T.DataTexture, pause: () => Promise<void>): Promise<World> {
-    const { region, route: file, signs, features, bazaar, fun, lanes, town } = pack, route = new Route(file), ground = new Ground(noise, pack.files);
+    const { region, route: file, signs, features, bazaar, fun, lanes, town } = pack, route = new Route(file), ground = new Ground(noise, pack.files, region.land === "ghats");
     await ground.load(); await pause();
     const streets = new Streets(route, region, lanes, town, fun, [...signs, ...fun.signs], noise, [...bazaar.shops, ...bazaar.vehicles].map((o) => [o.e, o.n]));
     await pause();
@@ -82,7 +82,7 @@ export class World {
     let ready = this.ground.update(rider.e, rider.n);
     this.road.update(mark); this.streets.update(rider.e, rider.n); ready = this.houses.update(now / 1000, eye.e, eye.n, hurry) && ready;
     for (const b of this.stalls) ready = b.update(eye.e, eye.n, hurry) && ready;
-    this.stops.update(eye.e, eye.n, now / 1000, dt); this.cliffs.update(eye.e, eye.n); this.scenery.update(eye.e, eye.n, camera);
+    this.stops.update(eye.e, eye.n, now / 1000, dt); if (this.pack.region.land !== "ghats") this.cliffs.update(eye.e, eye.n); this.scenery.update(eye.e, eye.n, camera);
     return ready;
   }
 }

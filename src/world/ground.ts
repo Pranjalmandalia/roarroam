@@ -29,6 +29,8 @@ const tiled = async (file: string, wrap: T.Wrapping, colour = false, from = shar
 let surfaces: Promise<T.Texture[]> | undefined;
 const NONE = new T.DataTexture(new Uint8Array(4), 1, 1);
 NONE.needsUpdate = true;
+/** The picture of loose stones, for every material that shows some. Here from the first place that loads. */
+export const stones = { value: NONE as T.Texture };
 
 /** Streams 512 m terrain tiles around the rider, with one coarse grid for the distant mountains. */
 export class Ground {
@@ -62,7 +64,7 @@ export class Ground {
   private readonly mouths = { value: Array.from({ length: MOUTHS }, () => new T.Vector4()) };
   private readonly floors = { value: new Array<number>(MOUTHS).fill(-1e6) };
 
-  constructor(readonly noise: T.DataTexture, private readonly files: Folder) {}
+  constructor(readonly noise: T.DataTexture, private readonly files: Folder, private readonly ghats = false) {}
 
   /** Cut the hillside open where a tunnel goes in. */
   open(mouths: { e: number; n: number; h: number; te: number; tn: number }[]) {
@@ -84,6 +86,7 @@ export class Ground {
       tiled("scree.jpg", T.RepeatWrapping, true), tiled("scree-shape.jpg", T.RepeatWrapping)]);
     surfaces.catch(() => { surfaces = undefined; });
     const [[rock, shape, turf, scree, screeShape], relief] = await Promise.all([surfaces, tiled("relief.jpg", T.MirroredRepeatWrapping, false, files.blob)]);
+    stones.value = scree;
     this.pictures = { rock, shape, turf, scree, screeShape, relief };
     const [index, box, cover, near, far, { borders }, own] = await Promise.all([
       files.json<{ tiles: TileInfo[] }>("terrain/index.json"), files.json<GroundFile>("ground.json"), files.binary("cover.bin"),
@@ -103,7 +106,7 @@ export class Ground {
 
   /** far: the distant mountains. raised: the fine rock faces, which carry the slope they stand on in "base". */
   private material(map: T.Texture, far: boolean, raised = false, holes = false): T.MeshStandardMaterial {
-    const edge = !raised && (far || holes);                       // knows where the place's own land ends
+    const { ghats } = this, edge = !raised && (far || holes);                       // knows where the place's own land ends
     const m = new T.MeshStandardMaterial({ map, roughness: 1, metalness: 0 }), f = this.box.far;
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, { uNoise: { value: this.noise }, uMask: { value: this.mask }, uLand: this.land, uBeyond: this.beyond, uAcross: this.across, uFar: { value: new T.Vector4(f.west, f.south, f.east - f.west, f.north - f.south) }, uMouth: this.mouths, uFloor: this.floors,
@@ -152,9 +155,10 @@ export class Ground {
           vec3 ground = sat / (lum + .001) * (.035 + pow(lum, .78) * .60);
           ground = mix(ground, vec3(dot(ground, vec3(.3, .55, .15))), .26);
           ground *= mix(vec3(1.), vec3(.84, 1.05, .80), smoothstep(-.06, .04, sat.g - sat.r) * (1. - smoothstep(.45, .7, lum)));   // September grass
+          ${ghats ? "ground *= mix(vec3(1.), vec3(.78, 1.10, .66), smoothstep(-.01, .012, sat.r - sat.g));   // the picture is from the dry months: grass brown on it is golden green in the season" : ""}
           vec4 a = texture2D(uNoise, en / 128.), b = texture2D(uNoise, en / 16.);
           float closeUp = 1. - smoothstep(60., 420., dist); bool near_ = dist < 430.;             // fine detail is only read where it can be seen
-          float green = smoothstep(3450., 3150., vSpot.y) * step(1800., vSpot.y);   // cuttings in the forest belt are grown over
+          float green = ${ghats ? "1." : "smoothstep(3450., 3150., vSpot.y) * step(1800., vSpot.y)"};   // cuttings in the forest belt are grown over
           float cliff = smoothstep(${far ? ".36, .50" : ".30, .42"}, tilt - green * .17 + (b.r - .5) * .16 + (a.g - .5) * .14 + (rill.b - .5) * .3 * broken);
           float high = smoothstep(3250., 3700., vSpot.y);
 
@@ -170,7 +174,9 @@ export class Ground {
           }
           rock = mix(rock, wideRock, .25 + .5 * smoothstep(80., 400., dist)) * (.62 + .7 * wideRock.g);
           rock = mix(rock, vec3(rock.g), .35) * mix(vec3(1.22, 1.24, 1.22), vec3(1.32, 1.22, 1.06), a.b);
-          rock = mix(rock, rock * vec3(.72, .82, .60), green * .7);
+          ${ghats ? `// No crags here: road cuts and bare patches are red laterite, washed into runnels by the monsoon.
+          vec3 earth = vec3(.36, .125, .050) * (.55 + .5 * b.g + .45 * texture2D(uNoise, vec2(w1.x + w2.x, vSpot.y * .35) / 5.).r) * (.8 + .5 * a.r);
+          rock = mix(earth, rock * vec3(1.1, .55, .32), .22);` : "rock = mix(rock, rock * vec3(.72, .82, .60), green * .7);"}
           vec3 bumps = mix(vec3(s1.r * 2. - 1., s1.g * 2. - 1., 0.), vec3(0., s2.g * 2. - 1., s2.r * 2. - 1.), turn);
 
           // Low plants: every clump is lit and shaded on its own. On steep banks pictures are laid on from the side, or they would smear.
@@ -205,7 +211,8 @@ export class Ground {
           // Break up the 10 m and 30 m pixels with scrub, scree and gullies at a distance.
           float veins = (lie.b - .5) * .9 + (gully.b - .5) * .7 + (rill.b - .5) * .55;
           ground *= mix(1., clamp(1. + veins * 1.3, .4, 1.7), smoothstep(40., 500., dist));
-          ground = mix(ground, rock * 1.15, broken * smoothstep(.62, .75, gully.b * .5 + rill.b * .5 + high * .06) * (.15 + .35 * high));
+          ${ghats ? "ground = mix(ground, earth * 1.2, closeUp * smoothstep(.62, .72, a.g * .55 + b.r * .45) * .6);" : ""}
+          ground = mix(ground, rock * 1.15, ${ghats ? "0. *" : ""} broken * smoothstep(.62, .75, gully.b * .5 + rill.b * .5 + high * .06) * (.15 + .35 * high));
           ground = mix(ground, rock, cliff);
           ground *= mix(1., .55 + .45 * smoothstep(.0, .35, mix(s1.b, s2.b, turn)), cliff * closeUp);
           face = normalize(face + cliff * bumps * 1.1 * (1. - smoothstep(150., 500., dist))
@@ -215,7 +222,7 @@ export class Ground {
           diffuseColor.rgb *= ground;`)
         .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(face, 0.)).xyz);");
     };
-    m.customProgramCacheKey = () => `ground-${far}-${raised}-${holes}`;
+    m.customProgramCacheKey = () => `ground-${far}-${raised}-${holes}-${ghats}`;
     // Steep rock stays bare, and snow smooths the ground it lies on.
     return snow.cover(m, { up: "mix(up_.y, face.y, .3) - cliff * .25", from: 0.46, to: 0.74, after: "float bare = smoothstep(.1, .5, deep) * (1. - snow); diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(.35, .5, .15)) * vec3(1.25, 1.02, .78), bare * .85); face = normalize(mix(face, up_, snow * .75));" });
   }

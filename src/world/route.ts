@@ -1,4 +1,5 @@
 import { clamp, type RouteFile, type Style } from "../data";
+import { relief, share } from "./dirt";
 
 export interface Spot { e: number; n: number; h: number; te: number; tn: number; grade: number; half: number }
 
@@ -12,6 +13,8 @@ export class Route {
 
   /** A road that leads somewhere, with places along it, rather than a town street. */
   readonly long: boolean;
+  /** The stretches of earth on it, as [from, to] in metres. */
+  readonly earth: [number, number][] = [];
   /** The places this road puts on the map. The town a through road runs into is already there. */
   get sights() { const p = this.file.places; return this.file.through ? p.slice(0, -1) : p; }
 
@@ -21,6 +24,11 @@ export class Route {
     this.count = file.points.length;
     this.length = (this.count - 1) * this.step;
     this.p = new Float64Array(this.count * 3);
+    file.styles.forEach((o, i, all) => {
+      if (o.surface !== "dirt") return;
+      const from = i ? o.from_km * 1000 : -1e9, to = i + 1 < all.length ? all[i + 1].from_km * 1000 : 1e9, last = this.earth[this.earth.length - 1];
+      if (last?.[1] === from) last[1] = to; else this.earth.push([from, to]);
+    });
     file.points.forEach((q, i) => {
       this.p.set(q, i * 3);
       const key = this.key(q[0], q[1]);
@@ -53,6 +61,24 @@ export class Route {
     let k = 0;
     while (k + 1 < all.length && s >= all[k + 1].from_km * 1000) k++;
     return all[k];
+  }
+
+  /** How much of the road here is earth, 0 to 1. */
+  dirt(s: number): number {
+    let most = 0;
+    for (const [from, to] of this.earth) most = Math.max(most, share(s, from, to));
+    return most;
+  }
+  /** How much of the tarmac here has broken away, 0 to 1. */
+  broken(s: number): number { let most = 0; for (const [a, b, much] of this.style(s).broken ?? []) most = Math.max(most, much * share(s, a * 1000, b * 1000)); return most; }
+  /** How much of a track here is bare, broken rock, 0 to 1. */
+  slabs(s: number): number { let most = 0; for (const [a, b] of this.style(s).slabs ?? []) most = Math.max(most, share(s, a * 1000, b * 1000)); return most; }
+  /** Metres that ruts and mounds lift the road here, side metres right of its middle. */
+  relief(s: number, side: number): number { const d = this.dirt(s); return d && d * relief(s, side, this.half(s), this.slabs(s)); }
+  /** The style of the made road here, or of the one that an earth stretch joins on to. */
+  made(s: number): Style {
+    const on = this.style(s), k = this.file.styles.indexOf(on);
+    return on.surface !== "dirt" ? on : this.file.styles.slice(0, k).reverse().find((o) => o.surface !== "dirt") ?? this.file.styles.slice(k).find((o) => o.surface !== "dirt") ?? on;
   }
 
   half(s: number): number {

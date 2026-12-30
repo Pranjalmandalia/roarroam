@@ -1,15 +1,16 @@
 import * as T from "three";
 import type { TownFile } from "../data";
 import { BALL, BOX, TUBE } from "./bazaar";
+import { courthouse, fort, museum, foresthut, railing, trackgate } from "./fort";
 import { cell, Kit, PLAIN, type Corners, type Shell } from "./house";
 import { FACADE } from "./textures";
 
-type Mark = TownFile["marks"][number];
+export type Mark = TownFile["marks"][number];
 type V = [number, number, number];
 type Paint = T.ColorRepresentation;
 
 /** Builds one famous building in its own space: x along the mapped footprint, y up from the ground, z to the south side of it. */
-class Mason extends Kit {
+export class Mason extends Kit {
   private readonly m = new T.Matrix4(); private readonly q = new T.Quaternion(); private readonly e = new T.Euler();
   box(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Paint) { this.solid.add(BOX, this.m.makeScale(sx, sy, sz).setPosition(x, y, z), c); }
   /** Any simple shape, turned and stretched. */
@@ -217,6 +218,55 @@ function hadimba(k: Mason) {
   k.put(new T.CylinderGeometry(0.05, 1.7, 2.6, 20), [0, 14.5, 0], [1, 1, 1], 0xb9b6ac);
 }
 
+/** The pavilion of Raja's Seat, where the kings of Kodagu watched the sun go down: four cream walls with a wide arch in each, under a band of lattice. After an open photo. */
+function rajaseat(k: Mason) {
+  const CREAM = 0xede2c4, TRIM = 0xf7f0da, DARK = 0x5a5040, w = 3.6, tall = 5.6;
+  k.box(0, -2.7, 0, 11, 6, 11, 0xa89c86); k.box(0, 0.36, 0, 9, 0.24, 9, 0xc3b79c);
+  for (const [c, s] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+    const at = (x: number, y: number, z: number): V => [x * c + z * s, y, -x * s + z * c], turn: V = [0, Math.atan2(s, c), 0], bar = (x: number, y: number, z: number, sx: number, sy: number, sz: number, paint: Paint, tip = 0) => k.put(BOX, at(x, y, z), [sx, sy, sz], paint, [0, turn[1], tip]);
+    for (const q of [-1, 1]) { bar(q * 2.85, 1.9 + 0.4, w, 1.5, 3.6, 0.6, CREAM); bar(q * 2.05, 3.05, w, 0.2, 0.2, 0.75, TRIM); }
+    for (let i = 0; i < 24; i++) { const x = -2.1 + (i + 0.5) * 0.175, y = 3 + Math.sqrt(1 - (x / 2.1) ** 2) * 1.55; bar(x, (y + tall - 1) / 2, w, 0.176, Math.max(0.2, tall - 1 - y), 0.6, CREAM); }
+    bar(0, tall - 0.95, w, 7.5, 0.22, 0.8, TRIM); bar(0, tall + 0.1, w, 7.5, 0.2, 0.8, TRIM); bar(0, tall - 0.42, w - 0.05, 7.1, 0.95, 0.12, DARK);
+    for (let i = 0; i < 9; i++) for (const q of [-1, 1]) bar(-3 + i * 0.75, tall - 0.42, w + 0.12, 0.09, 1.15, 0.12, CREAM, q * 0.7);
+  }
+  for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(a * w, 2.95, b * w, 0.9, 5.5, 0.9, CREAM);
+}
+
+/** An onion dome on a drum, with a gilded point. */
+function dome(k: Mason, x: number, y: number, z: number, r: number, c: Paint) {
+  k.put(TUBE, [x, y + r * 0.2, z], [r * 2, r * 0.45, r * 2], c); k.put(BALL, [x, y + r * 0.85, z], [r * 2.15, r * 1.9, r * 2.15], c); k.put(CONE, [x, y + r * 1.95, z], [r * 0.3, r * 0.6, r * 0.3], 0xc9a33c); k.put(BALL, [x, y + r * 2.25, z], [r * 0.2, r * 0.2, r * 0.2], 0xd8b65a);
+}
+/** A slim eight-sided minaret with a little dome. */
+function minaret(k: Mason, x: number, z: number, tall: number, r: number, c: Paint) { k.put(TUBE, [x, tall / 2 - 0.5, z], [r * 2, tall + 1, r * 2], c); for (const y of [tall * 0.55, tall]) k.put(TUBE, [x, y, z], [r * 2.7, 0.18, r * 2.7], 0xe9dcb8); dome(k, x, tall, z, r * 0.95, c); }
+
+/** Gaddige, the tomb of a king of Kodagu: a square cream building in the Indo-Saracenic style, a big dome in the middle and a turret at every corner. */
+function gaddige(k: Mason) {
+  const CREAM = 0xf0e2bb, TRIM = 0xfbf3da, w = 7;
+  k.box(0, -1.2, 0, 19, 3.4, 19, 0xa59b88); k.box(0, 0.62, 0, 17.5, 0.24, 17.5, 0xc7bca4);
+  k.walls(-w, -w, w, w, 0.7, [{ row: FACADE.ARCH, tall: 5, open: [0, 2, 0] }], CREAM, 4.7);
+  k.box(0, 5.8, 0, w * 2 + 1, 0.3, w * 2 + 1, TRIM); k.box(0, 6.25, 0, w * 2 + 0.2, 0.8, w * 2 + 0.2, CREAM);
+  for (let i = 0; i < 9; i++) for (const q of [-1, 1]) { const u = -w + 0.9 + (i * (w * 2 - 1.8)) / 8; k.box(u, 6.9, q * w, 0.5, 0.6, 0.3, TRIM); k.box(q * w, 6.9, u, 0.3, 0.6, 0.5, TRIM); }
+  k.box(0, 7.2, 0, 7.6, 1.6, 7.6, CREAM); dome(k, 0, 8, 0, 3.4, TRIM);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) minaret(k, a * w, b * w, 9.4, 0.85, CREAM);
+}
+
+/** Omkareshwara, 1820: a white temple with a dome in the middle and four small minarets, in a walled court. Its tank lies down the slope to the east, with a shrine out in the water. */
+function omkareshwara(k: Mason) {
+  const WHITE = 0xf4f1e6, RED = 0xb4553c, STONE = 0xb9ad97, w = 6.5, court = 20, far = 59, half = 20, water = -5;
+  k.box(0, -2.1, 0, court * 2, 6, court * 2, 0xa59b88); k.box(0, 1.1, 0, 18, 0.8, 18, STONE);
+  for (const q of [-1, 1]) { k.box(0, 1.9, q * court, court * 2, 2, 0.5, WHITE); k.box(0, 2.95, q * court, court * 2 + 0.3, 0.16, 0.8, RED); k.box(q * court, 1.9, q > 0 ? -11 : 0, 0.5, 2, q > 0 ? 18 : court * 2, WHITE); }
+  k.box(court, 1.9, 11, 0.5, 2, 18, WHITE); for (const q of [-1, 1]) { k.box(court, 2.6, q * 2.2, 1.1, 3.6, 1.1, WHITE); dome(k, court, 4.4, q * 2.2, 0.5, WHITE); }
+  k.walls(-w, -w, w, w, 1.5, [{ row: FACADE.ARCH, tall: 4.6, open: [0, 2, 0] }], WHITE, 4.3);
+  k.box(0, 6.2, 0, w * 2 + 1.2, 0.28, w * 2 + 1.2, RED); k.box(0, 6.6, 0, w * 2, 0.6, w * 2, WHITE); k.box(0, 7.4, 0, 6.4, 1.4, 6.4, WHITE); dome(k, 0, 8, 0, 2.9, WHITE);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) minaret(k, a * w, b * w, 8.8, 0.65, WHITE);
+  for (let i = 0; i < 14; i++) k.box(court + 0.65 + i * 1.3, 0.7 - i * 0.4 - 1.5, 0, 1.3, 3, 4, STONE);           // steps down to the water
+  k.box(far, water - 1.5, 0, half * 2, 3, half * 2, 0x35594d);
+  for (const i of [0, 1, 2]) for (const q of [-1, 1]) { const e = half - 0.5 + i, y = water + 0.2 + i * 0.22; k.box(far, y - 1.8, q * e, e * 2 + 1, 3.6, 1, STONE); k.box(far + q * e, y - 1.8, 0, 1, 3.6, e * 2 + 1, STONE); }
+  k.box(far + half / 2, water, 0, half, 0.6, 2, STONE); k.box(far, water + 0.1, 0, 6.4, 0.8, 6.4, STONE);          // causeway and shrine
+  for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(far + a * 1.9, water + 1.8, b * 1.9, 0.4, 2.8, 0.4, WHITE);
+  k.box(far, water + 3.3, 0, 5, 0.3, 5, RED); dome(k, far, water + 3.4, 0, 1.4, WHITE);
+}
+
 /** The iron lamps of the Ridge, with two lanterns each, and its 30 m flag. */
 function square(k: Mason, m: Mark) {
   const IRON = 0x1f2724, local = ([e, n, h]: V): V => [e - m.e, h - m.h, m.n - n];
@@ -232,7 +282,7 @@ function square(k: Mason, m: Mark) {
   k.put(new T.TorusGeometry(0.62, 0.07, 6, 24), [x + 2.8, y + 27.75, z + 2.5], [1, 1, 5], 0x1c2f8c, [0, -Math.PI / 4, 0]);
 }
 
-const PLANS: Record<string, { build: (k: Mason, m: Mark) => void; turn?: number }> = { hadimba: { build: hadimba, turn: -0.35 }, church: { build: church }, lodge: { build: lodge }, square: { build: square }, gaiety: { build: gaiety }, hall: { build: hall }, hanuman: { build: hanuman, turn: -2 } };
+const PLANS: Record<string, { build: (k: Mason, m: Mark) => void; turn?: number }> = { hadimba: { build: hadimba, turn: -0.35 }, church: { build: church }, lodge: { build: lodge }, square: { build: square }, gaiety: { build: gaiety }, hall: { build: hall }, hanuman: { build: hanuman, turn: -2 }, fort: { build: fort }, courthouse: { build: courthouse }, museum: { build: museum }, foresthut: { build: foresthut }, trackgate: { build: trackgate }, railing: { build: railing }, rajaseat: { build: rajaseat }, gaddige: { build: gaddige }, omkareshwara: { build: omkareshwara, turn: 0 } };
 
 /** A famous building, made one by one rather than from the kit in house.ts. */
 export function landmark(m: Mark, dress: (k: Kit) => T.Object3D[]): T.Object3D | undefined {

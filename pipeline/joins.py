@@ -1,5 +1,6 @@
 """Join the places into one world.
 python joins.py level   after route.py of every stage: bring road ends that meet to one height and width
+python joins.py coorg   the same for one place that no road joins to another
 python joins.py         after everything else: neighbours' roads, borders and the map of the whole world"""
 import json
 import sys
@@ -16,6 +17,7 @@ WORLD = "+proj=tmerc +lat_0=31.7 +lon_0=77.1 +k=1 +datum=WGS84 +units=m"
 AHEAD = 1200                    # metres of the neighbour's road a place knows
 REACH, CELL = 3600, 32          # half the side of the square around a join where land is divided, and its grid, metres
 KNIT = 260                      # metres from a border within which the ground of both places grows into one
+LAND = (77, 98, 89)              # colour of the country round a section, as the map draws it
 PIXEL = 90                      # metres of the world map's picture
 
 
@@ -32,7 +34,7 @@ def sights(place):
     # The town that a through road runs into is already there.
     found = [(q["name"], kind(q["name"]), where(road, q["at_m"])) for road in roads for q in (road.get("places") or [])[:-1 if road.get("through") else None]]
     found += [(q["name"], f"Part of {region['town']}", where(roads[0 if q.get("street") is None else q["street"] + 1], q["at_m"])) for q in town["spots"]]
-    found += [(q["name"], q.get("what") or "Temple", (q["e"], q["n"], q["h"])) for q in town["marks"]]
+    found += [(q["name"], q.get("what") or "Temple", (q["e"], q["n"], q["h"])) for q in town["marks"] if q.get("name")]
     first = {}
     for n, what, (e, n_, h) in found:
         first.setdefault(n, {"name": n, "what": what, "e": round(float(e), 1), "n": round(float(n_), 1), "h": round(float(h)), "section": "sight"})
@@ -234,6 +236,10 @@ def split(rivers, mine):
 
 
 def join(place, all_, links):
+    if not NEXT[place]:                                  # a section of one place: all the land is its own
+        (ROUTES / place / "border.bin").write_bytes(b"")
+        write(place, "joins", {"joins": [], "borders": []})
+        return
     me, groups = all_[place], {}
     for o in NEXT[place]:
         groups.setdefault(tuple(np.round(me.at[me.door(o), :2])), []).append(o)
@@ -438,8 +444,45 @@ def knit(all_):
         print(place, "ground knit in", len(moved), "tiles, by up to", round(float(most), 1), "m")
 
 
-def main():
-    all_ = {p: Place(p) for p in NEXT}
+def picture(section, places):
+    """The land of places that lie together, from above. Sections far from each other get one each."""
+    corners, pictures = [], []
+    for q in places:
+        box = read(q["id"], "ground")["far"]
+        image = np.array(Image.open(ROUTES / q["id"] / "ground-far.jpg"))
+        pictures.append((q, box, image))
+        corners.append(carry([(box["west"], box["south"]), (box["east"], box["south"]), (box["east"], box["north"]), (box["west"], box["north"])], q["at"][0], q["at"][1:]))
+    low, high = np.concatenate(corners).min(0), np.concatenate(corners).max(0)
+    fine = min(PIXEL, max(30, (high - low).max() / 1600))                    # small sections are seen from closer by
+    w, h = np.ceil((high - low) / fine).astype(int)
+    e, n = np.meshgrid(low[0] + (np.arange(w) + .5) * fine, high[1] - (np.arange(h) + .5) * fine)
+    total, weight, share = np.zeros((h, w, 3)), np.full((h, w), 1e-6), np.zeros((h, w))
+    for q, box, image in pictures:
+        back = -q["at"][0]
+        p = carry(np.column_stack([e.ravel() - q["at"][1], n.ravel() - q["at"][2]]), back, (0, 0))
+        x, y = (p[:, 0] - box["west"]) / (box["east"] - box["west"]), (box["north"] - p[:, 1]) / (box["north"] - box["south"])
+        k = np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y)).clip(0)
+        inside = k > 0
+        part = np.zeros((len(p), 3))
+        part[inside] = image[(y[inside] * image.shape[0]).astype(int), (x[inside] * image.shape[1]).astype(int)]
+        share = np.maximum(share, smooth(k / .08).reshape(h, w))
+        k = (k ** 2).reshape(h, w)
+        total += part.reshape(h, w, 3) * k[..., None]
+        weight += k
+    file = f"world-{section}.jpg"
+    land = total / weight[..., None]
+    dark = land[share > .5].mean()
+    if dark < 60:                                                            # rainforest is nearly black from above
+        land = 255 * (land / 255) ** (np.log(72 / 255) / np.log(dark / 255))
+    seen = land * share[..., None] + np.array(LAND) * (1 - share[..., None])
+    Image.fromarray(seen.clip(0, 255).astype(np.uint8)).save(ROUTES / file, quality=82)
+    print(file, w, "x", h, (ROUTES / file).stat().st_size)
+    return {"section": section, "file": file, "west": round(float(low[0])), "south": round(float(high[1] - h * fine)), "east": round(float(low[0] + w * fine)), "north": round(float(high[1]))}
+
+
+def main(only=None):
+    """only: a place that meets no other, done by itself; the rest stays as it is."""
+    all_ = {p: Place(p) for p in ([only] if only else NEXT)}
     links, places = {}, []
     for name, p in all_.items():
         g, doors = p.graph(), {o: p.door(o) for o in NEXT[name]}
@@ -452,38 +495,22 @@ def main():
         turn, shift = rigid(p.crs, WORLD, p.at[::200, :2])
         thin = lambda path: [[round(float(v), 1) for v in p.at[i, :2]] for i in [*path[::20], path[-1]]]
         main_ = np.flatnonzero(p.way == 0)
-        places.append({"id": name, "town": p.region["town"], "at": [round(turn, 7), round(float(shift[0]), 2), round(float(shift[1]), 2)],
+        places.append({"id": name, "town": p.region["town"], **({"kind": p.region["kind"]} if "kind" in p.region else {}), "at": [round(turn, 7), round(float(shift[0]), 2), round(float(shift[1]), 2)],
                        "box": [round(float(v)) for v in (*p.at[:, :2].min(0), *p.at[:, :2].max(0))], "main": thin(main_), "sights": sights(name),
                        "doors": {o: {"at": [round(float(v), 1) for v in p.at[d]], "to": {q: [round(c), thin(path)] for q, (c, path) in links[name][o]["to"].items()}} for o, d in doors.items()}})
-    (ROUTES / "names.json").write_text(json.dumps({name: names(name) for name in all_}, ensure_ascii=False, separators=(",", ":")))
+    kept, old = (json.loads((ROUTES / f).read_text()) if only else {} for f in ("names.json", "world.json"))
+    (ROUTES / "names.json").write_text(json.dumps({**kept, **{name: names(name) for name in all_}}, ensure_ascii=False, separators=(",", ":")))
     for name in all_:
         join(name, all_, links)
-    knit(all_)
-    corners, pictures = [], []
-    for q in places:
-        box = read(q["id"], "ground")["far"]
-        image = np.array(Image.open(ROUTES / q["id"] / "ground-far.jpg"))
-        pictures.append((q, box, image))
-        corners.append(carry([(box["west"], box["south"]), (box["east"], box["south"]), (box["east"], box["north"]), (box["west"], box["north"])], q["at"][0], q["at"][1:]))
-    low, high = np.concatenate(corners).min(0), np.concatenate(corners).max(0)
-    w, h = np.ceil((high - low) / PIXEL).astype(int)
-    e, n = np.meshgrid(low[0] + (np.arange(w) + .5) * PIXEL, high[1] - (np.arange(h) + .5) * PIXEL)
-    total, weight = np.zeros((h, w, 3)), np.full((h, w), 1e-6)
-    for q, box, image in pictures:
-        back = -q["at"][0]
-        p = carry(np.column_stack([e.ravel() - q["at"][1], n.ravel() - q["at"][2]]), back, (0, 0))
-        x, y = (p[:, 0] - box["west"]) / (box["east"] - box["west"]), (box["north"] - p[:, 1]) / (box["north"] - box["south"])
-        k = np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y)).clip(0)
-        inside = k > 0
-        part = np.zeros((len(p), 3))
-        part[inside] = image[(y[inside] * image.shape[0]).astype(int), (x[inside] * image.shape[1]).astype(int)]
-        k = (k ** 2).reshape(h, w)
-        total += part.reshape(h, w, 3) * k[..., None]
-        weight += k
-    Image.fromarray((total / weight[..., None]).clip(0, 255).astype(np.uint8)).save(ROUTES / "world.jpg", quality=82)
-    (ROUTES / "world.json").write_text(json.dumps({"picture": {"west": round(float(low[0])), "south": round(float(high[1] - h * PIXEL)), "east": round(float(low[0] + w * PIXEL)), "north": round(float(high[1]))}, "places": places}, ensure_ascii=False, separators=(",", ":")))
-    print("world", w, "x", h, (ROUTES / "world.json").stat().st_size, (ROUTES / "world.jpg").stat().st_size)
+    if not only:
+        knit(all_)
+    pictures = [picture(sec["id"], [q for q in places if q["id"] in sec["places"]]) for sec in INDEX["sections"] if not only or only in sec["places"]]
+    if only:
+        places = [q for q in old["places"] if q["id"] != only] + places
+        pictures = [q for q in old["pictures"] if q["section"] != pictures[0]["section"]] + pictures
+    (ROUTES / "world.json").write_text(json.dumps({"pictures": pictures, "places": places}, ensure_ascii=False, separators=(",", ":")))
+    print("world", (ROUTES / "world.json").stat().st_size)
 
 
 if __name__ == "__main__":
-    level() if sys.argv[1:] == ["level"] else main()
+    level() if sys.argv[1:] == ["level"] else main(*sys.argv[1:])

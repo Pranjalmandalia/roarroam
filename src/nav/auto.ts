@@ -24,11 +24,11 @@ export class Auto {
   controls(b: Bike, dt: number): Controls {
     const rest = { throttle: 0, front: 0.35, rear: 0.2, steer: 0, lean: 0 };
     // Even out the corners where one road hands over to the next.
-    const p: { e: number; n: number; half: number }[] = [];
+    const p: { e: number; n: number; half: number; earth: boolean }[] = [];
     for (const q of this.nav.path) {
       const last = p[p.length - 1];
       if (last && Math.hypot(q.e - last.e, q.n - last.n) < 1) continue;
-      p.push({ e: q.e, n: q.n, half: q.way.half(q.s) });
+      p.push({ e: q.e, n: q.n, half: q.way.half(q.s), earth: q.way.dirt(q.s) > 0.3 });
       if (p.length > AHEAD + b.speed * FASTER) break;
     }
     if (p.length < 3) return rest;
@@ -51,9 +51,11 @@ export class Auto {
 
     const { mode } = b, cruise = this.streets.pace(b.way, b.s).cruise * mode.cruise;
     let safe = Infinity;                          // what the bends, the sight ahead and the goal allow
+    const soft = p[0].earth;                      // brakes and tyres hold less on earth
     for (let i = 0; i < p.length; i++) {
-      const a = Math.max(0, i - 1), c = Math.min(p.length - 1, i + 1), left = te[a] * tn[c] - tn[a] * te[c] > 0 ? p[i].half * 0.5 - this.shift : 0;      // the left lane is the tight one in a left bend
-      safe = Math.min(safe, Math.sqrt(mode.bend / Math.max(bend[i] / Math.max(0.3, 1 - bend[i] * left), 1e-4) + 2 * mode.brake * Math.max(0, far[i] - 2 - b.speed * mode.early)));
+      const a = Math.max(0, i - 1), c = Math.min(p.length - 1, i + 1), brake = soft ? Math.min(mode.brake, 2) : mode.brake, left = te[a] * tn[c] - tn[a] * te[c] > 0 ? p[i].half * 0.5 - this.shift : 0;      // the left lane is the tight one in a left bend
+      const pace = (p[i].earth ? Math.min(mode.bend, 2.4) : mode.bend) / Math.max(bend[i] / Math.max(0.3, 1 - bend[i] * left), 1e-4);
+      safe = Math.min(safe, Math.sqrt((p[i].earth ? Math.min(pace, mode.dirt ** 2) : pace) + 2 * brake * Math.max(0, far[i] - 2 - b.speed * mode.early)));
     }
     safe = Math.min(safe, Math.sqrt(25 + 2 * mode.brake * far[far.length - 1]));      // never faster than it can slow down in the road it sees
     if (this.nav.left < 120) safe = Math.min(safe, Math.sqrt(2 * 1.2 * Math.max(0, this.nav.left - 3)));      // roll to a stop at the goal

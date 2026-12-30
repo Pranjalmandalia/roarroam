@@ -10,8 +10,8 @@ from scipy.spatial import cKDTree
 from common import OUT, R, half_widths, load_osm, to_local
 from features import Ground
 
-TOWN_STOP, TOWN_BOARD = 420, 230        # metres between neighbours in town
-ROAD_STOP, ROAD_BOARD = 8000, 1800      # and along the main road
+TOWN_STOP, TOWN_BOARD = getattr(R, "TOWN_STOP", 420), getattr(R, "TOWN_BOARD", 230)        # metres between neighbours in town
+ROAD_STOP, ROAD_BOARD = getattr(R, "ROAD_STOP", 8000), getattr(R, "ROAD_BOARD", 1800)      # and along the main road
 STALL, BOARD = (3.9, 1.5, 2.3), (1.15, .3, 1.5)         # half length, half depth, distance of the middle from the road edge
 # ~ is a space that never breaks. Shared out over all other boards, the same one never close to itself.
 JOKES = [
@@ -22,6 +22,8 @@ JOKES = [
     ["This view needs no", "executive summary."], ["Peep peep, don't sleep.", "This is not a 9~am class."], ["Overtaking here", "has negative NPV."],
     ["Drive slow. Your CGPA", "already crashed."], ["Deadline extended.", "Take the scenic route."], ["Keep left. Circle back", "on the next bend."], *R.JOKES,
 ]
+if getattr(R, "ONLY_JOKES", False):
+    JOKES = R.JOKES
 # What a stop serves. look tells the game which plate to build.
 DISHES = {
     "maggi": {"name": "Maggi", "look": "noodles", "menu": ["Plain Maggi", "Cheese Maggi", "Case-study Maggi", "(no right answer)", "Chai"],
@@ -58,6 +60,8 @@ STALLS = [("Case Method Maggi Point", "maggi"), ("Blue Ocean Momos", "momos"), (
           ("Apple Season Parathas", "paratha"), ("Pine Cone Café", "maggi"), ("Second Gear Dhaba", "rajma"), ("Low Fuel High Chai", "maggi"), ("Hairpin Siddu House", "siddu"), ("Horn OK Momos", "momos"),
           ("Cloud Nine Thukpa", "thukpa"), ("Pahadi Lunch Break", "rajma"), ("Milestone Maggi", "maggi"), ("Deodar Dhaba", "rajma"), ("Off Site Siddu", "siddu"), ("Handbrake Parathas", "paratha"),
           ("Last Bend Broth", "thukpa"), ("Exit Interview Eatery", "momos"), ("Mist & Momos", "momos"), ("Out of Office Café", "maggi")]
+if hasattr(R, "DISHES"):                    # a place with a kitchen of its own
+    DISHES, STALLS = R.DISHES, R.STALLS
 # Real places to eat, from OpenStreetMap: a stop stands by their door and takes their name.
 EATERIES, DOOR, REAL_GAP = {"cafe", "restaurant", "fast_food", "dhaba"}, 24, 110
 
@@ -95,7 +99,7 @@ class World:
         fixed = [(h["e"], h["n"], h["width"] / 2, h["depth"] / 2, np.sin(h["yaw"]), np.cos(h["yaw"])) for h in town["houses"] if not h["generated"]]
         fixed += [(b[0], b[1], b[2] / 2, b[3] / 2, -np.sin(b[4]), np.cos(b[4])) for b in buildings]
         fixed += [(s["e"], s["n"], s["width"] / 2, 2.5, np.sin(s["yaw"]), np.cos(s["yaw"])) for f in (town, bazaar) for s in f["shops"] if not s["generated"]]
-        fixed += [(m["e"], m["n"], 15, 15, 0, 1) for m in town["marks"]]
+        fixed += [(m["e"], m["n"], m.get("length", 15) if m["kind"] in ("fort", "courthouse", "museum") else 15, m.get("depth", 15) if m["kind"] in ("fort", "courthouse", "museum") else 15, m.get("angle") or 0, 1) for m in town["marks"]]
         self.fixed, self.fixed_at = fixed, cKDTree([f[:2] for f in fixed])
         self.filled = [h for h in town["houses"] if h["generated"]]
         self.filled_at = cKDTree([[h["e"], h["n"]] for h in self.filled])

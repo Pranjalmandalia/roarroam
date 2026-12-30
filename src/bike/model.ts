@@ -115,7 +115,7 @@ export class BikeModel {
     sit.tuck += (Math.min(0.2, b.speed * 0.006) + clamp((b.front - b.rear) * 1.5, -0.08, 0.16) - sit.tuck) * ease(7);
     sit.roll += (b.lean * 0.2 - sit.roll) * ease(5);
     sit.look += (clamp(b.lean * 0.5 + b.bars * 0.8, -0.6, 0.6) - sit.look) * ease(6);
-    this.tilt.rotation.z = -b.lean + (this.stand.visible ? 0.14 : this.rider.visible && b.reverse < 0.05 ? STAND * sit.foot : 0);
+    this.tilt.rotation.z = -b.lean + b.cross * 0.75 + (this.stand.visible ? 0.14 : this.rider.visible && b.reverse < 0.05 ? STAND * sit.foot : 0);
 
     // Springs: the body moves, the wheels stay on the road.
     this.sprung.rotation.x = b.nose; this.sprung.position.y = size.rear * b.nose - b.rear;

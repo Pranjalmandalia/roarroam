@@ -73,7 +73,9 @@ export class Hud {
     const next = on ? places.find((p) => p.at_m > b.s + 20) : places.slice().reverse().find((p) => p.at_m < b.s - 20);
     $("next").textContent = !way.long ? this.streets.name(way, b.s) : next ? `${next.name} in ${(Math.abs(next.at_m - b.s) / 1000).toFixed(1)} km` : this.streets.name(way, b.s);
     $("done").textContent = touching() ? "" : !way.long ? this.streets.region.town : `${(b.s / 1000).toFixed(1)} of ${(way.length / 1000).toFixed(1)} km`;
+    if (way.dirt(b.s) > 0.5 && next) $("done").textContent = way.style(b.s).name;
     this.guide(b);
+    if (this.beat % 3 === 1 && this.dash?.maps) this.dash.guide = this.nav.guide(b);
     if (this.beat++ % 3 === 0) this.draw(b);                // the small map costs more than the rest together, and 20 times a second is enough
   }
 

@@ -45,6 +45,7 @@ export class Streets extends Roads {
     }) as [number, number]));
     // Open ground around the temples,
     const yards = town.marks.map((m) => ({ e: m.e, n: m.n, width: m.length ?? 30, depth: m.depth ?? 30, yaw: -(m.angle ?? 0) }));
+    for (const m of town.marks) if (m.kind === "omkareshwara") yards.push({ e: m.e + 59, n: m.n, width: 46, depth: 46, yaw: 0 });      // its tank, down the slope
     for (const s of fun.stops) {                       // room to sit at the food stalls,
       const q = this.ways[s.street === undefined ? 0 : s.street + 1].at(s.at_m), off = (s.side === "left" ? -1 : 1) * (q.half + 2.3);
       yards.push({ e: q.e + q.tn * off, n: q.n - q.te * off, width: 4, depth: 8.6, yaw: Math.atan2(q.te, q.tn) });

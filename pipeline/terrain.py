@@ -6,7 +6,7 @@ import numpy as np
 from matplotlib.path import Path
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates, zoom
 from scipy.spatial import cKDTree
-from common import Dem, OUT, R, half_widths, load_osm, open_runs, to_local, to_lonlat
+from common import Dem, OUT, R, half_widths, load_osm, open_runs, tarmac, to_local, to_lonlat
 from satellite import FAR
 
 CELL = 2.0                 # metres between terrain points in tiles the road touches
@@ -322,7 +322,7 @@ def main():
         at = route if o["road"] is None else town["streets"][o["road"]]
         if o["road"] is None:
             at["walls"] += walls
-            at["barriers"] += rails
+            at["barriers"] += [{**r, "to_m": min(r["to_m"], tarmac(route))} for r in rails if r["from_m"] < tarmac(route) - 6]
         else:
             at["walls"] += walls
             if at["kind"] == "highway":

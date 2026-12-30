@@ -19,7 +19,7 @@ export class Search {
   constructor(private readonly world: WorldFile, private readonly index: Index) {
     this.all = this.places.flatMap((s) => {
       const [e, n] = s.main[0], home = s.sights.find((q) => q.name === s.town);
-      return [{ name: s.town, what: "Town", place: s.id, e: home?.e ?? e, n: home?.n ?? n, h: home?.h, ...onto(s, home?.e ?? e, home?.n ?? n), town: s.town, wide: true },
+      return [{ name: s.town, what: s.kind ?? "Town", place: s.id, e: home?.e ?? e, n: home?.n ?? n, h: home?.h, ...onto(s, home?.e ?? e, home?.n ?? n), town: s.town, wide: true },
         ...s.sights.map((q) => ({ name: q.name, what: q.what, place: s.id, e: q.e, n: q.n, h: q.h, ...onto(s, q.e, q.n), town: s.town, wide: true }))];
     });
   }
@@ -34,9 +34,9 @@ export class Search {
     }).catch((error) => { console.error(error); this.asked = undefined; });
   }
 
-  /** The best matches, names that begin with the text first and then the closest. near: only within this many metres. */
+  /** The best matches, the very name first, then names that begin with the text, then the closest. near: only within this many metres. */
   find(text: string, me: { x: number; y: number }, near = Infinity): Hit[] {
-    const t = text.trim().toLowerCase(), first = (h: Hit) => (h.name.toLowerCase().startsWith(t) ? 0 : 1), out: Hit[] = [];
+    const t = text.trim().toLowerCase(), first = (h: Hit) => (h.name.toLowerCase() === t ? 0 : h.name.toLowerCase().startsWith(t) ? 1 : 2), out: Hit[] = [];
     if (!t) return out;
     const hits = this.all.filter((p) => p.name.toLowerCase().includes(t)).map((p): Hit => ({ ...p, away: Math.hypot(p.x - me.x, p.y - me.y) })).filter((h) => h.away < near);
     for (const h of hits.sort((a, b) => first(a) - first(b) || a.away - b.away)) {

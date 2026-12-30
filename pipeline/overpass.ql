@@ -13,7 +13,8 @@
   node[mountain_pass];
   node[highway];
   node[traffic_sign];
-  node[tourism];
+  nw[tourism];
+  nw[historic];
   node[amenity];
   relation[route=road];
 );

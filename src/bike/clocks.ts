@@ -1,4 +1,4 @@
-import { disc, plate, poly, type Dot, type Face, type Pen, type Reading } from "./pen";
+import { disc, plate, poly, type Dot, type Face, type Guide, type Pen, type Reading } from "./pen";
 import type { BikeId } from "./specs";
 
 /* The instruments of each bike, drawn by eye from photos of the real ones, without names or badges. Notes on each are in docs/bike-looks.md. */
@@ -199,8 +199,66 @@ const vintage = (): Face => {
   };
 };
 
+/** A round colour screen that plays an old clock: a red needle for revs in hundreds, a mileage window, and a pocket that turns amber while the mode changes. With a destination it becomes a map with the next turn. */
+const retro = (): Face => {
+  const from = -128, to = 108, at = (hundreds: number) => mix(from, to, hundreds / 110), edge = (a: number, b: number): Dot[] => Array.from({ length: 33 }, (_, i): Dot => [38.5 * Math.sin(((a + ((b - a) * i) / 32) * Math.PI) / 180), -38.5 * Math.cos(((a + ((b - a) * i) / 32) * Math.PI) / 180)]);
+  const SCALE = "#ece8dc", DEEP = "#a3161a", GREY = "#aab0b4", view = edge(-118, 118);
+  const foot = (p: Pen, r: Reading) => {
+    p.say(r.clock, -17.5, 25.5, 4.2, WHITE).say(high(r.height), 18.5, 25.5, 3.6, WHITE).say(r.gear, 2.4, 25.5, 9.5, r.gear === "R" ? AMBER : GREEN, "center", 500).say("E", -18, 33.5, 3.4, WHITE).say("F", 18, 33.5, 3.4, WHITE).blocks(8, 0.75, (i) => plate(-15.2 + i * 3.85, 33, 3.2, 0.9, 0.1), () => WHITE, "#4a4e52");
+    const { g } = p; g.save(); g.translate(-4, 25.5); g.rotate(-Math.PI / 2); p.say("GEAR", 0, 0, 2.8, WHITE); g.restore();
+    if (r.gear === "N") p.say("ABS", -26, 10, 3, AMBER).say("TC", 26, 1, 3, AMBER);
+  };
+  const clock = (p: Pen, r: Reading) => {
+    p.arc(0, 0, 38, from, at(90), 0.7, SCALE).arc(0, 0, 34.6, from, at(90), 0.5, SCALE).arc(0, 0, 38, at(90), to, 0.7, DEEP).arc(0, 0, 34.6, at(90), to, 0.5, DEEP);
+    for (let i = 0; i <= 110; i++) { const a = at(i), ink = i > 90 ? DEEP : SCALE; if (i % 10 === 0) p.line([p.at(0, 0, 38.3, a), p.at(0, 0, 32.6, a)], ink, 1); else if (i % 10 === 5) p.area([p.at(0, 0, 38, a - 1.9), p.at(0, 0, 38, a + 1.9), p.at(0, 0, 34.4, a)], ink); else p.line([p.at(0, 0, 37.6, a), p.at(0, 0, 35, a)], ink, 0.35); }
+    for (let i = 10; i <= 110; i += 10) { const [x, y] = p.at(0, 0, 28.8, at(i)); p.say(String(i), x, y, 4.2, WHITE); }
+    p.say("RPM x100", -23.5, 18.2, 1.9, GREY).say(whole(r.speed), 0, -20.4, 8.8, WHITE, "center", 400).say("km/h", 0, -14.2, 3, WHITE);
+    p.arc(0, 0, 17.6, -118, -28, 0.3, "#5d6266").arc(0, 0, 17.6, 28, 118, 0.3, "#5d6266").area(disc(0, 0, 15.6), p.fade(-15.6, 15.6, "#24465c", "#0c1a24")).arc(0, 0, 15.6, 0, 360, 0.35, "#5f8096").area(plate(-5.5, -17, 11, 4.6, 1), "#060708").say("km/h", 0, -14.2, 3, WHITE);
+    if (r.fresh) p.area([[0, 0], ...Array.from({ length: 25 }, (_, i): Dot => p.at(0, 0, 15.2, 92 + i * 7))], p.fade(0, 15, "#5e3206", "#c26a12")).say("\u2039", -9, 8.6, 4.4, WHITE).say("\u203A", 9, 8.6, 4.4, WHITE);
+    p.area(plate(-9.6, -8.6, 19.2, 4.3, 0.3), "#030405"); [...whole(r.trip).padStart(6, "0")].forEach((c, i) => p.say(c, -8 + i * 3.2, -6.4, 3.5, WHITE)); p.say(r.mode.toUpperCase(), 0, 8.6, 3.5, WHITE);
+    p.needle(0, 0, at(r.rpm / 100), 36, 1.5, "#ff2a1c", 0).needle(0, 0, at(r.rpm / 100) + 180, 6.5, 2.2, "#d92018", 0).area(disc(0, 0, 2.7), "#30363a").area(disc(0, 0, 1.6), "#e0281c");
+  };
+  const arrow = (p: Pen, turn: number | undefined) => {
+    const { g } = p; g.save(); g.translate(-16.5, -11.5);
+    if (turn === undefined) p.area([...Array.from({ length: 17 }, (_, i): Dot => p.at(0, -0.8, 1.9, -115 + i * 14.4)), [0, 3]], WHITE).area(disc(0, -0.8, 0.8), "#22a81a");
+    else { const s = Math.sign(turn), sharp = Math.abs(turn) > 1, tip: Dot = sharp ? [2.4 * s, -1.6] : [1.7 * s, -2.4]; p.line([[-1 * s, 3], [-1 * s, sharp ? -1.6 : 0.4], tip], WHITE, 0.95, "round"); g.translate(...tip); g.rotate(sharp ? s * Math.PI / 2 : s * 0.75); p.line([[-1.4, 1.1], [0, -0.4], [1.4, 1.1]], WHITE, 0.95, "round"); }
+    g.restore();
+  };
+  const chart = (p: Pen, r: Reading, w: Guide) => {
+    const { g } = p, k = 0.24, y = 11, spot = (line: Dot[]) => line.map(([a, b]): Dot => [a * k, y - b * k]);
+    g.save(); g.beginPath(); view.forEach(([a, b]) => g.lineTo(a, b)); g.closePath(); g.clip(); p.area(view, "#101215");
+    for (const road of w.roads) p.line(spot(road), "#53585d", 1.1, "round"); p.line([[0, y], ...spot(w.path)], "#f3ead8", 1.7, "round"); g.restore();
+    p.area([...edge(-90, 90)], p.fade(-32, -14, "#07080a", "#07080a00")).area(disc(0, y, 3.5), "#e88a1e").area([[0, y - 2.1], [1.7, y + 1.6], [0, y + 0.7], [-1.7, y + 1.6]], WHITE).area(disc(-24, 13, 2.9), "#16191c").arc(-24, 13, 2.9, 0, 360, 0.35, GREY).say(w.compass, -24, 13, 2.8, WHITE);
+    for (let i = 0; i < 11; i++) { const on = r.rpm / 1000 > i, ink = i >= 8 ? RED : i >= 6 ? AMBER : WHITE; g.globalAlpha = on ? 1 : 0.45; p.arc(0, 0, 38.6, at(i * 10) + 0.6, at(i * 10 + 10) - 0.6, on ? 1.5 : 0.7, ink); } g.globalAlpha = 1;
+    p.say(r.mode.toUpperCase(), 0, -34, 3.2, WHITE).say(whole(r.speed), 0, -26.6, 8, WHITE, "center", 500).say("km/h", 0, -20.6, 2.7, WHITE).area(plate(-20.5, -17, 41, 10.6, 1.8), "#22a81a").say(w.far, -12, -14.3, 3, WHITE, "left").say(w.onto.length > 18 ? `${w.onto.slice(0, 17)}…` : w.onto, -12, -10, 3.5, WHITE, "left"); arrow(p, w.turn);
+  };
+  return {
+    size: [106, 106], maps: true, parts: [disc(0, 0, 51)],
+    back: (p) => p.area(disc(0, 0, 51), p.fade(-51, 51, "#1d1f21", "#0d0e10")).area(disc(0, 0, 48.5), "#060708"),
+    live: (p, r) => { if (r.guide) chart(p, r, r.guide); else clock(p, r); foot(p, r); },
+  };
+};
+
+/** The scooter's small colour screen in a black frame: a curve and a row of blocks for revs, the speed, and no gear, as it has none. */
+const scooter = (): Face => {
+  const x = -38, y = -23, w = 76, h = 46, bow = (t: number, r: number): Dot => [x + 28 - r * Math.cos(t * Math.PI / 2), y + 25 - r * 0.72 * Math.sin(t * Math.PI / 2)];
+  return {
+    size: [118, 68], parts: [plate(-56, -31, 112, 62, 5)],
+    back: (p) => {
+      p.area(plate(-56, -31, 112, 62, 5), "#17181a").area(plate(-53, -28, 106, 56, 3), "#060708").area(plate(x, y, w, h, 1.5), p.fade(y, y + h, "#0a1420", "#04070b")).area(plate(x, y + h - 8, w, 8, 1), "#14334a");
+      for (let i = 0; i <= 8; i++) p.say(String(i), x + 28 + i * 5, y + 3.4, 2.8, "#aeb9c2");
+    },
+    live: (p, r) => {
+      const n = 12, m = 20, share = r.rpm / 8000;
+      p.blocks(n, share * 2.4, (i) => [bow(i / n, 26), bow((i + 0.85) / n, 26), bow((i + 0.85) / n, 20), bow(i / n, 20)], () => WHITE, "#1a2a38").blocks(m, (share - 0.4) / 0.6, (i) => plate(x + 29 + i * 2.05, y + 6, 1.6, 4.2, 0.2), (at) => (at > 0.85 ? RED : WHITE), "#1a2a38");
+      p.say(whole(r.speed), x + 53, y + 23, 18, WHITE, "right").say("km/h", x + 55, y + 28, 3.6, "#aeb9c2", "left").say(high(r.height), x + 4, y + 34, 3.8, "#aeb9c2", "left").say(`${km(r.trip)} km`, x + 4, y + h - 4, 4.4, WHITE, "left").say(r.clock, x + w - 4, y + h - 4, 4.4, WHITE, "right");
+      lamp(p, "ECO", x + 9, y + 4, GREEN, r.eco, 4.2); lamp(p, "\u25C0", -46, -16, GREEN, false); lamp(p, "\u25B6", 46, -16, GREEN, false); lamp(p, "ABS", 46, 2, AMBER, false, 3);
+    },
+  };
+};
+
 export const CLOCKS: Record<BikeId, Face> = {
   "roadster-400": twin400(), "scrambler-400": twin400(), "muscle-2500": rocket(), "twin-1200": glassDisc(8, -100, 62, false), "triple-660": glassDisc(13, -82, 82, true), "triple-765": triple(), "grand-1800": grand(), "rally-900": tiger(),
   "street-390": orange([[-71, -44], [-50, -47], [50, -47], [71, -44], [69, 46], [-69, 46]], [-62, -38, 124, 76], false), "adventure-390": orange([[-64, -38], [-50, -56], [50, -56], [64, -38], [60, 56], [-60, 56]], [-56, -40, 112, 78], true),
-  "heritage-350": heritage(), "heritage-350-rs": heritage(), "mountain-450": mountain(false), "mountain-750": mountain(true), "vintage-350": vintage(),
+  "heritage-350": heritage(), "heritage-350-rs": heritage(), "mountain-450": mountain(false), "mountain-750": mountain(true), "vintage-350": vintage(), "scooter-125": scooter(), "retro-350": retro(),
 };

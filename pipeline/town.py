@@ -148,7 +148,7 @@ def main():
     marks, pois, yards = [], [], []
     for name, m in R.MARKS.items():
         found = [(kind, key, o) for kind, items in (("way", ways), ("node", nodes)) for key, o in items.items() if o.get("tags", {}).get("name") == name]
-        kind, key, o = ("way", m["way"], ways[m["way"]]) if "way" in m else found[0]
+        kind, key, o = ("way", m["way"], ways[m["way"]]) if "way" in m else ("node", m["node"], nodes[m["node"]]) if "node" in m else found[0]
         g = np.array([xy[i] for i in o["nodes"] if i in xy] if kind == "way" else [xy[key]])
         q = g.mean(0)
         marks.append(dict(kind=m["kind"], name=m["name"], what=m.get("what"), e=q[0], n=q[1], h=ground.at(*q), osm=f"{kind}/{key}"))
@@ -180,16 +180,21 @@ def main():
             elif what not in SKIP:
                 pois.append(dict(name=t.get("name:en", t["name"]), what=what, q=q, osm=f"{kind}/{key}"))
 
-    yards += [corners(np.array([q["e"], q["n"]]), q["angle"], (q["length"], q["depth"])) for q in R.SQUARES]
+    yards += [corners(np.array(q.get("yard", (q["e"], q["n"]))[:2]), q["angle"], q.get("yard", (0, 0, q["length"], q["depth"]))[2:]) for q in R.SQUARES]
+
+    whole = cKDTree(rp[:, :2])
 
     def fits(c, a, size, gap=.35):
         box = corners(c, a, size, gap)
         if room(rim(c, a, size)).min() < .6:
             return False
+        d, i = whole.query(rim(c, a, size))                                 # the main road beyond the town too
+        if (d < rh[i] + .6).any():
+            return False
         d, i = river.query(rim(c, a, size))
         if (d < wet_half[i] + 3).any():
             return False
-        return not any(abs(s[0] - box[0]).max() < 60 and clash(s, box) for s in close(box[0]) + yards) and all(np.hypot(m["e"] - c[0], m["n"] - c[1]) > R.MARKS[k]["clear"] for k, m in zip(R.MARKS, marks))
+        return not any(abs(s.mean(0) - box[0]).max() < 20 + np.ptp(s, 0).max() and clash(s, box) for s in close(box[0]) + yards) and all(np.hypot(m["e"] - c[0], m["n"] - c[1]) > R.MARKS[k]["clear"] for k, m in zip(R.MARKS, marks))
 
     def tangent(i):
         s = lines[who[i]]["p"]
@@ -255,7 +260,7 @@ def main():
     shops = []
     for h in houses:
         name = lines[h["street"]]["name"]
-        open_ = h["what"] or name in R.BUSY and rng.random() < .85 or h["zone"] == "bazaar" and rng.random() < .5
+        open_ = h["what"] or name in R.BUSY and rng.random() < .85 or h["zone"] in ("bazaar", "kodagu_town") and rng.random() < .5
         h["shop"] = bool(open_ and h["gap"] < (22 if h["what"] else 7) and abs(h["road"] - h["low"]) < 3.2 and h["width"] > 3.4)
         nx, ny = np.sin(h["yaw"]), np.cos(h["yaw"])
         f = np.array([h["e"] + nx * h["depth"] / 2, h["n"] + ny * h["depth"] / 2])
@@ -315,7 +320,7 @@ def main():
                     z = ground.at(*q)
                     other = [j for j in tree.query_ball_point(q, 5) if who[j] != k]
                     bridge = any(a - 8 < u < b + 8 for a, b in s["bridges"])
-                    if free and not other and not bridge and z is not None and abs(z - P[i, 2]) < .7 and rng.random() < (.5 if s["name"] in R.BUSY or s["kind"] == "tertiary" else .22) and s["kind"] != "pedestrian" and (s["kind"] != "highway" or H2.query(q)[0] < 14):
+                    if free and not other and not bridge and z is not None and abs(z - P[i, 2]) < .7 and rng.random() < (.5 if s["name"] in R.BUSY or s["kind"] == "tertiary" else .22) and s["kind"] != "pedestrian" and ((s["kind"] != "highway" and not getattr(R, "PARK_AT_HOMES", False)) or H2.query(q)[0] < 14):
                         way = v * (-side if rng.random() < .75 else side)
                         j = min(i + 1, first[k + 1] - 1)
                         slope = (P[j, 2] - P[max(first[k], i - 1), 2]) / (2 * s["step"])
@@ -334,6 +339,19 @@ def main():
                 u += 32
 
     spots = []
+    # Jeeps that wait for riders at the ends of a track, side by side with their backs to the slope.
+    for at_km, side, count in getattr(R, "JEEPS", []):
+        for j in range(count):
+            i = int((at_km * 1000 + j * 3.2) / route["step_m"])
+            v = rp[i + 1, :2] - rp[i, :2]
+            v = v / np.hypot(*v)
+            nrm = np.array([v[1], -v[0]]) * side
+            q = rp[i, :2] + nrm * (rh[i] + 3.1)
+            if ground.at(*q) is not None and abs(ground.at(*q) - rp[i, 2]) < 1.3:
+                vehicles.append(dict(kind="jeep", e=q[0], n=q[1], h=float(ground.at(*q)), yaw=np.arctan2(-nrm[0], -nrm[1]) + rng.normal(0, .06), pitch=0., generated=True))
+            else:
+                print("  no level ground for a jeep at km", at_km)
+
     def spot(label, q, look):
         """Start on the street closest to q, facing the way that leads towards look."""
         i = int(cKDTree(P[first[1]:, :2]).query(q)[1]) + first[1]
@@ -342,10 +360,36 @@ def main():
     for name, at, look in R.SPOTS:
         spot(name, at, look)
 
+    def within(q):
+        """Heights for a building, and for the wall, gates and statues of a fort. The wall stops short of streets and houses."""
+        up = lambda p: [round(float(v), 2) for v in (*p, ground.at(*p))]
+        x, y = q["length"] / 2, q["depth"] / 2
+        q["h"] = max(float(ground.at(q["e"] + a * x, q["n"] + b * y)) for a in (-1, 0, 1) for b in (-1, 0, 1))
+        if "wall" in q:
+            line, runs = q.pop("wall"), [[]]
+            for a, b in zip(line, line[1:]):
+                a, b = np.array(a, float), np.array(b, float)
+                for t in np.arange(0, 1, 5 / np.hypot(*(b - a))):
+                    p = a + (b - a) * t
+                    if room([p]).min() > 1.6 and not any(clash(corners(p, 0., np.array([2., 2.])), s) for s in close(p)):
+                        runs[-1].append(up(p))
+                    elif runs[-1]:
+                        runs.append([])
+            q["walls"] = [r for r in runs if len(r) > 1]
+        if "gates" in q:
+            at = [int(tree.query(g)[1]) for g in q["gates"]]
+            q["gates"] = [[round(float(v), 2) for v in (*P[i, :3], np.arctan2(*tangent(i)[::-1]), H[i])] for i in at]
+        if "statues" in q:
+            q["statues"] = [up(p) for p in q["statues"]]
+        return q
+
     # Open squares, with lamps along both long sides where no road runs.
     squares = []
     for q in R.SQUARES:
         c = np.array([q["e"], q["n"]])
+        if q["kind"] != "square":                                          # a building inside a yard of its own
+            squares.append(within({k: v for k, v in q.items() if k != "yard"}))
+            continue
         rows = [c + [x, side * (q["depth"] / 2 - 4)] for side in (-1, 1) for x in np.arange(6 - q["length"] / 2, q["length"] / 2, 18)]
         squares.append(dict(q, h=ground.at(*c), lamps=[[round(float(v), 2) for v in (*p, ground.at(*p))] for p in rows if room([p]).min() > .8],
                             flag=[*q["flag"], round(float(ground.at(*q["flag"])), 2)]))

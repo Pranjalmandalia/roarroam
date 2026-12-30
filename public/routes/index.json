@@ -9,6 +9,10 @@
    "name": "Manali"
   },
   {
+   "id": "coorg",
+   "name": "Coorg"
+  },
+  {
    "id": "narkanda",
    "name": "Fagu – Narkanda",
    "road": true
@@ -42,6 +46,32 @@
    "id": "kullu",
    "name": "Aut – Kullu – Manali",
    "road": true
+  }
+ ],
+ "sections": [
+  {
+   "id": "himachal",
+   "name": "Shimla to Manali and Rohtang",
+   "state": "Himachal Pradesh",
+   "places": [
+    "shimla",
+    "manali-rohtang",
+    "narkanda",
+    "ani",
+    "jalori",
+    "bilaspur",
+    "mandi",
+    "pandoh",
+    "kullu"
+   ]
+  },
+  {
+   "id": "coorg",
+   "name": "Coorg",
+   "state": "Karnataka",
+   "places": [
+    "coorg"
+   ]
   }
  ],
  "trips": [

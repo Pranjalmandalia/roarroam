@@ -3,15 +3,19 @@ import { load } from "./files";
 /** A long road through several places, named in the order they are ridden. */
 export interface Trip { id: string; name: string; from: string; to: string; legs: string[] }
 /** The places of the world, the first one to start in. */
-export interface Index { places: { id: string; name: string }[]; trips: Trip[] }
+export interface Index { places: { id: string; name: string }[]; sections: Section[]; trips: Trip[] }
+/** Places whose roads join, far from those of other sections. */
+export interface Section { id: string; name: string; state: string; places: string[] }
 /** One place on the map of the whole world. at: turn and shift onto that map. Points are metres on the place's own grid. */
 export interface Site {
-  id: string; town: string; at: [turn: number, e: number, n: number]; box: [number, number, number, number]; main: [number, number][];
+  id: string; town: string; /** What the town is, where it is not a town. */ kind?: string; at: [turn: number, e: number, n: number]; box: [number, number, number, number]; main: [number, number][];
   sights: { name: string; what: string; e: number; n: number; h: number; section: "sight" }[];
   /** Where its roads meet other places, and the way from there to each other door: metres and line. */
   doors: Record<string, { at: [number, number, number]; to: Record<string, [number, [number, number][]]> }>;
 }
-export interface WorldFile { picture: { west: number; south: number; east: number; north: number }; places: Site[] }
+export interface WorldFile { pictures: { section: string; file: string; west: number; south: number; east: number; north: number }[]; places: Site[] }
+/** The country, in metres of the map of the world: rings and lines as east, north, east, north..., and the names of its states, the largest first. */
+export interface India { outline: number[][]; lines: number[][]; names: [string, number, number][] }
 /** How a neighbour's grid lies on this one (turned, then moved), and the first stretch of its road. */
 export interface Join { to: string; turn: number; shift: [number, number, number]; road: StreetsFile["streets"][number] }
 export interface JoinsFile { joins: Join[]; /** Squares, in border.bin one after another, that say where land is this place's own and not that neighbour's. */ borders: { to: string; west: number; south: number; cell: number; size: number }[] }
@@ -29,9 +33,11 @@ export class Folder {
 
 /** Names and speeds of one route. Speeds are metres a second: auto ride and moving traffic. */
 export interface Pace { cruise: number; traffic: number }
-export interface Region { town: string; /** Where rides begin: on the main road unless another is named, or without at_m at the town's starting point of that name. */ start: { name: string; road?: string; at_m?: number; back?: boolean }; intro: string; card: string; finish: string; roads: (Pace & { from_km: number; name: string })[]; streets: Pace; highways: Pace; snow?: { road: string; from_km: number; full_km: number; reach: number; fade: number } }
+export interface Region { town: string; /** Where rides begin: on the main road unless another is named, or without at_m at the town's starting point of that name. */ start: { name: string; road?: string; at_m?: number; back?: boolean }; intro: string; card: string; finish: string; roads: (Pace & { from_km: number; name: string })[]; streets: Pace; highways: Pace; snow?: { road: string; from_km: number; full_km: number; reach: number; fade: number }; /** The kind of country: Himalayan unless it is the Western Ghats, with rainforest, coffee, grassy tops and red earth. */ land?: "ghats" }
 
-export interface Style { from_km: number; name: string; width_m: number; lines: boolean; edge: "rail_striped" | "blocks" | "none"; surface?: "asphalt" | "concrete" | "paving" }
+export interface Style { from_km: number; name: string; width_m: number; lines: boolean; edge: "rail_striped" | "blocks" | "none"; surface?: "asphalt" | "concrete" | "paving" | "dirt" | "lane";
+  /** Stretches of a track, in km, where the rock lies bare in broken slabs. */ slabs?: [number, number][];
+  /** Stretches where the tarmac has broken away, in km, and how much of it, 0 to 1. */ broken?: [number, number, number][] }
 export interface Range { from_m: number; to_m: number; side: "left" | "right"; height_m?: number }
 export interface Place { name: string; name_hi: string | null; at_m: number; height_m: number }
 /** A shed is a roof against snow: it stands in the open. */
@@ -73,8 +79,8 @@ export interface StreetsFile {
   streets: { name: string | null; kind: string; width_m: number; surface: string | null; step_m: number; points: [number, number, number][]; bridges: { from_m: number; to_m: number; river: string | null; osm_way: number; style?: string }[]; through?: boolean; walls?: Range[]; barriers?: Range[]; tunnels?: Tunnel[]; places?: Place[]; to?: string; pace?: Pace; styles?: Style[] }[];
   rivers: { name: string; width: number; points: [number, number, number][] }[];
 }
-export interface House { e: number; n: number; yaw: number; width: number; depth: number; low: number; high: number; floor: number; levels: number; /** old: a British hill station. flats: pale houses of several floors stacked on a slope. */ zone: "village" | "bazaar" | "hotels" | "old" | "flats"; shop: boolean; name?: string; what?: string; generated: boolean; /** A road runs along the wall, so nothing may stand out from it. */ tight?: boolean }
-export interface TownFile extends BazaarFile { houses: House[]; /** Famous buildings, some with their footprint. */ marks: { kind: string; name: string; what?: string; e: number; n: number; h: number; angle?: number; length?: number; depth?: number; lamps?: [number, number, number][]; flag?: [number, number, number] }[]; spots: { name: string; street: number; at_m: number; back: boolean }[] }
+export interface House { e: number; n: number; yaw: number; width: number; depth: number; low: number; high: number; floor: number; levels: number; /** old: a British hill station. flats: pale houses of several floors stacked on a slope. kodagu: tiled houses with a veranda. kodagu_town: painted shop houses. */ zone: "village" | "bazaar" | "hotels" | "old" | "flats" | "kodagu" | "kodagu_town"; shop: boolean; name?: string; what?: string; generated: boolean; /** A road runs along the wall, so nothing may stand out from it. */ tight?: boolean }
+export interface TownFile extends BazaarFile { houses: House[]; /** Famous buildings, some with their footprint. */ marks: { kind: string; name: string; what?: string; e: number; n: number; h: number; angle?: number; length?: number; depth?: number; lamps?: [number, number, number][]; flag?: [number, number, number]; /** A fort's rampart in stretches, its gates as [e, n, h, way of the road, its half width], and its statues. */ walls?: [number, number, number][][]; gates?: number[][]; statues?: number[][] }[]; spots: { name: string; street: number; at_m: number; back: boolean }[] }
 
 /** A file that every route uses: rock, stones and turf look the same in any valley. */
 export const shared = (file: string) => load(`shared/${file}`);

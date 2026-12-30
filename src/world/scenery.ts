@@ -1,11 +1,14 @@
 import * as T from "three";
 import { snow } from "./snow";
 import { clamp, mix, random, type Features } from "../data";
+import { coffee, grows, LOW, pepper, TREE, trees } from "./ghats";
 import { detail, Ground, TILE, type Tile } from "./ground";
 import type { Streets } from "./streets";
 import { branchPicture, broadleafPicture, coniferPicture, grassPicture, leafPicture } from "./textures";
 
-interface Plant { e: number; n: number; y: number; size: number; turn: number; kind: number; tint: number }
+interface Plant { e: number; n: number; y: number; size: number; turn: number; kind: number; tint: number; /** The lie of the land under a square of coffee. */ east?: number; north?: number }
+/** One sort of tree: picture and its shape, which full model it has, how wide and tall its trunk is, how far it leans. */
+interface Sort { picture: T.Material; shape: T.BufferGeometry; close: number; stem: [number, number]; lean: number }
 const NEAR = 95;             // trees closer than this are drawn as full models
 const GRASS_CELL = 8, GRASS_VIEW = 40, GRASS_MAX = 24000;
 
@@ -34,7 +37,11 @@ function cards(list: { at: [number, number, number]; w: number; h: number; ry: n
 export class Scenery {
   readonly group = new T.Group();
   private readonly plants = new Map<Tile, Plant[]>();
-  private readonly pictures: T.Material[];
+  private readonly coffee = new Map<Tile, Plant[]>();
+  private readonly sorts: Sort[];
+  private readonly ghats: boolean;
+  private readonly vine?: T.InstancedMesh;
+  private readonly rows?: { shape: T.BufferGeometry; mat: T.Material };
   private readonly cross = cards([0, 1, 2].map((i) => ({ at: [0, 0.5, 0], w: 0.5, h: 1, ry: (i * Math.PI) / 3 })), 0.6);
   private readonly wide = cards([0, 1, 2].map((i) => ({ at: [0, 0.5, 0], w: 1, h: 1, ry: (i * Math.PI) / 3 })), 0.6);
   private readonly bushShape: T.BufferGeometry;
@@ -79,9 +86,12 @@ export class Scenery {
       m.customProgramCacheKey = () => "leaf" + fade;
       return snow.cover(m, { up: "1.", share: "(.8 * smoothstep(.38, .62, texture2D(uSnowNoise, vMapUv * 1.3 + vSnowAt.xz / 90.).b))" });
     };
-    const conifers = [1, 2].map(coniferPicture), broad = [3, 4].map(broadleafPicture);
-    this.pictures = [...conifers, ...broad].map((t) => leafy(t, true));
-    this.bushMat = leafy(leafPicture(), false);
+    this.ghats = route.region.land === "ghats";
+    const wild = this.ghats ? trees() : undefined;
+    this.sorts = wild ? wild.map((t, i) => ({ picture: leafy(t.map, true), shape: this.cross.clone().scale(t.wide * 2, 1, t.wide * 2), close: i && i - 1, stem: t.stem, lean: t.lean ?? 0 }))
+      : [...[1, 2].map(coniferPicture), ...[3, 4].map(broadleafPicture)].map((t, i) => ({ picture: leafy(t, true), shape: i < 2 ? this.cross : this.wide, close: i < 2 ? 0 : 1, stem: i < 2 ? [1, 1] : [0.9, 0.6], lean: 0 }));
+    this.bushMat = leafy(wild ? leafPicture(98, 0.8) : leafPicture(), false);
+    if (wild) this.rows = { shape: cards(coffee(detail.light), 0.7), mat: Object.assign(leafy(leafPicture(112, 0.62, 6.5), false), { roughness: 0.55 }) };
 
     let r = random(5);
     this.bushShape = cards(Array.from({ length: 11 }, () => {
@@ -133,7 +143,14 @@ export class Scenery {
       const a = r() * 6.28, z = r() * 2 - 1, q = Math.sqrt(1 - z * z) * (0.65 + r() * 0.35);
       return { at: [Math.cos(a) * q * 0.36, 0.62 + z * 0.3, Math.sin(a) * q * 0.36] as [number, number, number], w: 0.19, h: 0.18, ry: r() * 6.28, rx: (r() - 0.5) * 1.4 };
     });
-    for (const [shape, mat] of [[cards(fir, 0.6), leafy(branchPicture(), false)], [cards(oak, 0.5), this.bushMat]] as const) {
+    const models: [T.BufferGeometry, T.Material][] = wild ? wild.slice(1).map((t) => [cards(t.cards, 0.5), t.wear === "dark" ? leafy(leafPicture(102, 0.78, 5), false) : t.wear === "pale" ? leafy(leafPicture(96, 1.05, 2.6), false) : leafy(t.wear, false)])
+      : [[cards(fir, 0.6), leafy(branchPicture(), false)], [cards(oak, 0.5), this.bushMat]];
+    if (wild) {
+      trunk.color.set(0xa0967f);
+      this.vine = new T.InstancedMesh(cards(pepper(), 0.6), models[0][1], 420);
+      this.vine.castShadow = this.vine.receiveShadow = true; this.vine.frustumCulled = false; this.vine.count = 0; this.group.add(this.vine);
+    }
+    for (const [shape, mat] of models) {
       const a = new T.InstancedMesh(stem, trunk, 420), b = new T.InstancedMesh(shape, mat, 420);
       for (const m of [a, b]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; this.group.add(m); }
       this.close.push({ trunk: a, leaf: b });
@@ -149,13 +166,27 @@ export class Scenery {
 
   private fill(t: Tile) {
     const { east, north } = t.info, r = random(Math.abs(east * 7 + north * 13) + 1), list: Plant[] = [];
-    const rocks: Plant[] = [], bushes: Plant[] = [];
+    const rocks: Plant[] = [], bushes: Plant[] = [], crop: Plant[] = [];
     for (let y = 0; y < TILE; y += 8) for (let x = 0; x < TILE; x += 8) {
       const u = x + r() * 8, v = y + r() * 8, e = east + u, n = north + v, roll = r(), size = r(), pick = r(), turn = r() * 6.28;
       if (!this.ground.mine(e, n)) continue;
       const c = this.ground.coverAt(e, n), h = Ground.sample(t, u, v);
       const slope = Math.hypot(Ground.sample(t, u + 2, v) - h, Ground.sample(t, u, v + 2) - h) / 2;
       const room = this.route.clearance(e, n);
+      if (this.ghats) {
+        const near = (a: number, b: number) => this.ground.coverAt(e + a, n + b) === 50, p: Plant = { e, n, y: h, size, turn, kind: 0, tint: pick };
+        const g = grows({ e, n, h, cover: c, slope, room, built: near(0, 0) || near(20, 0) || near(-20, 0) || near(0, 20) || near(0, -20) }, r);
+        if (g.tree) list.push({ ...p, ...g.tree, y: h - 0.3, turn: this.sorts[g.tree.kind].lean ? (turn - 3.14) * 0.12 : turn });
+        if (g.bush) bushes.push({ ...p, size: g.bush });
+        else if (roll > 0.985 && room > 1.6 && slope < 1) rocks.push({ ...p, size: Math.min(0.3 + size ** 5 * 1.8, room * 0.35) });
+        if (g.coffee && room < 7.2) {                                 // a hedge of single bushes along the road
+          for (const i of [1.4, 4, 6.6]) for (const j of [1.4, 4, 6.6]) if (this.route.clearance(east + x + i, north + y + j) > 1.9) bushes.push({ ...p, e: east + x + i, n: north + y + j, y: Ground.sample(t, x + i, y + j), size: 1.6 + r() * 0.6, turn: r() * 6.28 });
+        } else if (g.coffee) {                                               // laid on the square itself, so that the rows run on from one to the next
+          const a = x + 4, b = y + 4, at = (i: number, j: number) => Ground.sample(t, a + i, b + j);
+          crop.push({ ...p, e: east + a, n: north + b, y: at(0, 0) - 0.05, turn: turn < 3.14 ? 1 : -1, east: (at(4, 0) - at(-4, 0)) / 8, north: (at(0, 4) - at(0, -4)) / 8 });
+        }
+        continue;
+      }
       const high = clamp((h - 3150) / 350, 0, 1);
       const tree = c === 10 ? 0.62 * (1 - high) : c === 20 ? 0.12 * (1 - high) : c === 30 ? 0.03 * (1 - high) : c === 50 ? 0.05 : 0;
       const p: Plant = { e, n, y: h, size, turn, kind: 0, tint: pick };
@@ -186,20 +217,23 @@ export class Scenery {
     const holder = new T.Group();
     holder.position.set(east, 0, -north);
     const o = new T.Object3D(), tint = new T.Color();
-    const put = (items: Plant[], shape: T.BufferGeometry, mat: T.Material, kind: "tree" | "bush" | "rock") => {
+    const put = (items: Plant[], shape: T.BufferGeometry, mat: T.Material, kind: "tree" | "bush" | "rock" | "coffee") => {
       if (!items.length) return;
       const m = new T.InstancedMesh(shape, mat, items.length);
       items.forEach((p, i) => {
         o.position.set(p.e - east, p.y - (kind === "rock" ? -p.size * 0.12 : 0), -(p.n - north));
         o.rotation.set(kind === "rock" ? p.tint * 0.7 : 0, p.turn, 0);
         o.scale.set(p.size, p.size * (kind === "rock" ? 0.7 + p.tint * 0.5 : 1), p.size);
-        o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, this.tint(p, kind, tint));
+        o.updateMatrix();
+        if (kind === "coffee") o.matrix.set(p.turn, 0, 0, o.position.x, p.east! * p.turn, 1, -p.north! * p.turn, o.position.y, 0, 0, p.turn, o.position.z, 0, 0, 0, 1);
+        m.setMatrixAt(i, o.matrix); m.setColorAt(i, this.tint(p, kind, tint));
       });
       m.receiveShadow = true; m.castShadow = kind !== "tree";
-      m.computeBoundingSphere(); m.userData.reach = this.pebbles.includes(shape) ? (detail.light ? 150 : 420) : kind === "bush" || kind === "rock" ? (detail.light ? 600 : 1300) : 1e9;
+      m.computeBoundingSphere(); m.userData.reach = kind === "coffee" ? (detail.light ? 130 : 260) : this.pebbles.includes(shape) ? (detail.light ? 150 : 420) : kind === "bush" || kind === "rock" ? (detail.light ? 600 : 1300) : 1e9;
       holder.add(m);
     };
-    for (let k = 0; k < 4; k++) put(list.filter((p) => p.kind === k), k < 2 ? this.cross : this.wide, this.pictures[k], "tree");
+    this.sorts.forEach((s, k) => put(list.filter((p) => p.kind === k), s.shape, s.picture, "tree"));
+    if (this.rows) put(crop, this.rows.shape, this.rows.mat, "coffee");
     put(bushes, this.bushShape, this.bushMat, "bush");
     for (let k = 0; k < 3; k++) {
       const mine = rocks.filter((_, i) => i % 3 === k);
@@ -208,7 +242,7 @@ export class Scenery {
     }
     t.scenery = holder;
     this.group.add(holder);
-    this.plants.set(t, list);
+    this.plants.set(t, list); this.coffee.set(t, crop);
     this.treesAt.set(1e9, 0);
     if (this.grassAt) {                                         // squares grown before this ground arrived were left empty
       const [a, b] = this.grassAt.split(",").map((v) => Number(v) * GRASS_CELL);
@@ -216,15 +250,16 @@ export class Scenery {
     }
   }
 
-  private tint(p: Plant, kind: "tree" | "bush" | "rock", c: T.Color): T.Color {
-    if (kind === "rock") return c.setScalar(0.7 + p.tint * 0.4);
+  private tint(p: Plant, kind: "tree" | "bush" | "rock" | "coffee", c: T.Color): T.Color {
+    if (kind === "rock") return this.ghats ? c.setRGB(1, 0.8, 0.66).multiplyScalar(0.6 + p.tint * 0.3) : c.setScalar(0.7 + p.tint * 0.4);
+    if (this.ghats) { const young = p.tint * 97 % 1; return c.setRGB(0.92 + young * 0.35, 1.04, 0.86).multiplyScalar(0.8 + (Math.abs(p.turn) * 0.37 % 1) * 0.4); }
     const autumn = p.kind > 1 || kind === "bush" ? p.tint * 97 % 1 : 0;
     return c.setRGB(1 + autumn * 0.4, 1.05 + autumn * 0.1, 0.95 - autumn * 0.25).multiplyScalar((p.kind < 2 && kind === "tree" ? 1.05 : 0.72) + (p.turn / 6.28) * 0.35);
   }
 
   private clear(t: Tile) {
     if (t.scenery) { this.group.remove(t.scenery); t.scenery.traverse((o) => { if (o instanceof T.InstancedMesh) o.dispose(); }); }
-    this.plants.delete(t);
+    for (const m of [this.plants, this.coffee]) m.delete(t);
   }
 
   update(e: number, n: number, camera: T.Vector3) {
@@ -243,21 +278,24 @@ export class Scenery {
   }
 
   private closeTrees(e: number, n: number) {
-    const count = [0, 0], o = new T.Object3D(), c = new T.Color();
+    let vines = 0;
+    const count = this.close.map(() => 0), o = new T.Object3D(), c = new T.Color();
     for (const [t, list] of this.plants) {
       if (Math.abs(t.info.east + 256 - e) > 256 + NEAR + 20 || Math.abs(t.info.north + 256 - n) > 256 + NEAR + 20) continue;
       for (const p of list) {
         if (Math.hypot(p.e - e, p.n - n) > NEAR + 9) continue;
-        const k = p.kind < 2 ? 0 : 1, i = count[k];
+        const s = this.sorts[p.kind], k = s.close, i = count[k];
         if (i >= 420) continue;
         count[k]++;
-        o.position.set(p.e, p.y, -p.n); o.rotation.set(0, p.turn, 0); o.scale.setScalar(p.size); o.updateMatrix();
+        o.position.set(p.e, p.y, -p.n); o.rotation.set(0, p.turn, s.lean); o.scale.setScalar(p.size); o.updateMatrix();
         this.close[k].leaf.setMatrixAt(i, o.matrix);
         this.close[k].leaf.setColorAt(i, this.tint(p, "tree", c));
-        if (k) { o.scale.set(p.size * 0.9, p.size * 0.6, p.size * 0.9); o.updateMatrix(); }
+        if (this.vine && p.kind <= TREE.OAK && p.y < LOW && p.tint * 53 % 1 < 0.45 && vines < 420) this.vine.setMatrixAt(vines++, o.matrix);
+        o.scale.set(p.size * s.stem[0], p.size * s.stem[1], p.size * s.stem[0]); o.updateMatrix();
         this.close[k].trunk.setMatrixAt(i, o.matrix);
       }
     }
+    if (this.vine) { this.vine.count = vines; this.vine.instanceMatrix.needsUpdate = true; }
     this.close.forEach((m, k) => { for (const q of [m.trunk, m.leaf]) { q.count = count[k]; q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; } });
   }
 
@@ -294,10 +332,10 @@ export class Scenery {
       const steepest = h < 3300 ? 1.8 : 0.8;
       if (Math.abs((this.ground.height(e + 1, n) ?? h) - h) > steepest || Math.abs((this.ground.height(e, n + 1) ?? h) - h) > steepest) continue;
       if (this.route.clearance(e, n) < 0.55 + size * 0.5) continue;
-      const s = (0.16 + size * size * 0.42) * mix(1, 0.5, high);
+      const tops = this.ghats && h > LOW && cover !== 10, s = (0.16 + size * size * 0.42) * mix(1, 0.5, high) * (tops ? 1.35 : 1);
       o.position.set(e, h - 0.03, -n); o.rotation.set(0, turn * 6.28, 0); o.scale.set(s * 1.3, s, s * 1.3); o.updateMatrix();
       at.push(...o.matrix.elements);
-      if (high > 0.55 && turn > 0.45) c.setRGB(1.25, 0.6, 0.42); else c.setRGB(0.60 + dry * 0.34, 0.86, 0.56);
+      if (high > 0.55 && turn > 0.45) c.setRGB(1.25, 0.6, 0.42); else if (tops) c.setRGB(1.02 + dry * 0.3, 0.98, 0.5); else if (this.ghats) c.setRGB(0.5 + dry * 0.2, 0.86, 0.42); else c.setRGB(0.60 + dry * 0.34, 0.86, 0.56);
       c.multiplyScalar(0.75 + size * 0.3);
       color.push(c.r, c.g, c.b);
     }

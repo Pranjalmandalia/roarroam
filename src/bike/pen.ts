@@ -2,9 +2,15 @@
 
 export type Dot = [x: number, y: number];
 /** What the instruments can show. Warn runs from 0 to 2: nothing, change up soon, change up now. */
-export interface Reading { speed: number; rpm: number; gear: string; trip: number; height: number; clock: string; mode: string; warn: 0 | 1 | 2; blink: boolean; eco: boolean }
+export interface Reading { speed: number; rpm: number; gear: string; trip: number; height: number; clock: string; mode: string; warn: 0 | 1 | 2; blink: boolean; eco: boolean;
+  /** The riding mode was changed a moment ago. */
+  fresh: boolean;
+  /** The way to the destination, for screens that can show a map. */
+  guide?: Guide }
+/** The next turn and the roads around, in metres to the right of the bike and ahead of it. */
+export interface Guide { turn?: number; far: string; onto: string; compass: string; path: Dot[]; roads: Dot[][] }
 /** One bike's instruments, in millimetres from the middle, y down. Back is painted once, live whenever a reading changes. */
-export interface Face { size: [w: number, h: number]; parts: Dot[][]; rings?: [x: number, y: number, r: number][]; back: (p: Pen) => void; live: (p: Pen, r: Reading) => void }
+export interface Face { size: [w: number, h: number]; maps?: boolean; parts: Dot[][]; rings?: [x: number, y: number, r: number][]; back: (p: Pen) => void; live: (p: Pen, r: Reading) => void }
 
 const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif", rad = Math.PI / 180;
 /** Which of the seven bars each digit lights: top, upper right, lower right, bottom, lower left, upper left, middle. */

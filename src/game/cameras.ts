@@ -63,6 +63,7 @@ export class Cameras {
       this.chase(dt, riding ? 4.6 : 5.6);
       this.sway += (bike.lean * 0.14 * (1 - this.lift) - this.sway) * (1 - Math.exp(-dt * 4));      // the horizon tips a little into the bend
       camera.up.set(Math.sin(this.sway) * fn, Math.cos(this.sway), Math.sin(this.sway) * fe);
+      this.jolt(0.45 * (1 - this.lift));
     }
     else if (this.mode === 1) {
       const lean = Math.sin(bike.lean) * 1.45, [, tall, neck] = bike.spec.stance.shoulder, eyes = tall + 0.16, back = neck + 0.07 + eyes * (bike.grade + bike.nose);      // the head tips back and forth with the bike
@@ -75,6 +76,7 @@ export class Cameras {
         aim.set(eye.x + x * c - z * s, eye.y + Math.tan(clamp(tilt, -1.3, 1.3)) * flat, eye.z + x * s + z * c);
       }
       camera.up.set(Math.sin(bike.lean * 0.55) * fn, Math.cos(bike.lean * 0.55), Math.sin(bike.lean * 0.55) * fe);
+      this.jolt(0.7);
     } else this.trackside(fe, fn);
     if (this.orbit.blend && !fixed && !close && (this.mode !== 1 || this.orbit.shown)) {
       const v = this.orbit.view(bike), k = this.orbit.blend ** 2 * (3 - 2 * this.orbit.blend);
@@ -89,6 +91,15 @@ export class Cameras {
     else if (camera.view?.enabled) camera.clearViewOffset();
     this.started = true;
     camera.position.copy(eye); camera.lookAt(aim);
+  }
+
+  /** Rough ground shakes the picture: up and down with the springs, and over to the side that a rut tips the bike. */
+  private jolt(share: number) {
+    const { bike, eye, aim, camera } = this, loose = bike.way.dirt(bike.s);
+    if (!loose || !share) return;
+    const up = -(bike.front + bike.rear) * 0.8 * share * loose, over = -bike.cross * share * loose;
+    eye.y += up; aim.y += up * 0.4;
+    camera.up.x += over * Math.cos(bike.heading); camera.up.z += over * Math.sin(bike.heading); camera.up.normalize();
   }
 
   /** Turn the line of sight towards the view, keeping the eye where it is. */

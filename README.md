@@ -1,6 +1,6 @@
 # RoarRoam
 
-Ride a motorcycle on real Himalayan roads, in your browser. From Shimla to Manali by either real road, over Jalori Pass or through Bilaspur and Mandi, then up to Rohtang Pass or through the Atal Tunnel to Sissu. It is one connected world on one map.
+Ride a motorcycle on real Indian roads, in your browser. From Shimla to Manali by either real road, over Jalori Pass or through Bilaspur and Mandi, then up to Rohtang Pass or through the Atal Tunnel to Sissu. And in the south, Coorg: Madikeri town and the road to Mandalpatti, with its rough jeep track at the end.
 
 ![Riding on the Ridge in Shimla](docs/ride.jpg)
 
@@ -8,13 +8,13 @@ Ride a motorcycle on real Himalayan roads, in your browser. From Shimla to Manal
 
 **[Play in the browser](https://pranjalmandalia.github.io/roarroam/)**: nothing to install. It starts after about 26 MB, and the rest of the road arrives as you ride. The loading screen shows how much has come and about how long is left.
 
-**[Download RoarRoam.html](https://github.com/Pranjalmandalia/roarroam/releases/latest/download/RoarRoam.html)** (132 MB) to play without internet: double-click the file. It has Shimla and Manali with their roads; the road between the two towns is only in the browser version.
+**[Download RoarRoam.html](https://github.com/Pranjalmandalia/roarroam/releases/latest/download/RoarRoam.html)** (185 MB) to play without internet: double-click the file. It has Shimla, Manali and Coorg with their roads; the road between the two towns is only in the browser version.
 
 Works on laptops, phones and tablets; best on a laptop in Chrome. The game draws less by itself on slower machines to stay smooth.
 
 ## How to play
 
-1. Press **Ride**. You start on the Ridge in Shimla. To start somewhere else, press **Change start**, click any place or road between Shimla and Sissu, then **Start here**.
+1. Press **Ride**. You start on the Ridge in Shimla. To start somewhere else, press **Change start**, choose a highlighted part of the map of India, click any place or road in it, then **Start here**.
 2. Press **N** for the map. Search for a place, street or shop, or click any road, then **Start navigation**, or **Auto ride there** to sit back and watch. Where two roads lead there, the map shows both with their distance.
 3. Stop at a food stall and press **F** to eat. Press **G** for your ride card.
 4. The tunnel road has winter snow. The rest is as it looks in September.
@@ -43,17 +43,24 @@ On a phone or tablet: push the stick up to go, sideways to steer, and back to br
 
 ![The Atal Tunnel](docs/tunnel.jpg)
 
+![The jeep track to Mandalpatti in Coorg](docs/coorg.jpg)
+
 ## Garage
 
 ![The garage: bikes by company, colours and engine numbers](docs/garage.jpg)
 
-Press **Garage** on the start screen, or in the settings (Esc) in the middle of a ride. It has 15 bikes grouped by the company whose bike each is modelled on, with its type, engine numbers and official colours. Each one rides by its own numbers. Pick a helmet and a rider too, with their body, hair and gear colours, and turn the bike to see it from any side. The bikes are our own unbranded drawings and RoarRoam is not connected with any of these companies.
+Press **Garage** on the start screen, or in the settings (Esc) in the middle of a ride. It has 17 bikes, one of them a scooter, grouped by the company whose bike each is modelled on, with its type, engine numbers and official colours. Each one rides by its own numbers. Pick a helmet and a rider too, with their body, hair and gear colours, and turn the bike to see it from any side. The bikes are our own unbranded drawings and RoarRoam is not connected with any of these companies.
 
-![All 15 bikes](docs/bikes.jpg)
+![All 17 bikes](docs/bikes.jpg)
 
 ![Riders, helmets and gear](docs/riders.jpg)
 
 ## What's new
+
+**1.6.0** (30 December 2026)
+- Coorg: Madikeri with its fort, the worn country road through coffee, pepper and rainforest, and the jeep track up to Mandalpatti with broken rock, ruts and loose stones. Every bike can ride it, and bikes with long springs do it best
+- A map of India to start from. The parts you can ride are highlighted: Himachal and Coorg
+- Two new bikes, 17 in all: a 125 cc scooter with automatic gears, and a retro 350 in seven colours. Set a destination and the retro 350's own round screen turns into a map with the next turn
 
 **1.5.0** (30 December 2026)
 - Garage in the middle of a ride: press Esc (or ☰ on a phone), then Garage. Change the bike, paint, helmet or gear and carry on from the same spot
@@ -107,6 +114,7 @@ This is a game, not a map to travel by.
 - Heights: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
 - Contains modified Copernicus Sentinel data 2021-2026.
 - © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (CC BY 4.0).
+- Outline and states of India on the map: Natural Earth (public domain), with India's own official view of its borders.
 - Rock and ground textures: Poly Haven (CC0). 3D library: three.js (MIT).
 
 Full list: `public/routes/manali-rohtang/attribution.json`.
@@ -139,6 +147,7 @@ A bike is drawn from its `Motion` (`src/bike/physics.ts`): place, lean, revs and
 
 1. Make a folder in `public/routes/` with the same files as `manali-rohtang`. Rock, stone and turf pictures are in `public/shared/` for every route. `region.json` holds its names, words and road speeds.
 2. Add the folder name to `public/routes/index.json`. The first one listed opens by default; `?route=name` opens another. Give the places it meets in `pipeline/joins.py`; that script writes how neighbours lie on each other's grid, which land belongs to whom, and the map of the whole world.
+   Put it in one of the `sections` of `index.json`: places whose roads join. A place far from all others is a section of its own; it needs no neighbours. Seen from afar, the map of India (`pipeline/india.py`) marks every section, and a click opens it.
 3. Every route has food stops, joke boards and the ride card. `pipeline/fun.py` places them by rule on every street and long road, near each start and village first. The map lists them by itself.
    `pipeline/views.py` finds the places with a wide view; auto ride rises to a drone view and looks that way as it goes by.
 

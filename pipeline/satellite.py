@@ -21,7 +21,7 @@ from common import CACHE, LOCAL, OUT, R, open_runs
 
 STAC = "https://earth-search.aws.element84.com/v1/search"
 WORLDCOVER = ("https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/"
-              "ESA_WorldCover_10m_2021_v200_N30E075_Map.tif")
+              f"ESA_WorldCover_10m_2021_v200_N{R.ORIGIN[0] // 3 * 3:02.0f}E{R.ORIGIN[1] // 3 * 3:03.0f}_Map.tif")
 NEAR, FAR = R.NEAR, R.FAR
 SCENES_EACH = 5
 

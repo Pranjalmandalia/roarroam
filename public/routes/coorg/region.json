@@ -1,0 +1,40 @@
+{
+  "town": "Coorg",
+  "kind": "Hill district",
+  "land": "ghats",
+  "start": {
+    "name": "Raja's Seat",
+    "at_m": 40
+  },
+  "intro": "Coffee, mist and rain-green hills: from Madikeri past Abbi Falls to the rough jeep track up Mandalpatti.",
+  "card": "Madikeri to Mandalpatti",
+  "finish": "Mandalpatti! End of the track. Press G for your ride card.",
+  "roads": [
+    {
+      "from_km": 0,
+      "name": "Madikeri",
+      "cruise": 8,
+      "traffic": 7
+    },
+    {
+      "from_km": 2.3,
+      "name": "Mandalpatti road",
+      "cruise": 10,
+      "traffic": 7
+    },
+    {
+      "from_km": 16.69,
+      "name": "Jeep track",
+      "cruise": 6,
+      "traffic": 5
+    }
+  ],
+  "streets": {
+    "cruise": 7,
+    "traffic": 6
+  },
+  "highways": {
+    "cruise": 10,
+    "traffic": 9
+  }
+}

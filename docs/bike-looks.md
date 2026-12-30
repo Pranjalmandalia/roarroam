@@ -34,7 +34,7 @@ Based on the size and shape of the Triumph Speed 400, and unbranded.
 | 9 | Close | Tank colours, stripe and lettering colour follow photos of each scheme, with shades matched by eye. Mudguards, tail, struts and wheel stickers are the same on all ten; the real ones vary |
 | 10 | Close | No cables at the engine, no fork reflectors |
 
-## The other fourteen
+## The other sixteen
 
 All are unbranded, built from the published wheelbase, seat height, fork angle and tyre sizes, and matched by eye to photos. Items 4 to 7 and 10 are **Close** on every one: lamps, bars, wheels, chain and pegs come from shared parts in `src/bike/kit.ts`, sized and picked for each bike. Item 8 is **Good** and item 9 **Close**: shades are matched by eye. The table lists what is still different in items 1 and 3, and anything else that stands out.
 
@@ -46,10 +46,12 @@ All are unbranded, built from the published wheelbase, seat height, fork angle a
 | `rally-900` | Triumph Tiger 900 Rally Pro | Lower half is plain; no pump or hoses | No heat shield pattern | Screen has no wind deflectors |
 | `twin-1200` | Triumph Speed Twin 1200 | Fin count is approximate | Megaphones have no welded joints | Fuel cap has no hinge |
 | `muscle-2500` | Triumph Rocket 3 R | Side casting is flatter | The third, lower outlet is on the left only | Single-sided arm is simplified |
+| `retro-350` | Triumph Bonneville T40 and T4 (349 cc, India) | Covers are smooth, with no hoses | One clean pipe, with no welded joints | Tank badge and side panel carry our lettering. The T4 colours use the same body as the T40. Top speed is estimated |
 | `street-390` | KTM 390 Duke R (399 cc) | Barrel is simpler | Belly box is one smooth shape | Lamp is an outline of light, not split segments |
 | `adventure-390` | KTM 390 Adventure (399 cc) | Mostly hidden, drawn plain | Header is brighter than the real one | Lamps are two light bars |
 | `heritage-350` | Honda H'ness CB350 | Fins are square cut, not rounded | Chrome shield is missing | Tank badge replaced by our name |
 | `heritage-350-rs` | Honda CB350RS | Fins are square cut, not rounded | Slots are plain | Side plate carries our lettering |
+| `scooter-125` | Honda Activa 125 | Belt case and fan cover are plainer | Heat shield is one smooth shape | Badges replaced by our lettering. The belt gearbox has no steps, so the engine note stays level as it gathers speed |
 | `grand-1800` | Honda Gold Wing Tour, automatic | Covers are plain boxes with a metal strip | One smooth outlet each side | Body is built from about ten panels, against dozens on the real one. No exact side photo was available, so proportions are judged from angled ones |
 | `mountain-450` | Royal Enfield Himalayan 450 | Covers are smooth | End cap is simpler | Tank camouflage is generated, not the real print |
 | `mountain-750` | Royal Enfield Himalayan 750 | Fin count is approximate | Heat shield is simpler | Drawn without the luggage shown in most photos |
@@ -73,5 +75,9 @@ Each bike has its own working instruments, drawn by eye from photos and without 
 | mountain-450 | Figures in the pocket | Round the rim | Left of the speed | Green arrow by the gear, as the manual says |
 | mountain-750 | Figures, right | Round the rim | Middle | As the 450. Drawn from photos of a test bike |
 | vintage-350 | Needle, 0 to 160 | None on the real bike | Grey window | Nothing special |
+| scooter-125 | Figures | A curve and a row of blocks | None, it is automatic | Last blocks turn red (assumed) |
+| retro-350 | Figures | Needle, in hundreds, red from 90 | Green, at the bottom | Red mark on the scale |
+
+The screen of `retro-350` follows owners' videos of the real one in its Heritage theme. The pocket in the middle turns amber while the riding mode changes. With a destination set it becomes a map, as the real one does with a phone: the roads around, the way in white, a green strip with the next turn and a compass. The real map also shows the speed limit; ours leaves it out because the map data has none.
 
 Altitude and riding mode stand where the real screens show things the game does not have, such as temperature. The fuel bars do not move.

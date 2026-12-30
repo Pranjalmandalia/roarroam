@@ -1,4 +1,5 @@
 import { Sound } from "./audio/sound";
+import { Dust } from "./bike/dust";
 import { BikeModel } from "./bike/model";
 import { skylit } from "./bike/shapes";
 import { chosen, Garage } from "./hud/garage";
@@ -47,7 +48,8 @@ async function start() {
   const journey = new Journey(map, index), traffic = new Traffic(here.world.streets, here.nav), auto = new Auto(here.nav, traffic, here.world.streets);
   const bike = new Bike(here.world.streets, chosen()), shine = skylit(renderer), hud = new Hud(), sound = new Sound(), stats = new Stats();
   let model = new BikeModel(bike.id, shine);
-  scene.add(model.root); hud.clocks(model.dash);
+  const dust = new Dust();
+  scene.add(model.root, dust.points); hud.clocks(model.dash);
 
   const cameras = new Cameras(camera, bike, { height: (e, n) => (here.world.tunnels.over(bike.way, bike.s, 14) ? undefined : here.world.ground.height(e, n)) }, new Orbit(renderer.domElement, () => riding && !paused && !meal.on));
   let sight: View | undefined;                                  // the view auto ride is looking at
@@ -110,7 +112,7 @@ async function start() {
       bike.moveTo(lands.here.world.streets); traffic.settle(lands.here.world.streets, lands.here.nav); settle();
     }
     const { way, s } = here.nav.nodes[here.nav.nearest(at.e, at.n).node];
-    begin(at.name, s, way);
+    begin(at.name, s, way, way.long && !way.file.through && s > way.length - 40);           // at the end of a road, face the way back
   };
   const view = (mode: number) => {
     const glide = [cameras.mode, mode].every((m) => m === 0 || m === DRONE);
@@ -211,9 +213,10 @@ async function start() {
     model.root.visible = !fixed && !meal.on; model.rider.visible = garage.open || cameras.mode !== 1; model.park(garage.open && garage.bare, !garage.open && cameras.mode === 1);
     if (garage.open) here.world.clear();
     cameras.local(model.root.position, bike); model.pose(bike, paused ? 0 : dt);
+    dust.update(bike, model.root.position, going ? dt : 0);
     if (riding && !paused) hud.update(bike);                // after the bike, whose dial it repeats
     const away = cameras.mode === 2 ? camera.position.distanceTo(model.root.position) : 0;
-    sound.update({ rpm: bike.rpm, throttle, speed: meal.on ? 0 : bike.speed, gravel: Math.abs(bike.side) > bike.way.half(bike.s) - 0.1 ? 1 : 0, on: going ? (meal.on ? 0.12 : 1) : 0, near: 1 / (1 + away / 7), room: tunnels.over(bike.way, bike.s) ? 1 : 0, fires: bike.spec.fires, cc: bike.spec.facts.cc },
+    sound.update({ rpm: bike.rpm, throttle, speed: meal.on ? 0 : bike.speed, gravel: Math.abs(bike.side) > bike.way.half(bike.s) - 0.1 ? 1 : bike.way.dirt(bike.s) * 0.8, on: going ? (meal.on ? 0.12 : 1) : 0, near: 1 / (1 + away / 7), room: tunnels.over(bike.way, bike.s) ? 1 : 0, fires: bike.spec.fires, cc: bike.spec.facts.cc },
       away ? clamp(model.root.position.clone().project(camera).x, -1, 1) * 0.7 : 0);
     stage.draw(now);
   };

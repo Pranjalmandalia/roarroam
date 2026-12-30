@@ -1,6 +1,6 @@
 import { touching, words } from "../input/touch";
 import type { Bike } from "../bike/physics";
-import { clamp, type Index, type WorldFile } from "../data";
+import { clamp, common, type India, type Index, type Section, type WorldFile } from "../data";
 import { url } from "../files";
 import type { Land } from "../game/lands";
 import type { Journey, Way } from "./journey";
@@ -15,7 +15,7 @@ type Leave = "" | "ride" | "auto" | "start";
 export interface Pick { name: string; what: string; place: string; e: number; n: number; x: number; y: number; h?: number }
 /** A way to what is chosen: how far, and the line on the map. */
 interface Plan { way: Way; far: number; last: number; line: { x: number; y: number }[][] }
-const LEAST = 0.0035, DETAIL = 0.035, SHEETS = 4;           // widest zoom, zoom from which a place shows its streets, places kept in full
+const LEAST = 0.0001, WIDE = 0.0015, OPEN = 30000, DETAIL = 0.035, SHEETS = 4;           // widest zoom, zoom below which only sections show, metres from a road within which a click still means it, zoom from which a place shows its streets, places kept in full
 
 /** One map of every road in the game: drag, zoom, rest the cursor for details, click to choose where to go. */
 export class Atlas {
@@ -24,7 +24,12 @@ export class Atlas {
   private readonly note = $("atlas-note");
   private readonly find = $<HTMLInputElement>("atlas-find");
   private readonly found = $("atlas-found");
-  private readonly picture = new Image();
+  private readonly pictures: { image: HTMLImageElement; at: WorldFile["pictures"][number] }[];
+  /** The country round the roads, once it has arrived. */
+  private india?: { land: Path2D; lines: Path2D; file: India };
+  private coming?: Promise<void>;
+  /** The sections as drawn on the widest view: the roads and the box with the name. */
+  private pins: { section: Section; box: Frame }[] = [];
   /** Places shown with all their streets, the last used at the end. The rest show their main road. */
   private readonly sheets = new Map<string, Sheet>();
   private readonly loading = new Map<string, Promise<Sheet>>();
@@ -45,8 +50,8 @@ export class Atlas {
   /** Search only close to the bike. */
   private near = false;
 
-  constructor(private readonly world: WorldFile, private readonly index: Index, private readonly journey: Journey, private readonly bike: Bike, private readonly closed: (go: Leave, at?: Pick) => void) {
-    this.picture.onload = () => this.ask(); this.picture.src = url("routes/world.jpg");
+  constructor(world: WorldFile, private readonly index: Index, private readonly journey: Journey, private readonly bike: Bike, private readonly closed: (go: Leave, at?: Pick) => void) {
+    this.pictures = world.pictures.filter((p) => index.sections.some((s) => s.id === p.section)).map((at) => { const image = new Image(); image.onload = () => this.ask(); image.src = url(`routes/${at.file}`); return { image, at }; });
     this.legend = new Legend($("atlas-legend"), () => this.pois, (p) => metres(this.reach(p)), (p) => this.reach(p), (p) => this.visit(p), () => this.ask());
 
     this.box.addEventListener("keydown", (e) => {
@@ -69,7 +74,8 @@ export class Atlas {
     $("atlas-close").onclick = () => this.box.close();
     $("atlas-in").onclick = () => this.zoom(1.6); $("atlas-out").onclick = () => this.zoom(1 / 1.6);
     $("atlas-me").onclick = () => { this.view = { ...this.me, z: 0.7 }; this.ask(); };
-    $("atlas-all").onclick = () => this.whole();
+    $("atlas-all").onclick = () => this.whole(this.section(this.here.site.id));
+    $("atlas-india").onclick = () => void this.country().then(() => { if (this.india) this.fit(this.india.file.outline.flatMap((r) => r.flatMap((x, i) => (i % 2 ? [] : [{ x, y: r[i + 1] }])))); });
     this.names = new Search(world, index);
     this.find.oninput = () => { this.search(); void this.names.ready().then(() => { if (this.open && this.find.value) this.search(); }); };
     for (const b of $("atlas-where").querySelectorAll("button")) b.onclick = () => { this.near = b.dataset.set === "near"; this.search(); };
@@ -119,7 +125,7 @@ export class Atlas {
     if (goal) void this.choose({ ...goal, what: "Your destination", ...onto(this.journey.site(goal.place), goal.e, goal.n) }); else this.panel();
     this.view = { ...this.me, z: this.bike.way.long ? 0.16 : 0.5 };
     this.legend.draw();
-    this.ask();
+    this.ask(); void this.country();
   }
 
   /** Metres by road: exact where the streets are open, a fair guess elsewhere. */
@@ -133,12 +139,36 @@ export class Atlas {
   }
   private visit(p: Pick) { void this.choose(p); this.view = { x: p.x, y: p.y, z: Math.max(this.view.z, 0.5) }; this.ask(); }
 
-  /** Fit every road. */
-  private whole() {
-    const all = this.index.places.map((p) => this.journey.site(p.id)).flatMap((s) => s.main.map(([e, n]) => onto(s, e, n))), x = all.map((p) => p.x), y = all.map((p) => p.y), w = this.canvas.clientWidth, h = this.canvas.clientHeight;
-    const [a, b, c, d] = [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)];
-    this.view = { x: (a + b) / 2, y: (c + d) / 2, z: Math.min(w / (b - a), h / (d - c)) * 0.88 };
+  private section(id: string) { return this.index.sections.find((s) => s.places.includes(id))!; }
+  private country() { return this.coming ??= common<India>("india.json").then((file) => {
+    const path = (all: number[][], close: boolean) => { const p = new Path2D(); for (const r of all) { for (let i = 0; i < r.length; i += 2) if (i) p.lineTo(r[i], r[i + 1]); else p.moveTo(r[0], r[1]); if (close) p.closePath(); } return p; };
+    this.india ??= { land: path(file.outline, true), lines: path(file.lines, false), file }; this.ask();
+  }).catch((error) => { console.error(error); this.coming = undefined; }); }
+
+  private roads(section: Section) { return section.places.map((id) => { const s = this.journey.site(id); return s.main.map(([e, n]) => onto(s, e, n)); }); }
+  /** Fit all roads and villages of a section. */
+  private whole(section: Section) { this.fit([...this.roads(section).flat(), ...section.places.flatMap((id) => { const s = this.journey.site(id); return s.sights.map((q) => onto(s, q.e, q.n)); })]); }
+
+  /** Show all these points, in the part of the map that the list beside it leaves free. */
+  private fit(all: { x: number; y: number }[]) {
+    const x = all.map((p) => p.x), y = all.map((p) => p.y), side = $("atlas-side").getBoundingClientRect(), { clientWidth: w, clientHeight: h } = this.canvas, below = side.width > w * 0.7, left = below ? 0 : side.right, top = below ? 84 : 0, low = below ? side.top : h - 60;
+    const [a, b, c, d] = [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)], z = clamp(Math.min((w - left) / (b - a), (low - top) / (d - c)) * 0.88, LEAST, 9);
+    this.view = { x: (a + b) / 2 - left / 2 / z, y: (c + d) / 2 + (top + low - h) / 2 / z, z };
     this.ask();
+  }
+
+  /** The section under the cursor on the widest view: its name or its roads. */
+  private pinned(px: number, py: number): Section | undefined { return this.pins.find(({ box: [a, b, c, d] }) => px > a && px < c && py > b && py < d)?.section; }
+  /** A section's name, state and length of road, beside its roads. */
+  private pin(g: CanvasRenderingContext2D, section: Section, X: (x: number) => number, Y: (y: number) => number) {
+    const ways = this.roads(section), all = ways.flat(), x = all.map((p) => X(p.x)), y = all.map((p) => Y(p.y)), right = Math.max(...x), at = (Math.min(...y) + Math.max(...y)) / 2;
+    const km = ways.reduce((sum, w) => sum + w.reduce((s, p, i) => s + (i ? Math.hypot(p.x - w[i - 1].x, p.y - w[i - 1].y) : 0), 0), 0) / 1000, note = `${section.state} · ${Math.round(km)} km of road`;
+    g.font = "700 15px system-ui, sans-serif"; const name = g.measureText(section.name).width; g.font = "13px system-ui, sans-serif";
+    const wide = Math.max(name, g.measureText(note).width) + 24, a = Math.min(right + 16, this.canvas.clientWidth - wide - 6);
+    g.strokeStyle = "#ffb547"; g.lineWidth = 2; g.beginPath(); g.moveTo(Math.min(right + 2, a), at); g.lineTo(a, at); g.stroke();
+    g.fillStyle = "#ffb547"; g.beginPath(); g.roundRect(a, at - 23, wide, 46, 8); g.fill();
+    g.fillStyle = "#221503"; g.font = "700 15px system-ui, sans-serif"; g.fillText(section.name, a + 12, at - 4); g.font = "13px system-ui, sans-serif"; g.fillText(note, a + 12, at + 14);
+    this.pins.push({ section, box: [Math.min(...x) - 14, Math.min(at - 23, ...y) - 6, a + wide, Math.max(at + 23, ...y) + 6] });
   }
 
   private zoom(by: number, x = this.canvas.clientWidth / 2, y = this.canvas.clientHeight / 2) {
@@ -175,7 +205,10 @@ export class Atlas {
     const up = (e: PointerEvent) => {
       if (!held.delete(e.pointerId) || held.size || moved > 5 || e.type === "pointercancel") return;
       const at = this.pick(e.offsetX, e.offsetY, true);
-      if (at) { void this.choose(at); this.ask(); }
+      if (at) { void this.choose(at); this.ask(); return; }
+      const section = this.pinned(e.offsetX, e.offsetY);
+      this.chosen = undefined; this.plans = [];
+      if (section) { this.panel(section.name, words(`${section.state}. Click a place or any road to ride there, or to start from there.`)); this.whole(section); } else { this.panel("No roads here yet", words(this.view.z < WIDE ? "Click one of the marked sections to see its roads." : "Click closer to a road, or zoom out and choose a section.")); this.ask(); }
     };
     c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
     c.addEventListener("pointerleave", () => this.hush());
@@ -199,6 +232,7 @@ export class Atlas {
     let best: Poi | undefined, d = (touching() ? 24 : 14) / z;
     for (const p of this.shown) { const r = Math.hypot(p.x - at.x, p.y - at.y); if (r < d) { d = r; best = p; } }
     if (best) return best;
+    if (z < WIDE) return undefined;
     // The place whose road is closest.
     const near = this.index.places.map(({ id }) => {
       const s = this.sheets.get(id), site = this.journey.site(id), q = off(site, at.x, at.y);
@@ -211,7 +245,7 @@ export class Atlas {
       if (Math.abs(a * c - b * sin) < h.width / 2 && Math.abs(a * sin + b * c) < h.depth / 2)
         return { name: h.name ?? "Building", what: h.name ? label(h.what) : h.generated ? "Filled in for the game, not on the map" : "On OpenStreetMap, no name given", place: id, e: h.e, n: h.n, ...onto(site, h.e, h.n), h: h.floor };
     }
-    if (!click && road.far > 12 / z) return undefined;
+    if (road.far > (click ? Math.max(OPEN, 12 / z) : 12 / z)) return undefined;
     const what = "way" in road && road.way ? road.way.long ? `${(road.m / 1000).toFixed(1)} km from ${road.way.file.places[0].name}` : `Street in ${site.town}` : `Road near ${site.town}`;
     return { name: "way" in road && road.way ? s!.roads.name(road.way, road.m) : this.index.places.find((p) => p.id === id)!.name, what: road.far < 12 / z ? what : words(`${what}, the nearest road to where you clicked`),
       place: id, e: road.e, n: road.n, ...onto(site, road.e, road.n), h: "h" in road ? road.h : undefined };
@@ -219,7 +253,7 @@ export class Atlas {
 
   private facts(p: Pick) {
     const far = p === this.chosen && this.plans.length ? this.plans[this.plan].far : this.reach(p);
-    return [p.what, p.h ? `${Math.round(p.h).toLocaleString("en-IN")} m high` : "", far < Infinity ? `${metres(far)} by road, about ${minutes(far, this.bike.mode.usual)}` : "No road there from here"].filter(Boolean);
+    return [p.what, p.h ? `${Math.round(p.h).toLocaleString("en-IN")} m high` : "", far < Infinity ? `${metres(far)} by road, about ${minutes(far, this.bike.mode.usual)}` : "No road joins it to where you are in the game yet. Choose Start here to ride there"].filter(Boolean);
   }
 
   private tell(x: number, y: number) {
@@ -253,10 +287,10 @@ export class Atlas {
     this.panel(); this.ask();
   }
 
-  private panel() {
+  private panel(name = "Where to?", facts = words("Click a place or any road to ride there, or to start from there.")) {
     const p = this.chosen;
-    $("atlas-name").textContent = p ? p.name : "Where to?";
-    $("atlas-facts").textContent = p ? this.facts(p).join(" · ") : words("Click a place or any road to ride there, or to start from there.");
+    $("atlas-name").textContent = p ? p.name : name;
+    $("atlas-facts").textContent = p ? this.facts(p).join(" · ") : facts;
     $("atlas-ways").replaceChildren(...(this.plans.length > 1 ? this.plans : []).map((o, i) => {
       const b = document.createElement("button");
       b.textContent = `${o.way.name || "Another road"}, ${metres(o.far)}`; b.setAttribute("aria-pressed", String(i === this.plan));
@@ -291,8 +325,15 @@ export class Atlas {
     const g = c.getContext("2d")!, X = (a: number) => w / 2 + (a - mx) * z, Y = (b: number) => h / 2 - (b - my) * z;
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.fillStyle = "#223036"; g.fillRect(0, 0, w, h);
-    const { picture: image, world: { picture: all } } = this;
-    if (image.complete && image.naturalWidth) g.drawImage(image, X(all.west), Y(all.north), (all.east - all.west) * z, (all.north - all.south) * z);
+    const { india } = this, wide = z < WIDE;
+    if (india) {
+      g.save(); g.translate(X(0), Y(0)); g.scale(z, -z);
+      g.fillStyle = "#4d6259"; g.fill(india.land); g.strokeStyle = "#a9bbb2"; g.lineWidth = 1.2 / z; g.stroke(india.lines); g.lineWidth = 1.8 / z; g.stroke(india.land);
+      g.restore();
+    }
+    g.globalAlpha = clamp(z / WIDE - 1, 0, 1);                            // from afar the country, closer the land from above
+    if (!wide) for (const { image, at } of this.pictures) if (image.complete && image.naturalWidth) g.drawImage(image, X(at.west), Y(at.north), (at.east - at.west) * z, (at.north - at.south) * z);
+    g.globalAlpha = 1;
     g.fillStyle = `rgba(20,30,34,${clamp(0.42 + z * 0.4, 0.42, 0.86)})`; g.fillRect(0, 0, w, h);
 
     const west = mx - w / 2 / z, east = mx + w / 2 / z, south = my - h / 2 / z, north = my + h / 2 / z;
@@ -324,9 +365,9 @@ export class Atlas {
     };
     const dot = (p: { x: number; y: number }, r: number, colour: string) => { g.beginPath(); g.arc(X(p.x), Y(p.y), r, 0, 7); g.fillStyle = colour; g.fill(); g.lineWidth = 2; g.strokeStyle = "#10191d"; g.stroke(); };
     // Markers, one section after another. Where two would cover each other the first one stays.
-    this.shown = [];
+    this.shown = []; this.pins = [];
     const taken = new Set<string>(), room = 13;
-    for (const s of SECTIONS) if (this.legend.shows(s.key) && z >= (s.key === "sight" ? 0 : Math.max(s.near, 0.012))) for (const p of this.pois) if (p.section === s.key && p.x > west && p.x < east && p.y > south && p.y < north) {
+    if (!wide) for (const s of SECTIONS) if (this.legend.shows(s.key) && z >= (s.key === "sight" ? 0 : Math.max(s.near, 0.012))) for (const p of this.pois) if (p.section === s.key && p.x > west && p.x < east && p.y > south && p.y < north) {
       const x = X(p.x), y = Y(p.y), cx = Math.round(x / room), cy = Math.round(y / room);
       let free = true;
       for (let a = -1; a <= 1 && free; a++) for (let b = -1; b <= 1; b++) if (taken.has(`${cx + a},${cy + b}`)) { free = false; break; }
@@ -344,8 +385,10 @@ export class Atlas {
     }
     g.save(); g.translate(X(this.me.x), Y(this.me.y)); g.rotate(this.bike.heading);
     g.fillStyle = "#2f8dff"; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -14); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.stroke(); g.fill(); g.restore();
+    if (wide) for (const s of this.index.sections) this.pin(g, s, X, Y);
+    if (wide || z < 4 * WIDE) for (const [name, x, y] of india?.file.names ?? []) if (!wide || name.length < 25) { g.font = "650 13px system-ui, sans-serif"; const half = g.measureText(name).width / 2, u: Frame = [X(x) - half, Y(y) - 13, X(x) + half, Y(y) + 5]; if (!this.pins.some(({ box: b }) => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1])) write(name, u[0], Y(y), 13, "#c3d0ca"); }
     // Scale bar
-    const size = [50, 100, 200, 500, 1000, 2000, 5000, 10000].find((s) => s * z > 60) ?? 20000;
+    const size = [50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000].find((s) => s * z > 60) ?? 500000;
     g.fillStyle = "#fff"; g.fillRect(16, h - 22, size * z, 3); g.font = "600 13px system-ui, sans-serif"; g.fillText(size < 1000 ? `${size} m` : `${size / 1000} km`, 16, h - 28);
   }
 

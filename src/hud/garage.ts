@@ -30,7 +30,7 @@ export const chosen = (): BikeId => IDS.find((id) => id === localStorage.getItem
 const sheet = (f: Facts): [string, string][] => {
   const n = (v: number) => v.toLocaleString("en-IN");
   return [["Engine", `${n(f.cc)} cc ${f.layout.toLowerCase()}`], ["Cooling", f.cooling], ["Power", `${f.power[0]} PS at ${n(f.power[1])} rpm`], ["Torque", `${f.torque[0]} Nm at ${n(f.torque[1])} rpm`], ["Bore and stroke", `${f.bore} × ${f.stroke} mm`], ["Compression", `${f.squeeze}:1`],
-    ["Gearbox", `${f.gears}-speed, ${f.drive.toLowerCase()}`], ["Weight", `${f.weight} kg`], ["Seat height", `${f.seat} mm`], ["Fuel tank", `${f.tank} litres`], ["Top speed", `${f.guess ? "about " : ""}${f.top} km/h`]];
+    ["Gearbox", f.drive === "Belt" ? "Automatic, belt" : `${f.gears}-speed, ${f.drive.toLowerCase()}`], ["Weight", `${f.weight} kg`], ["Seat height", `${f.seat} mm`], ["Fuel tank", `${f.tank} litres`], ["Top speed", `${f.guess ? "about " : ""}${f.top} km/h`]];
 };
 
 /** The garage, open from the start screen or in the middle of a ride: the bike with its paint and numbers, the helmet, and the rider's gear, seen from any side. Choices are kept for next time. */

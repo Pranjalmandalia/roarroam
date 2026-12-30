@@ -1,0 +1,188 @@
+{
+ "note": "Worked out from the heights. Names are from OpenStreetMap where named is true.",
+ "views": [
+  {
+   "at_m": 7383.4,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    2090.6,
+    -444.9,
+    996.5
+   ]
+  },
+  {
+   "at_m": 14662.8,
+   "name": "View of Nishani Motte",
+   "named": true,
+   "target": [
+    -5826.6,
+    -2912.8,
+    1292.6
+   ]
+  },
+  {
+   "at_m": 16942.6,
+   "name": "View of Nishani Motte",
+   "named": true,
+   "target": [
+    -5826.6,
+    -2912.8,
+    1294.5
+   ]
+  },
+  {
+   "at_m": 18262.5,
+   "name": "View of Nishani Motte",
+   "named": true,
+   "target": [
+    -5826.6,
+    -2912.8,
+    1307.1
+   ]
+  },
+  {
+   "street": 1,
+   "at_m": 184.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -786.8,
+    -14859.6,
+    950.1
+   ]
+  },
+  {
+   "street": 1,
+   "at_m": 1703.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -5956.7,
+    -16213.1,
+    869.6
+   ]
+  },
+  {
+   "street": 1,
+   "at_m": 4063.7,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    14475.6,
+    -394.6,
+    909.2
+   ]
+  },
+  {
+   "street": 2,
+   "at_m": 4343.2,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    9514.6,
+    -2147.7,
+    1034.4
+   ]
+  },
+  {
+   "street": 3,
+   "at_m": 974.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    6188.7,
+    -7151.1,
+    1099.4
+   ]
+  },
+  {
+   "street": 5,
+   "at_m": 1423.3,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    1060.1,
+    -6639.2,
+    1148.0
+   ]
+  },
+  {
+   "street": 12,
+   "at_m": 632.1,
+   "name": "View of Kote betta",
+   "named": true,
+   "target": [
+    2994.2,
+    6253.3,
+    1470.2
+   ]
+  },
+  {
+   "street": 20,
+   "at_m": 3823.8,
+   "name": "View of Kote betta",
+   "named": true,
+   "target": [
+    2994.2,
+    6253.3,
+    1437.4
+   ]
+  },
+  {
+   "street": 34,
+   "at_m": 103.9,
+   "name": "Raja Seat",
+   "named": true,
+   "target": [
+    -2685.9,
+    -13121.0,
+    938.2
+   ]
+  },
+  {
+   "street": 56,
+   "at_m": 903.9,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -3650.9,
+    -10878.4,
+    939.0
+   ]
+  },
+  {
+   "street": 102,
+   "at_m": 24.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    904.0,
+    -10145.3,
+    918.3
+   ]
+  },
+  {
+   "street": 106,
+   "at_m": 143.7,
+   "name": "Mountain view",
+   "named": false,
+   "target": [
+    1049.0,
+    -6968.9,
+    1155.4
+   ]
+  },
+  {
+   "street": 285,
+   "at_m": 24.0,
+   "name": "Valley view",
+   "named": false,
+   "target": [
+    -5937.0,
+    -20608.9,
+    892.5
+   ]
+  }
+ ]
+}

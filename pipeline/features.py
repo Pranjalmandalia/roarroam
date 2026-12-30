@@ -88,7 +88,7 @@ def main():
                     c, size = trim(c, a, size, close)
                 feet = [ground.at(*q) for q in g[:-1]]
                 if 2.5 < size.min() and size.max() < 90 and None not in feet:
-                    levels = t.get("building:levels", "")
+                    levels = "1" if t.get("amenity") == "toilets" else t.get("building:levels", "")
                     buildings.append([round(float(c[0]), 1), round(float(c[1]), 1), round(float(size[0]), 1),
                                       round(float(size[1]), 1), round(float(a), 3),
                                       int(levels) if levels.isdigit() else 0,

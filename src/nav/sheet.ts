@@ -34,7 +34,7 @@ export class Sheet {
     for (const s of stops.all) add("food", s.name, `Stop here for ${s.dish.name}. ${s.real ? "Real place on OpenStreetMap, menu made up" : "Stall made up for the game"}`, s.e, s.n, s.h);
     for (const j of fun.signs) { const q = ways[j.street === undefined ? 0 : j.street + 1].at(j.at_m); add("joke", "Joke board", (j.lines ?? []).join(" ").replaceAll("~", " "), q.e, q.n, q.h); }
     for (const v of views.all) add("view", v.name, `Auto ride looks this way as it goes by. ${v.named ? "Name from OpenStreetMap" : "Found from the shape of the land"}`, v.e, v.n, v.h);
-    for (const t of town.marks) add("sight", t.name, t.what ?? "Temple", t.e, t.n, t.h);
+    for (const t of town.marks) if (t.name) add("sight", t.name, t.what ?? "Temple", t.e, t.n, t.h);
     for (const p of town.spots) if (!town.marks.some((t) => t.name === p.name)) { const q = ways[p.street + 1].at(p.at_m); add("sight", p.name, `Part of ${roads.region.town}`, q.e, q.n, q.h); }
     for (const h of town.houses) if (h.name) add(sectionOf(h.what), h.name, label(h.what), h.e, h.n, h.floor);
     for (const s of bazaar.shops) if (s.name) add(sectionOf(s.what), s.name, label(s.what), s.e, s.n, s.h);

@@ -1,0 +1,3121 @@
+{
+ "note": "Jokes and stalls made up for the game. Not real signs or shops, not from any map or road authority.",
+ "dishes": {
+  "coffee": {
+   "name": "filter coffee",
+   "look": "soup",
+   "menu": [
+    "Filter coffee",
+    "Strong coffee",
+    "Consultant coffee",
+    "(black, billed hourly)",
+    "Banana chips"
+   ],
+   "serve": "Coorg filter coffee, grown next door. Press F to drink.",
+   "done": "Cup empty. Productivity up 300 percent.",
+   "bites": [
+    "Sip 1: strong fundamentals.",
+    "Sip 2: froth is pure goodwill.",
+    "Sip 3: the pipeline is filling up.",
+    "Sip 4: energy at an all-time high.",
+    "Sip 5: refill under consideration."
+   ]
+  },
+  "kadambuttu": {
+   "name": "kadambuttu",
+   "look": "dumplings",
+   "menu": [
+    "Kadambuttu",
+    "Kadambuttu with curry",
+    "Rolling-forecast rice balls",
+    "(always round numbers)",
+    "Coffee"
+   ],
+   "serve": "Kadambuttu, steamed rice balls of Coorg. Press F to eat.",
+   "done": "All rolled up. A clean consolidation.",
+   "bites": [
+    "Ball 1: a well-rounded start.",
+    "Ball 2: soaking up the curry market.",
+    "Ball 3: steady growth, mostly yours.",
+    "Ball 4: no corners cut. None exist.",
+    "Ball 5: one left. Scarcity pricing."
+   ]
+  },
+  "akki": {
+   "name": "akki otti",
+   "look": "paratha",
+   "menu": [
+    "Akki otti",
+    "Akki otti with chutney",
+    "Flat-organisation otti",
+    "(no hierarchy at all)",
+    "Coffee"
+   ],
+   "serve": "Akki otti, the rice flatbread of Coorg. Press F to eat.",
+   "done": "Otti gone. The flat structure worked.",
+   "bites": [
+    "Piece 1: lean and flat.",
+    "Piece 2: chutney adds real value.",
+    "Piece 3: halfway. Mid-term review.",
+    "Piece 4: butter is a moat.",
+    "Piece 5: last piece, first-mover wins."
+   ]
+  },
+  "nooputtu": {
+   "name": "nooputtu",
+   "look": "noodles",
+   "menu": [
+    "Nooputtu",
+    "Nooputtu with curry",
+    "String-of-emails nooputtu",
+    "(please see below)",
+    "Coffee"
+   ],
+   "serve": "Nooputtu, soft rice strings. Press F to eat.",
+   "done": "Every thread closed. Inbox zero.",
+   "bites": [
+    "Bite 1: many strings attached.",
+    "Bite 2: the network effect is real.",
+    "Bite 3: untangling the org chart.",
+    "Bite 4: loose ends tied up.",
+    "Bite 5: thread closed."
+   ]
+  },
+  "curry": {
+   "name": "bamboo shoot curry",
+   "look": "rice",
+   "menu": [
+    "Bamboo shoot curry",
+    "Rice",
+    "Growth-stage curry",
+    "(fast-growing asset)",
+    "Coffee"
+   ],
+   "serve": "Bamboo shoot curry and rice, a monsoon special. Press F to eat.",
+   "done": "Plate cleared. Nap is now the critical path.",
+   "bites": [
+    "Spoon 1: green shoots of recovery.",
+    "Spoon 2: pepper is doing the heavy lifting.",
+    "Spoon 3: scaling nicely.",
+    "Spoon 4: capacity constraints ahead.",
+    "Spoon 5: consensus reached. Finish it."
+   ]
+  }
+ },
+ "signs": [
+  {
+   "type": "fun",
+   "at_m": 3291.7,
+   "side": "left",
+   "lines": [
+    "Coffee estate ahead.",
+    "Productivity expected."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 19890.3,
+   "side": "left",
+   "lines": [
+    "This mist is not a",
+    "forecast. Slow down."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 11591.0,
+   "side": "left",
+   "lines": [
+    "Leeches: the original",
+    "equity investors."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 15730.7,
+   "side": "left",
+   "lines": [
+    "Bean to cup: fully",
+    "integrated supply chain."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 7431.4,
+   "side": "left",
+   "lines": [
+    "Elephants have right",
+    "of way. And of refusal."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 9511.2,
+   "side": "right",
+   "lines": [
+    "Rain today. Rain",
+    "tomorrow. Nice trend line."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 17810.5,
+   "side": "left",
+   "lines": [
+    "Four hours from campus.",
+    "Attendance not guaranteed."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 13670.8,
+   "side": "left",
+   "lines": [
+    "Bengaluru traffic",
+    "cannot hurt you here."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 5331.5,
+   "side": "left",
+   "lines": [
+    "Bannerghatta Road,",
+    "but with oxygen."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 16770.6,
+   "side": "left",
+   "lines": [
+    "Off-site strategy: go",
+    "off-road instead."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 18850.4,
+   "side": "right",
+   "lines": [
+    "Pepper on every tree.",
+    "Diversified portfolio."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 14690.8,
+   "side": "left",
+   "lines": [
+    "Filter coffee beats",
+    "every slide deck."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 8451.3,
+   "side": "left",
+   "lines": [
+    "Network lost.",
+    "Networking continues."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 10531.1,
+   "side": "right",
+   "lines": [
+    "Overtaking here",
+    "has negative NPV."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 4251.6,
+   "side": "left",
+   "lines": [
+    "Keep left. Circle back",
+    "on the next bend."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 6251.5,
+   "side": "left",
+   "lines": [
+    "This view needs no",
+    "executive summary."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "at_m": 12750.9,
+   "side": "right",
+   "lines": [
+    "Homestay ahead. Work",
+    "from there at own risk."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 34,
+   "at_m": 107.9,
+   "side": "right",
+   "lines": [
+    "Potholes: agile roads,",
+    "released in sprints."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 54,
+   "at_m": 54.2,
+   "side": "right",
+   "lines": [
+    "Honey here is organic.",
+    "So is this road."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 26,
+   "at_m": 1361.3,
+   "side": "left",
+   "lines": [
+    "Your 9~am class misses",
+    "you. Briefly."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 329,
+   "at_m": 83.3,
+   "side": "right",
+   "lines": [
+    "This mist is not a",
+    "forecast. Slow down."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 12,
+   "at_m": 3242.6,
+   "side": "left",
+   "lines": [
+    "Coffee estate ahead.",
+    "Productivity expected."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 30.0,
+   "side": "left",
+   "lines": [
+    "Leeches: the original",
+    "equity investors."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 912.0,
+   "side": "left",
+   "lines": [
+    "Bean to cup: fully",
+    "integrated supply chain."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 2118.0,
+   "side": "left",
+   "lines": [
+    "Elephants have right",
+    "of way. And of refusal."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 3030.0,
+   "side": "left",
+   "lines": [
+    "Rain today. Rain",
+    "tomorrow. Nice trend line."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 3942.0,
+   "side": "right",
+   "lines": [
+    "Four hours from campus.",
+    "Attendance not guaranteed."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 4914.0,
+   "side": "right",
+   "lines": [
+    "Bengaluru traffic",
+    "cannot hurt you here."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 5934.0,
+   "side": "left",
+   "lines": [
+    "Bannerghatta Road,",
+    "but with oxygen."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 1,
+   "at_m": 749.9,
+   "side": "right",
+   "lines": [
+    "Off-site strategy: go",
+    "off-road instead."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 1,
+   "at_m": 1925.8,
+   "side": "right",
+   "lines": [
+    "Pepper on every tree.",
+    "Diversified portfolio."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 1,
+   "at_m": 2915.8,
+   "side": "left",
+   "lines": [
+    "Filter coffee beats",
+    "every slide deck."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 1,
+   "at_m": 4541.6,
+   "side": "right",
+   "lines": [
+    "Network lost.",
+    "Networking continues."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 1,
+   "at_m": 5423.6,
+   "side": "left",
+   "lines": [
+    "Overtaking here",
+    "has negative NPV."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 1,
+   "at_m": 6323.5,
+   "side": "right",
+   "lines": [
+    "Keep left. Circle back",
+    "on the next bend."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 1,
+   "at_m": 7241.4,
+   "side": "right",
+   "lines": [
+    "This view needs no",
+    "executive summary."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 1,
+   "at_m": 8177.3,
+   "side": "left",
+   "lines": [
+    "Homestay ahead. Work",
+    "from there at own risk."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 30.0,
+   "side": "left",
+   "lines": [
+    "Potholes: agile roads,",
+    "released in sprints."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 1367.8,
+   "side": "left",
+   "lines": [
+    "Honey here is organic.",
+    "So is this road."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 2591.5,
+   "side": "right",
+   "lines": [
+    "Your 9~am class misses",
+    "you. Briefly."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 3923.3,
+   "side": "right",
+   "lines": [
+    "Coffee estate ahead.",
+    "Productivity expected."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 5513.0,
+   "side": "left",
+   "lines": [
+    "This mist is not a",
+    "forecast. Slow down."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 6622.8,
+   "side": "left",
+   "lines": [
+    "Leeches: the original",
+    "equity investors."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 7522.6,
+   "side": "left",
+   "lines": [
+    "Bean to cup: fully",
+    "integrated supply chain."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 8848.4,
+   "side": "right",
+   "lines": [
+    "Elephants have right",
+    "of way. And of refusal."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 9772.2,
+   "side": "left",
+   "lines": [
+    "Rain today. Rain",
+    "tomorrow. Nice trend line."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 3,
+   "at_m": 674.0,
+   "side": "left",
+   "lines": [
+    "Four hours from campus.",
+    "Attendance not guaranteed."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 3,
+   "at_m": 1582.0,
+   "side": "left",
+   "lines": [
+    "Bengaluru traffic",
+    "cannot hurt you here."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 3,
+   "at_m": 2534.0,
+   "side": "left",
+   "lines": [
+    "Bannerghatta Road,",
+    "but with oxygen."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 3,
+   "at_m": 3766.0,
+   "side": "right",
+   "lines": [
+    "Off-site strategy: go",
+    "off-road instead."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 3,
+   "at_m": 4810.0,
+   "side": "left",
+   "lines": [
+    "Pepper on every tree.",
+    "Diversified portfolio."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 3,
+   "at_m": 5682.0,
+   "side": "left",
+   "lines": [
+    "Filter coffee beats",
+    "every slide deck."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 4,
+   "at_m": 2111.4,
+   "side": "right",
+   "lines": [
+    "Network lost.",
+    "Networking continues."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 4,
+   "at_m": 3365.0,
+   "side": "left",
+   "lines": [
+    "Overtaking here",
+    "has negative NPV."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 10,
+   "at_m": 12.0,
+   "side": "right",
+   "lines": [
+    "Keep left. Circle back",
+    "on the next bend."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 10,
+   "at_m": 995.9,
+   "side": "left",
+   "lines": [
+    "This view needs no",
+    "executive summary."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 10,
+   "at_m": 2717.7,
+   "side": "right",
+   "lines": [
+    "Homestay ahead. Work",
+    "from there at own risk."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 10,
+   "at_m": 3605.6,
+   "side": "left",
+   "lines": [
+    "Potholes: agile roads,",
+    "released in sprints."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 10,
+   "at_m": 4493.5,
+   "side": "left",
+   "lines": [
+    "Honey here is organic.",
+    "So is this road."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 10,
+   "at_m": 5399.4,
+   "side": "left",
+   "lines": [
+    "Your 9~am class misses",
+    "you. Briefly."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 11,
+   "at_m": 18.0,
+   "side": "left",
+   "lines": [
+    "Coffee estate ahead.",
+    "Productivity expected."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 11,
+   "at_m": 1223.9,
+   "side": "right",
+   "lines": [
+    "This mist is not a",
+    "forecast. Slow down."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 11,
+   "at_m": 2531.7,
+   "side": "left",
+   "lines": [
+    "Leeches: the original",
+    "equity investors."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 12,
+   "at_m": 1218.2,
+   "side": "left",
+   "lines": [
+    "Bean to cup: fully",
+    "integrated supply chain."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 13,
+   "at_m": 917.9,
+   "side": "left",
+   "lines": [
+    "Elephants have right",
+    "of way. And of refusal."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 13,
+   "at_m": 1991.7,
+   "side": "left",
+   "lines": [
+    "Rain today. Rain",
+    "tomorrow. Nice trend line."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 14,
+   "at_m": 1746.2,
+   "side": "left",
+   "lines": [
+    "Four hours from campus.",
+    "Attendance not guaranteed."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 12.0,
+   "side": "right",
+   "lines": [
+    "Bengaluru traffic",
+    "cannot hurt you here."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 1086.0,
+   "side": "right",
+   "lines": [
+    "Bannerghatta Road,",
+    "but with oxygen."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 1986.0,
+   "side": "left",
+   "lines": [
+    "Off-site strategy: go",
+    "off-road instead."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 2867.9,
+   "side": "left",
+   "lines": [
+    "Pepper on every tree.",
+    "Diversified portfolio."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 3923.9,
+   "side": "right",
+   "lines": [
+    "Filter coffee beats",
+    "every slide deck."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 4811.9,
+   "side": "left",
+   "lines": [
+    "Network lost.",
+    "Networking continues."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 5849.9,
+   "side": "left",
+   "lines": [
+    "Overtaking here",
+    "has negative NPV."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 6815.8,
+   "side": "right",
+   "lines": [
+    "Keep left. Circle back",
+    "on the next bend."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 7853.8,
+   "side": "right",
+   "lines": [
+    "This view needs no",
+    "executive summary."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 8741.8,
+   "side": "left",
+   "lines": [
+    "Homestay ahead. Work",
+    "from there at own risk."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 9737.8,
+   "side": "left",
+   "lines": [
+    "Potholes: agile roads,",
+    "released in sprints."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 11015.8,
+   "side": "right",
+   "lines": [
+    "Honey here is organic.",
+    "So is this road."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 12083.7,
+   "side": "left",
+   "lines": [
+    "Your 9~am class misses",
+    "you. Briefly."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 13055.7,
+   "side": "right",
+   "lines": [
+    "Coffee estate ahead.",
+    "Productivity expected."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 19,
+   "at_m": 953.9,
+   "side": "right",
+   "lines": [
+    "This mist is not a",
+    "forecast. Slow down."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 19,
+   "at_m": 1865.9,
+   "side": "right",
+   "lines": [
+    "Leeches: the original",
+    "equity investors."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 19,
+   "at_m": 3185.8,
+   "side": "right",
+   "lines": [
+    "Bean to cup: fully",
+    "integrated supply chain."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 19,
+   "at_m": 4661.7,
+   "side": "left",
+   "lines": [
+    "Elephants have right",
+    "of way. And of refusal."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 19,
+   "at_m": 5723.6,
+   "side": "left",
+   "lines": [
+    "Rain today. Rain",
+    "tomorrow. Nice trend line."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 20,
+   "at_m": 894.0,
+   "side": "right",
+   "lines": [
+    "Four hours from campus.",
+    "Attendance not guaranteed."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 20,
+   "at_m": 1967.9,
+   "side": "left",
+   "lines": [
+    "Bengaluru traffic",
+    "cannot hurt you here."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 20,
+   "at_m": 3095.9,
+   "side": "left",
+   "lines": [
+    "Bannerghatta Road,",
+    "but with oxygen."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 20,
+   "at_m": 4481.8,
+   "side": "right",
+   "lines": [
+    "Off-site strategy: go",
+    "off-road instead."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 20,
+   "at_m": 5861.8,
+   "side": "left",
+   "lines": [
+    "Pepper on every tree.",
+    "Diversified portfolio."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 21,
+   "at_m": 869.9,
+   "side": "right",
+   "lines": [
+    "Filter coffee beats",
+    "every slide deck."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 21,
+   "at_m": 2081.8,
+   "side": "right",
+   "lines": [
+    "Network lost.",
+    "Networking continues."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 22,
+   "at_m": 654.1,
+   "side": "left",
+   "lines": [
+    "Overtaking here",
+    "has negative NPV."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 22,
+   "at_m": 1590.2,
+   "side": "left",
+   "lines": [
+    "Keep left. Circle back",
+    "on the next bend."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 22,
+   "at_m": 2546.4,
+   "side": "left",
+   "lines": [
+    "This view needs no",
+    "executive summary."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 22,
+   "at_m": 3558.5,
+   "side": "left",
+   "lines": [
+    "Homestay ahead. Work",
+    "from there at own risk."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 23,
+   "at_m": 257.9,
+   "side": "right",
+   "lines": [
+    "Potholes: agile roads,",
+    "released in sprints."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 24,
+   "at_m": 1306.1,
+   "side": "right",
+   "lines": [
+    "Honey here is organic.",
+    "So is this road."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 38,
+   "at_m": 983.5,
+   "side": "left",
+   "lines": [
+    "Your 9~am class misses",
+    "you. Briefly."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 56,
+   "at_m": 174.0,
+   "side": "right",
+   "lines": [
+    "Coffee estate ahead.",
+    "Productivity expected."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 56,
+   "at_m": 1247.9,
+   "side": "left",
+   "lines": [
+    "This mist is not a",
+    "forecast. Slow down."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 14,
+   "at_m": 278.0,
+   "side": "left",
+   "lines": [
+    "Leeches: the original",
+    "equity investors."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 69,
+   "at_m": 84.0,
+   "side": "right",
+   "lines": [
+    "Bean to cup: fully",
+    "integrated supply chain."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 49,
+   "at_m": 98.0,
+   "side": "right",
+   "lines": [
+    "Rain today. Rain",
+    "tomorrow. Nice trend line."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 71,
+   "at_m": 1006.5,
+   "side": "right",
+   "lines": [
+    "Elephants have right",
+    "of way. And of refusal."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 13805.7,
+   "side": "left",
+   "lines": [
+    "Four hours from campus.",
+    "Attendance not guaranteed."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 10,
+   "at_m": 1901.8,
+   "side": "right",
+   "lines": [
+    "Bengaluru traffic",
+    "cannot hurt you here."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 21,
+   "at_m": 3119.7,
+   "side": "left",
+   "lines": [
+    "Bannerghatta Road,",
+    "but with oxygen."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 14,
+   "at_m": 2610.3,
+   "side": "left",
+   "lines": [
+    "Off-site strategy: go",
+    "off-road instead."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 59,
+   "at_m": 14.0,
+   "side": "left",
+   "lines": [
+    "Pepper on every tree.",
+    "Diversified portfolio."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 4709.1,
+   "side": "left",
+   "lines": [
+    "Filter coffee beats",
+    "every slide deck."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 37,
+   "at_m": 1098.7,
+   "side": "right",
+   "lines": [
+    "Network lost.",
+    "Networking continues."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 12,
+   "at_m": 1874.3,
+   "side": "left",
+   "lines": [
+    "Overtaking here",
+    "has negative NPV."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 5,
+   "at_m": 1835.1,
+   "side": "right",
+   "lines": [
+    "Keep left. Circle back",
+    "on the next bend."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 15,
+   "at_m": 695.7,
+   "side": "left",
+   "lines": [
+    "This view needs no",
+    "executive summary."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 45,
+   "at_m": 426.5,
+   "side": "right",
+   "lines": [
+    "Homestay ahead. Work",
+    "from there at own risk."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 220,
+   "at_m": 30.1,
+   "side": "left",
+   "lines": [
+    "Potholes: agile roads,",
+    "released in sprints."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 3,
+   "at_m": 6318.0,
+   "side": "left",
+   "lines": [
+    "Honey here is organic.",
+    "So is this road."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 19,
+   "at_m": 2477.8,
+   "side": "left",
+   "lines": [
+    "Your 9~am class misses",
+    "you. Briefly."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 24,
+   "at_m": 2014.2,
+   "side": "left",
+   "lines": [
+    "Coffee estate ahead.",
+    "Productivity expected."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 65,
+   "at_m": 218.5,
+   "side": "left",
+   "lines": [
+    "This mist is not a",
+    "forecast. Slow down."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 24,
+   "at_m": 346.0,
+   "side": "right",
+   "lines": [
+    "Leeches: the original",
+    "equity investors."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 12,
+   "at_m": 382.1,
+   "side": "left",
+   "lines": [
+    "Elephants have right",
+    "of way. And of refusal."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 8958.0,
+   "side": "right",
+   "lines": [
+    "Bean to cup: fully",
+    "integrated supply chain."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 20,
+   "at_m": 3713.8,
+   "side": "right",
+   "lines": [
+    "Rain today. Rain",
+    "tomorrow. Nice trend line."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 19,
+   "at_m": 6491.5,
+   "side": "left",
+   "lines": [
+    "Four hours from campus.",
+    "Attendance not guaranteed."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 99,
+   "at_m": 442.3,
+   "side": "right",
+   "lines": [
+    "Bengaluru traffic",
+    "cannot hurt you here."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 78,
+   "at_m": 461.7,
+   "side": "right",
+   "lines": [
+    "Bannerghatta Road,",
+    "but with oxygen."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 109,
+   "at_m": 47.9,
+   "side": "left",
+   "lines": [
+    "Off-site strategy: go",
+    "off-road instead."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 138,
+   "at_m": 65.7,
+   "side": "left",
+   "lines": [
+    "Pepper on every tree.",
+    "Diversified portfolio."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 1,
+   "at_m": 3761.7,
+   "side": "left",
+   "lines": [
+    "Overtaking here",
+    "has negative NPV."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 3,
+   "at_m": 122.0,
+   "side": "left",
+   "lines": [
+    "Filter coffee beats",
+    "every slide deck."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 72,
+   "at_m": 197.8,
+   "side": "left",
+   "lines": [
+    "Network lost.",
+    "Networking continues."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 11,
+   "at_m": 1895.8,
+   "side": "left",
+   "lines": [
+    "Keep left. Circle back",
+    "on the next bend."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 37,
+   "at_m": 390.2,
+   "side": "right",
+   "lines": [
+    "This view needs no",
+    "executive summary."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 77,
+   "at_m": 398.0,
+   "side": "left",
+   "lines": [
+    "Homestay ahead. Work",
+    "from there at own risk."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 23,
+   "at_m": 917.8,
+   "side": "right",
+   "lines": [
+    "Honey here is organic.",
+    "So is this road."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 27,
+   "at_m": 797.9,
+   "side": "left",
+   "lines": [
+    "Potholes: agile roads,",
+    "released in sprints."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 7331.8,
+   "side": "right",
+   "lines": [
+    "Your 9~am class misses",
+    "you. Briefly."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 21,
+   "at_m": 1547.8,
+   "side": "left",
+   "lines": [
+    "Coffee estate ahead.",
+    "Productivity expected."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 58,
+   "at_m": 314.1,
+   "side": "right",
+   "lines": [
+    "This mist is not a",
+    "forecast. Slow down."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 1979.6,
+   "side": "right",
+   "lines": [
+    "Leeches: the original",
+    "equity investors."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 3,
+   "at_m": 3270.0,
+   "side": "right",
+   "lines": [
+    "Bean to cup: fully",
+    "integrated supply chain."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 33,
+   "at_m": 12.0,
+   "side": "right",
+   "lines": [
+    "Elephants have right",
+    "of way. And of refusal."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 245,
+   "at_m": 30.2,
+   "side": "right",
+   "lines": [
+    "Rain today. Rain",
+    "tomorrow. Nice trend line."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 14,
+   "at_m": 1262.1,
+   "side": "right",
+   "lines": [
+    "Bengaluru traffic",
+    "cannot hurt you here."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 19,
+   "at_m": 366.0,
+   "side": "left",
+   "lines": [
+    "Four hours from campus.",
+    "Attendance not guaranteed."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 20,
+   "at_m": 5177.8,
+   "side": "right",
+   "lines": [
+    "Bannerghatta Road,",
+    "but with oxygen."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 3203.4,
+   "side": "right",
+   "lines": [
+    "Off-site strategy: go",
+    "off-road instead."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 6329.9,
+   "side": "left",
+   "lines": [
+    "Pepper on every tree.",
+    "Diversified portfolio."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 3,
+   "at_m": 4254.0,
+   "side": "left",
+   "lines": [
+    "Network lost.",
+    "Networking continues."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 516.0,
+   "side": "right",
+   "lines": [
+    "Filter coffee beats",
+    "every slide deck."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 55,
+   "at_m": 479.2,
+   "side": "left",
+   "lines": [
+    "Overtaking here",
+    "has negative NPV."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 5406.0,
+   "side": "right",
+   "lines": [
+    "Keep left. Circle back",
+    "on the next bend."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 23,
+   "at_m": 1391.6,
+   "side": "left",
+   "lines": [
+    "This view needs no",
+    "executive summary."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 8104.5,
+   "side": "left",
+   "lines": [
+    "Homestay ahead. Work",
+    "from there at own risk."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 29,
+   "at_m": 1151.9,
+   "side": "left",
+   "lines": [
+    "Potholes: agile roads,",
+    "released in sprints."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 5,
+   "at_m": 755.6,
+   "side": "left",
+   "lines": [
+    "Honey here is organic.",
+    "So is this road."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 5369.9,
+   "side": "right",
+   "lines": [
+    "Your 9~am class misses",
+    "you. Briefly."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 22,
+   "at_m": 3054.4,
+   "side": "right",
+   "lines": [
+    "Coffee estate ahead.",
+    "Productivity expected."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 76,
+   "at_m": 281.5,
+   "side": "right",
+   "lines": [
+    "This mist is not a",
+    "forecast. Slow down."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 12581.7,
+   "side": "right",
+   "lines": [
+    "Leeches: the original",
+    "equity investors."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 19,
+   "at_m": 5219.6,
+   "side": "right",
+   "lines": [
+    "Bean to cup: fully",
+    "integrated supply chain."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 19,
+   "at_m": 3905.7,
+   "side": "right",
+   "lines": [
+    "Rain today. Rain",
+    "tomorrow. Nice trend line."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 38,
+   "at_m": 467.8,
+   "side": "left",
+   "lines": [
+    "Elephants have right",
+    "of way. And of refusal."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 11,
+   "at_m": 719.9,
+   "side": "left",
+   "lines": [
+    "Four hours from campus.",
+    "Attendance not guaranteed."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 1398.0,
+   "side": "right",
+   "lines": [
+    "Bengaluru traffic",
+    "cannot hurt you here."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 22,
+   "at_m": 214.0,
+   "side": "left",
+   "lines": [
+    "Bannerghatta Road,",
+    "but with oxygen."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 11,
+   "at_m": 3209.6,
+   "side": "right",
+   "lines": [
+    "Off-site strategy: go",
+    "off-road instead."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 10,
+   "at_m": 3167.6,
+   "side": "left",
+   "lines": [
+    "Pepper on every tree.",
+    "Diversified portfolio."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 62,
+   "at_m": 242.8,
+   "side": "left",
+   "lines": [
+    "Filter coffee beats",
+    "every slide deck."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 1548.0,
+   "side": "left",
+   "lines": [
+    "Network lost.",
+    "Networking continues."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 4470.0,
+   "side": "left",
+   "lines": [
+    "Overtaking here",
+    "has negative NPV."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 9215.8,
+   "side": "left",
+   "lines": [
+    "Keep left. Circle back",
+    "on the next bend."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 3,
+   "at_m": 1126.0,
+   "side": "right",
+   "lines": [
+    "This view needs no",
+    "executive summary."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 212,
+   "at_m": 275.9,
+   "side": "left",
+   "lines": [
+    "Homestay ahead. Work",
+    "from there at own risk."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 20,
+   "at_m": 414.0,
+   "side": "right",
+   "lines": [
+    "Potholes: agile roads,",
+    "released in sprints."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 4,
+   "at_m": 2663.2,
+   "side": "left",
+   "lines": [
+    "Honey here is organic.",
+    "So is this road."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 1,
+   "at_m": 5861.5,
+   "side": "left",
+   "lines": [
+    "Your 9~am class misses",
+    "you. Briefly."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 3,
+   "at_m": 2102.0,
+   "side": "right",
+   "lines": [
+    "Coffee estate ahead.",
+    "Productivity expected."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 4367.9,
+   "side": "left",
+   "lines": [
+    "This mist is not a",
+    "forecast. Slow down."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 10,
+   "at_m": 4061.5,
+   "side": "right",
+   "lines": [
+    "Leeches: the original",
+    "equity investors."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 2417.9,
+   "side": "left",
+   "lines": [
+    "Bean to cup: fully",
+    "integrated supply chain."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 2574.0,
+   "side": "left",
+   "lines": [
+    "Four hours from campus.",
+    "Attendance not guaranteed."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 7066.7,
+   "side": "right",
+   "lines": [
+    "Elephants have right",
+    "of way. And of refusal."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 13,
+   "at_m": 449.9,
+   "side": "right",
+   "lines": [
+    "Bengaluru traffic",
+    "cannot hurt you here."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 21,
+   "at_m": 414.0,
+   "side": "right",
+   "lines": [
+    "Rain today. Rain",
+    "tomorrow. Nice trend line."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 20,
+   "at_m": 2543.9,
+   "side": "left",
+   "lines": [
+    "Off-site strategy: go",
+    "off-road instead."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 24,
+   "at_m": 846.1,
+   "side": "right",
+   "lines": [
+    "Bannerghatta Road,",
+    "but with oxygen."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 9316.3,
+   "side": "left",
+   "lines": [
+    "Pepper on every tree.",
+    "Diversified portfolio."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 22,
+   "at_m": 1106.2,
+   "side": "right",
+   "lines": [
+    "Filter coffee beats",
+    "every slide deck."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 10253.8,
+   "side": "left",
+   "lines": [
+    "Network lost.",
+    "Networking continues."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 462.0,
+   "side": "right",
+   "lines": [
+    "Overtaking here",
+    "has negative NPV."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 11465.7,
+   "side": "right",
+   "lines": [
+    "Keep left. Circle back",
+    "on the next bend."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 2,
+   "at_m": 923.8,
+   "side": "left",
+   "lines": [
+    "This view needs no",
+    "executive summary."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 1,
+   "at_m": 7703.4,
+   "side": "left",
+   "lines": [
+    "Potholes: agile roads,",
+    "released in sprints."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 20,
+   "at_m": 1487.9,
+   "side": "left",
+   "lines": [
+    "Homestay ahead. Work",
+    "from there at own risk."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 18,
+   "at_m": 8279.8,
+   "side": "right",
+   "lines": [
+    "Honey here is organic.",
+    "So is this road."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 10,
+   "at_m": 4967.4,
+   "side": "right",
+   "lines": [
+    "Coffee estate ahead.",
+    "Productivity expected."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 19,
+   "at_m": 1397.9,
+   "side": "right",
+   "lines": [
+    "Your 9~am class misses",
+    "you. Briefly."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 0,
+   "at_m": 3498.0,
+   "side": "right",
+   "lines": [
+    "This mist is not a",
+    "forecast. Slow down."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 1,
+   "at_m": 6773.4,
+   "side": "right",
+   "lines": [
+    "Leeches: the original",
+    "equity investors."
+   ],
+   "source": "generated"
+  },
+  {
+   "type": "fun",
+   "street": 4,
+   "at_m": 1397.6,
+   "side": "right",
+   "lines": [
+    "Elephants have right",
+    "of way. And of refusal."
+   ],
+   "source": "generated"
+  }
+ ],
+ "stops": [
+  {
+   "street": 86,
+   "at_m": 26.0,
+   "side": "right",
+   "name": "Rain Tree",
+   "real": true,
+   "dish": "coffee",
+   "source": "name from OpenStreetMap, menu made up"
+  },
+  {
+   "street": 4,
+   "at_m": 48.0,
+   "side": "left",
+   "name": "Dominos",
+   "real": true,
+   "dish": "kadambuttu",
+   "source": "name from OpenStreetMap, menu made up"
+  },
+  {
+   "street": 40,
+   "at_m": 174.2,
+   "side": "right",
+   "name": "Hotel Rainbow",
+   "real": true,
+   "dish": "akki",
+   "source": "name from OpenStreetMap, menu made up"
+  },
+  {
+   "street": 31,
+   "at_m": 68.0,
+   "side": "right",
+   "name": "Krishna Bhavan",
+   "real": true,
+   "dish": "nooputtu",
+   "source": "name from OpenStreetMap, menu made up"
+  },
+  {
+   "street": 331,
+   "at_m": 39.7,
+   "side": "right",
+   "name": "Paakashala",
+   "real": true,
+   "dish": "curry",
+   "source": "name from OpenStreetMap, menu made up"
+  },
+  {
+   "street": 32,
+   "at_m": 1099.0,
+   "side": "right",
+   "name": "Ambica Veg",
+   "real": true,
+   "dish": "coffee",
+   "source": "name from OpenStreetMap, menu made up"
+  },
+  {
+   "street": 1,
+   "at_m": 432.0,
+   "side": "left",
+   "name": "New Freeman's Restaurant",
+   "real": true,
+   "dish": "kadambuttu",
+   "source": "name from OpenStreetMap, menu made up"
+  },
+  {
+   "street": 29,
+   "at_m": 208.0,
+   "side": "right",
+   "name": "Silver Oaks",
+   "real": true,
+   "dish": "akki",
+   "source": "name from OpenStreetMap, menu made up"
+  },
+  {
+   "street": 34,
+   "at_m": 60.0,
+   "side": "left",
+   "name": "Case Study Coffee Stall",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 81,
+   "at_m": 32.0,
+   "side": "right",
+   "name": "Round Table Kadambuttu",
+   "real": false,
+   "dish": "kadambuttu",
+   "source": "generated"
+  },
+  {
+   "street": 16,
+   "at_m": 44.0,
+   "side": "right",
+   "name": "Flat Structure Akki Otti",
+   "real": false,
+   "dish": "akki",
+   "source": "generated"
+  },
+  {
+   "street": 0,
+   "at_m": 16.0,
+   "side": "right",
+   "name": "Loose Ends Nooputtu",
+   "real": false,
+   "dish": "nooputtu",
+   "source": "generated"
+  },
+  {
+   "street": 0,
+   "at_m": 2204.0,
+   "side": "left",
+   "name": "Green Shoots Curry House",
+   "real": false,
+   "dish": "curry",
+   "source": "generated"
+  },
+  {
+   "street": 0,
+   "at_m": 4172.0,
+   "side": "left",
+   "name": "Bean Counter Coffee",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 1,
+   "at_m": 3463.7,
+   "side": "right",
+   "name": "Silver Oak Snacks",
+   "real": false,
+   "dish": "akki",
+   "source": "generated"
+  },
+  {
+   "street": 1,
+   "at_m": 5871.5,
+   "side": "right",
+   "name": "Misty Bend Coffee",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 1,
+   "at_m": 7939.3,
+   "side": "left",
+   "name": "Pepper Vine Kitchen",
+   "real": false,
+   "dish": "curry",
+   "source": "generated"
+  },
+  {
+   "street": 2,
+   "at_m": 12.0,
+   "side": "right",
+   "name": "Rolling Average Rice Balls",
+   "real": false,
+   "dish": "kadambuttu",
+   "source": "generated"
+  },
+  {
+   "street": 2,
+   "at_m": 2671.5,
+   "side": "left",
+   "name": "Second Cup, First Gear",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 2,
+   "at_m": 6126.9,
+   "side": "left",
+   "name": "Plan B Nooputtu",
+   "real": false,
+   "dish": "nooputtu",
+   "source": "generated"
+  },
+  {
+   "street": 2,
+   "at_m": 8090.5,
+   "side": "right",
+   "name": "Mud on Boots Café",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 3,
+   "at_m": 1766.0,
+   "side": "left",
+   "name": "Elevator Pitch Otti",
+   "real": false,
+   "dish": "akki",
+   "source": "generated"
+  },
+  {
+   "street": 3,
+   "at_m": 4130.0,
+   "side": "right",
+   "name": "Estate Planning Eatery",
+   "real": false,
+   "dish": "curry",
+   "source": "generated"
+  },
+  {
+   "street": 3,
+   "at_m": 6062.0,
+   "side": "right",
+   "name": "Monsoon Margin Meals",
+   "real": false,
+   "dish": "kadambuttu",
+   "source": "generated"
+  },
+  {
+   "street": 4,
+   "at_m": 3475.0,
+   "side": "right",
+   "name": "Cardamom Corner",
+   "real": false,
+   "dish": "nooputtu",
+   "source": "generated"
+  },
+  {
+   "street": 10,
+   "at_m": 2879.7,
+   "side": "left",
+   "name": "Last Tarmac Tea & Coffee",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 10,
+   "at_m": 4707.4,
+   "side": "right",
+   "name": "Ridge Line Rotis",
+   "real": false,
+   "dish": "akki",
+   "source": "generated"
+  },
+  {
+   "street": 11,
+   "at_m": 88.0,
+   "side": "right",
+   "name": "Sunrise Slot Coffee",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 18,
+   "at_m": 1640.0,
+   "side": "left",
+   "name": "Areca Avenue Meals",
+   "real": false,
+   "dish": "curry",
+   "source": "generated"
+  },
+  {
+   "street": 18,
+   "at_m": 3799.9,
+   "side": "right",
+   "name": "Robusta Returns",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 18,
+   "at_m": 5831.9,
+   "side": "left",
+   "name": "Arabica Arbitrage",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 18,
+   "at_m": 7999.8,
+   "side": "right",
+   "name": "Steam Room Kadambuttu",
+   "real": false,
+   "dish": "kadambuttu",
+   "source": "generated"
+  },
+  {
+   "street": 18,
+   "at_m": 10087.8,
+   "side": "left",
+   "name": "Threadbare Budget Nooputtu",
+   "real": false,
+   "dish": "nooputtu",
+   "source": "generated"
+  },
+  {
+   "street": 18,
+   "at_m": 12407.7,
+   "side": "left",
+   "name": "Fern Gully Kitchen",
+   "real": false,
+   "dish": "curry",
+   "source": "generated"
+  },
+  {
+   "street": 19,
+   "at_m": 2135.8,
+   "side": "right",
+   "name": "Hornbill Halt",
+   "real": false,
+   "dish": "akki",
+   "source": "generated"
+  },
+  {
+   "street": 20,
+   "at_m": 1843.9,
+   "side": "right",
+   "name": "Orange County Office Hours",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 20,
+   "at_m": 4759.8,
+   "side": "left",
+   "name": "Banana Leaf Balance Sheet",
+   "real": false,
+   "dish": "curry",
+   "source": "generated"
+  },
+  {
+   "street": 22,
+   "at_m": 1534.2,
+   "side": "left",
+   "name": "Quiet Quarter Coffee",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 22,
+   "at_m": 3546.5,
+   "side": "right",
+   "name": "Rice Flour Holdings",
+   "real": false,
+   "dish": "akki",
+   "source": "generated"
+  },
+  {
+   "street": 55,
+   "at_m": 79.9,
+   "side": "right",
+   "name": "Valley Fog Canteen",
+   "real": false,
+   "dish": "nooputtu",
+   "source": "generated"
+  },
+  {
+   "street": 59,
+   "at_m": 114.1,
+   "side": "left",
+   "name": "Jackfruit Junction",
+   "real": false,
+   "dish": "curry",
+   "source": "generated"
+  },
+  {
+   "street": 19,
+   "at_m": 4899.6,
+   "side": "right",
+   "name": "Slow Drip Strategy",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 99,
+   "at_m": 458.4,
+   "side": "right",
+   "name": "Ghat Section Snacks",
+   "real": false,
+   "dish": "kadambuttu",
+   "source": "generated"
+  },
+  {
+   "street": 24,
+   "at_m": 562.1,
+   "side": "left",
+   "name": "Wet Boots Welcome",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 12,
+   "at_m": 30.0,
+   "side": "left",
+   "name": "Paddy Field Pantry",
+   "real": false,
+   "dish": "akki",
+   "source": "generated"
+  },
+  {
+   "street": 21,
+   "at_m": 2167.8,
+   "side": "right",
+   "name": "Drizzle & Dosa Dreams",
+   "real": false,
+   "dish": "akki",
+   "source": "generated"
+  },
+  {
+   "street": 33,
+   "at_m": 52.0,
+   "side": "left",
+   "name": "Curry Forward Losses",
+   "real": false,
+   "dish": "curry",
+   "source": "generated"
+  },
+  {
+   "street": 37,
+   "at_m": 1050.6,
+   "side": "right",
+   "name": "Honey Harvest Halt",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 11,
+   "at_m": 2003.8,
+   "side": "left",
+   "name": "Estate Gate Eatery",
+   "real": false,
+   "dish": "nooputtu",
+   "source": "generated"
+  },
+  {
+   "street": 18,
+   "at_m": 13819.7,
+   "side": "right",
+   "name": "Peak Season Kadambuttu",
+   "real": false,
+   "dish": "kadambuttu",
+   "source": "generated"
+  },
+  {
+   "street": 12,
+   "at_m": 1486.3,
+   "side": "left",
+   "name": "Clutch & Coffee",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 2,
+   "at_m": 4455.2,
+   "side": "left",
+   "name": "Low Gear Lunches",
+   "real": false,
+   "dish": "curry",
+   "source": "generated"
+  },
+  {
+   "street": 18,
+   "at_m": 200.0,
+   "side": "right",
+   "name": "Cloud Cover Café",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 13,
+   "at_m": 2023.7,
+   "side": "left",
+   "name": "Bamboo Bridge Meals",
+   "real": false,
+   "dish": "curry",
+   "source": "generated"
+  },
+  {
+   "street": 22,
+   "at_m": 298.0,
+   "side": "left",
+   "name": "Fresh Pot Forecast",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 2,
+   "at_m": 9798.2,
+   "side": "right",
+   "name": "Rolling Hills Rice Balls",
+   "real": false,
+   "dish": "kadambuttu",
+   "source": "generated"
+  },
+  {
+   "street": 56,
+   "at_m": 1263.9,
+   "side": "left",
+   "name": "Tangled Threads Tiffin",
+   "real": false,
+   "dish": "nooputtu",
+   "source": "generated"
+  },
+  {
+   "street": 3,
+   "at_m": 3010.0,
+   "side": "left",
+   "name": "Green Bean Growth Fund",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 3,
+   "at_m": 602.0,
+   "side": "right",
+   "name": "Spice Garden Snacks",
+   "real": false,
+   "dish": "akki",
+   "source": "generated"
+  },
+  {
+   "street": 38,
+   "at_m": 1007.5,
+   "side": "left",
+   "name": "Puddle Jumper Pantry",
+   "real": false,
+   "dish": "nooputtu",
+   "source": "generated"
+  },
+  {
+   "street": 20,
+   "at_m": 6407.7,
+   "side": "left",
+   "name": "Rain Check Restaurant",
+   "real": false,
+   "dish": "curry",
+   "source": "generated"
+  },
+  {
+   "street": 20,
+   "at_m": 3111.9,
+   "side": "left",
+   "name": "Shade Grown Stories",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 14,
+   "at_m": 1930.2,
+   "side": "left",
+   "name": "Backbencher's Brew",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 18,
+   "at_m": 2623.9,
+   "side": "left",
+   "name": "Term Break Tiffins",
+   "real": false,
+   "dish": "akki",
+   "source": "generated"
+  },
+  {
+   "street": 1,
+   "at_m": 4815.6,
+   "side": "right",
+   "name": "Case Study Coffee Stall",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 69,
+   "at_m": 599.8,
+   "side": "left",
+   "name": "Round Table Kadambuttu",
+   "real": false,
+   "dish": "kadambuttu",
+   "source": "generated"
+  },
+  {
+   "street": 10,
+   "at_m": 1843.8,
+   "side": "right",
+   "name": "Flat Structure Akki Otti",
+   "real": false,
+   "dish": "akki",
+   "source": "generated"
+  },
+  {
+   "street": 102,
+   "at_m": 287.9,
+   "side": "right",
+   "name": "Loose Ends Nooputtu",
+   "real": false,
+   "dish": "nooputtu",
+   "source": "generated"
+  },
+  {
+   "street": 18,
+   "at_m": 6903.8,
+   "side": "left",
+   "name": "Green Shoots Curry House",
+   "real": false,
+   "dish": "curry",
+   "source": "generated"
+  },
+  {
+   "street": 1,
+   "at_m": 6903.4,
+   "side": "right",
+   "name": "Bean Counter Coffee",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 23,
+   "at_m": 1431.6,
+   "side": "right",
+   "name": "Silver Oak Snacks",
+   "real": false,
+   "dish": "akki",
+   "source": "generated"
+  },
+  {
+   "street": 0,
+   "at_m": 948.0,
+   "side": "right",
+   "name": "Misty Bend Coffee",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 27,
+   "at_m": 483.9,
+   "side": "left",
+   "name": "Pepper Vine Kitchen",
+   "real": false,
+   "dish": "curry",
+   "source": "generated"
+  },
+  {
+   "street": 2,
+   "at_m": 1383.7,
+   "side": "right",
+   "name": "Rolling Average Rice Balls",
+   "real": false,
+   "dish": "kadambuttu",
+   "source": "generated"
+  },
+  {
+   "street": 0,
+   "at_m": 3208.0,
+   "side": "left",
+   "name": "Second Cup, First Gear",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 11,
+   "at_m": 3259.6,
+   "side": "right",
+   "name": "Plan B Nooputtu",
+   "real": false,
+   "dish": "nooputtu",
+   "source": "generated"
+  },
+  {
+   "street": 2,
+   "at_m": 7098.7,
+   "side": "right",
+   "name": "Mud on Boots Café",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "street": 18,
+   "at_m": 11315.7,
+   "side": "left",
+   "name": "Elevator Pitch Otti",
+   "real": false,
+   "dish": "akki",
+   "source": "generated"
+  },
+  {
+   "street": 12,
+   "at_m": 2370.4,
+   "side": "left",
+   "name": "Estate Planning Eatery",
+   "real": false,
+   "dish": "curry",
+   "source": "generated"
+  },
+  {
+   "street": 18,
+   "at_m": 9023.8,
+   "side": "left",
+   "name": "Monsoon Margin Meals",
+   "real": false,
+   "dish": "kadambuttu",
+   "source": "generated"
+  },
+  {
+   "street": 4,
+   "at_m": 2123.4,
+   "side": "left",
+   "name": "Cardamom Corner",
+   "real": false,
+   "dish": "nooputtu",
+   "source": "generated"
+  },
+  {
+   "at_m": 19930.3,
+   "side": "left",
+   "name": "Last Tarmac Tea & Coffee",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "at_m": 9899.2,
+   "side": "right",
+   "name": "Ridge Line Rotis",
+   "real": false,
+   "dish": "akki",
+   "source": "generated"
+  },
+  {
+   "at_m": 14938.7,
+   "side": "left",
+   "name": "Sunrise Slot Coffee",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "at_m": 5363.5,
+   "side": "right",
+   "name": "Areca Avenue Meals",
+   "real": false,
+   "dish": "curry",
+   "source": "generated"
+  },
+  {
+   "at_m": 17410.5,
+   "side": "right",
+   "name": "Robusta Returns",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "at_m": 12658.9,
+   "side": "left",
+   "name": "Arabica Arbitrage",
+   "real": false,
+   "dish": "coffee",
+   "source": "generated"
+  },
+  {
+   "at_m": 7691.3,
+   "side": "right",
+   "name": "Steam Room Kadambuttu",
+   "real": false,
+   "dish": "kadambuttu",
+   "source": "generated"
+  }
+ ]
+}

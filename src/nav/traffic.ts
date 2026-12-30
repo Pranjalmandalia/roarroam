@@ -8,7 +8,7 @@ import type { Streets } from "../world/streets";
 import type { Crossing } from "../game/crossing";
 import type { Nav } from "./nav";
 
-const COUNT = 22, OUT = 470, WIDE_ENOUGH = 5.4;
+const COUNT = 22, OUT = 470, WIDE_ENOUGH = 5.4, TRACK = 5.5;            // and metres a second on an earth track
 
 export interface Car { way: Route; s: number; dir: 1 | -1; v: number; kind: number; colour: number; x: number; want: number; stuck: number; e: number; n: number; h: number; yaw: number; tilt: number; alive: boolean }
 
@@ -61,10 +61,11 @@ export class Traffic {
     if (Math.random() < 0.55 && this.roads.includes(b.way)) { way = b.way; s = b.s + (Math.random() < 0.5 ? -1 : 1) * (near + Math.random() * (OUT - 40 - near)); }
     else { way = this.roads[Math.floor(Math.random() * this.roads.length)]; s = Math.random() * way.length; if (way === this.streets.main) s = this.streets.main.nearest(b.e, b.n) + (Math.random() - 0.5) * 900; }
     if (s < 8 || s > way.length - 8) return;
+    if (way.dirt(s) && Math.random() > 0.06) return;               // hardly anybody drives there
     const q = way.at(s), far = Math.hypot(q.e - b.e, q.n - b.n);
     if (far < near || far > OUT - 30) return;
     if (this.cars.some((o) => o.alive && Math.hypot(o.e - q.e, o.n - q.n) < 24)) return;
-    const kind = Math.floor(Math.random() * this.models.length), dir = Math.random() < 0.5 ? -1 : 1;
+    const kind = Math.floor(Math.random() * this.models.length), dir = way.dirt(s) ? ((b.e - q.e) * q.te + (b.n - q.n) * q.tn > 0 ? 1 : -1) : Math.random() < 0.5 ? -1 : 1;      // too narrow to be passed on a track, so there they only come the other way
     Object.assign(c, { way, s, dir, v: 5, kind, colour: this.models[kind].colours[Math.floor(Math.random() * this.models[kind].colours.length)], stuck: 0, alive: true });
     c.x = c.want = -q.half * 0.5 * dir;
     c.e = q.e + q.tn * c.x; c.n = q.n - q.te * c.x; c.h = q.h; c.yaw = Math.atan2(q.te * dir, q.tn * dir); c.tilt = Math.atan(q.grade * dir);
@@ -78,7 +79,7 @@ export class Traffic {
     const bx = b.e - c.e, by = b.n - c.n, ahead = bx * fe + by * fn, meets = Math.sin(b.heading) * fe + Math.cos(b.heading) * fn;
     const heard = clamp(b.speed * 5, 50, 140);                    // the faster the rider comes, the sooner they are heard
     const aside = this.asked > 0 && c.stuck < 3.5 && Math.abs(b.h - c.h) < 6 && Math.abs(bx * fn - by * fe) < 14 && (meets > 0.3 ? ahead < 6 && ahead > -heard : meets < -0.3 && ahead > 0 && ahead < Math.max(120, heard));
-    const cruise = this.streets.pace(c.way, c.s).traffic * (aside ? 0.6 : 1), top = Math.min(cruise * (0.88 + (i % 5) * 0.06), Math.sqrt(1.9 / Math.max(sharp, 1e-3)));
+    const cruise = this.streets.pace(c.way, c.s).traffic * (aside ? 0.6 : 1), top = Math.min(cruise * (0.88 + (i % 5) * 0.06), Math.sqrt(1.9 / Math.max(sharp, 1e-3)), c.way.dirt(c.s + (c.v * 1.5 + 3) * c.dir) > 0.3 ? TRACK : 99);
     let gap = 200, lead = top;
     const see = (e: number, n: number, room: number, v: number, half: number) => {
       const x = e - c.e, y = n - c.n, on = x * fe + y * fn - this.long(c) / 2 - half, off = Math.abs(x * fn - y * fe);
@@ -107,7 +108,7 @@ export class Traffic {
     if (c.s < 0 || c.s > c.way.length) this.onward(c);
     const p = c.way.at(c.s), t = 1 - Math.exp(-dt * 5), e = p.e + p.tn * c.x, n = p.n - p.te * c.x;
     c.e += c.v * Math.sin(c.yaw) * dt; c.n += c.v * Math.cos(c.yaw) * dt;
-    c.e += (e - c.e) * t; c.n += (n - c.n) * t; c.h += (p.h - c.h) * Math.min(1, t * 1.6);
+    c.e += (e - c.e) * t; c.n += (n - c.n) * t; c.h += (p.h + c.way.relief(c.s, c.x) - c.h) * Math.min(1, t * 1.6);
     const turn = Math.atan2(p.te * c.dir, p.tn * c.dir) - c.yaw;
     c.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * t; c.tilt += (Math.atan(p.grade * c.dir) - c.tilt) * t;
   }
@@ -132,7 +133,7 @@ export class Traffic {
     this.asked = Math.max(0, this.asked - dt);
     this.cars.forEach((c, i) => {
       const far = Math.hypot(c.e - b.e, c.n - b.n), spare = i >= [COUNT, 14, 8][detail.level];
-      if (c.alive && (far > OUT || (spare && far > 200))) c.alive = false;
+      if (c.alive && (far > OUT || (spare && far > 200) || (i % 11 && far > 160 && c.way.dirt(c.s) > 0.5))) c.alive = false;
       if (spare && !c.alive) return;
       if (!c.alive) for (let k = 0; k < (this.fresh ? 12 : 1) && !c.alive; k++) this.spawn(c, b);
       else this.step(c, i, b, dt);

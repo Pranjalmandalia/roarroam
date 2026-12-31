@@ -1,16 +1,9 @@
 import * as T from "three";
 import type { Bike } from "./physics";
-import { once } from "../world/textures";
+import { air } from "../world/sky";
+import { puff } from "../world/textures";
 
 const COUNT = 28, LIFE = 1.3;
-const puff = once(() => {
-  const g = document.createElement("canvas").getContext("2d")!;
-  g.canvas.width = g.canvas.height = 64;
-  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  r.addColorStop(0, "rgba(255,255,255,.8)"); r.addColorStop(0.5, "rgba(255,255,255,.3)"); r.addColorStop(1, "rgba(255,255,255,0)");
-  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-  return new T.CanvasTexture(g.canvas);
-});
 
 /** What the back wheel throws up from an earth road: a few soft puffs, used again and again. */
 export class Dust {
@@ -25,14 +18,14 @@ export class Dust {
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.BufferAttribute(this.at, 3)); g.setAttribute("color", new T.BufferAttribute(this.tint, 4));
     this.points = new T.Points(g, new T.PointsMaterial({ map: puff(), vertexColors: true, transparent: true, depthWrite: false, size: 1.7 }));
-    this.points.frustumCulled = false; this.points.visible = false;
+    this.points.material.color = air.mist; this.points.frustumCulled = false; this.points.visible = false;
   }
 
   /** bike: where it stands in the scene. */
   update(b: Bike, bike: T.Vector3, dt: number) {
-    const share = b.way.dirt(b.s) * Math.min(1, b.speed / 9);
+    const share = b.way.dirt(b.s) * Math.min(1, b.speed / 9 + b.skid * 0.7);
     if (!share && !this.points.visible) return;
-    this.due += dt * share * (14 + b.speed);
+    this.due += dt * share * (14 + b.speed + b.skid * 16);
     if (this.due > 1) {
       this.due = 0;
       const i = this.next = (this.next + 1) % COUNT;

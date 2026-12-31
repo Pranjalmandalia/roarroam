@@ -1,5 +1,6 @@
 import * as T from "three";
-import { Bench, box, cover, lettering, loft, mirror, pipe, rod, round, sheet, slab, tread, turned, type Corner, type Cut, type Finishes, type P } from "./shapes";
+import { Bench, box, cover, links, lettering, loft, mirror, pipe, rod, round, sheet, slab, tread, turned, type Corner, type Cut, type Finishes, type P } from "./shapes";
+import type { Grain } from "./surface";
 import { Livery, type Draw } from "./livery";
 import type { Dash } from "./dash";
 import type { Paint } from "./looks";
@@ -37,13 +38,13 @@ export class Kit {
   private readonly wheels: T.Group[] = [];
 
   constructor(readonly spec: Spec, readonly make: Finishes, readonly to: Mounts) {
-    const { size, tyres } = spec, m = (c: number, r: number, metal = 0, more = {}) => make.make(c, r, metal, more);
+    const { size, tyres } = spec, m = (c: number, r: number, metal = 0, more = {}, grain?: Grain) => make.make(c, r, metal, more, grain);
     this.axle = size.rear - size.base; this.rear = size.rear; this.tan = Math.tan(size.rake); this.fr = tyres.front[0]; this.rr = tyres.rear[0];
     this.main = m(0xffffff, 0.24, 0.25); this.second = m(0xffffff, 0.3, 0.25); this.stripe = m(0xffffff, 0.35, 0.2);      // these take the colours of the chosen paint
-    this.rim = m(0x17181a, 0.4, 0.4); this.frame = m(0x17181a, 0.45, 0.3); this.hide = m(0x1c1c1e, 0.72); this.cases = m(0x2c2c2d, 0.5, 0.3); this.shine = m(0xc9ccd0, 0.16, 1);
-    this.black = m(0x17181a, 0.5, 0.3); this.matt = m(0x101112, 0.85); this.rubber = m(0x121212, 0.92); this.tyre = m(0xffffff, 0.9, 0, { map: tread() });
+    this.rim = m(0x17181a, 0.4, 0.4); this.frame = m(0x17181a, 0.45, 0.3); this.hide = make.make(0x1c1c1e, 0.62, 0, {}, "hide"); this.cases = m(0x2c2c2d, 0.5, 0.3); this.shine = m(0xc9ccd0, 0.16, 1);
+    this.black = m(0x17181a, 0.5, 0.3); this.matt = m(0x101112, 0.85); this.rubber = m(0x121212, 0.92); this.tyre = m(0xffffff, 0.9, 0, { map: tread() }, "matt");
     this.alloy = m(0x9a9da0, 0.38, 0.85); this.steel = m(0xc9ccd0, 0.16, 1); this.gold = m(0xc08a24, 0.3, 0.9); this.cast = m(0x39393a, 0.55, 0.2); this.silver = m(0x8f8c86, 0.5, 0.6); this.grey = m(0x5d5e5f, 0.42, 0.35);
-    this.lens = m(0xd07018, 0.2, 0.1, { emissive: 0x2a1204 }); this.red = m(0xa00a0c, 0.12, 0.1, { emissive: 0x5a0304 }); this.glow = m(0xffffff, 0.3, 0, { emissive: 0xfff0d0, emissiveIntensity: 1.1 });
+    this.lens = make.blinker(0xd07018, 0.2, 0.1, 0x2a1204); this.red = make.tail(0xa00a0c, 0.12, 0.1, 0x5a0304); this.glow = make.head();
     this.glass = m(0xb8c4ca, 0.05, 0, { transparent: true, opacity: 0.28, side: T.DoubleSide, depthWrite: false }); this.mirrorGlass = m(0xa8b4bc, 0.08, 1);
   }
 
@@ -106,7 +107,7 @@ export class Kit {
     arm.add(m, rod([-0.09, y, z + 0.05], [0.09, y, z + 0.05], r));
     if (!chain) return this;
     const x = chain * 0.086;
-    for (const s of [1, -1]) arm.add(this.steel, rod([x, y + s * 0.036, z - 0.06], [x, rr + s * (sprocket - 0.004), rear], 0.0075, 0.0075, 6));
+    for (const s of [1, -1]) arm.add(this.steel, links([x, y + s * 0.036, z - 0.06], [x, rr + s * (sprocket - 0.004), rear]));
     arm.add(this.steel, turned([[sprocket - 0.042, -0.003], [sprocket, -0.003], [sprocket, 0.003], [sprocket - 0.042, 0.003]], 40), [x, rr, rear]).add(this.matt, rod([x, y + 0.062, z + 0.05], [x, rr + sprocket + 0.02, rear - 0.06], 0.012, 0.01));
     return this;
   }

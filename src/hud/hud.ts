@@ -66,7 +66,9 @@ export class Hud {
     $("next").textContent = `${goal.name} in ${metres(this.nav.left + this.nav.beyond)}`; $("done").textContent = `about ${minutes(this.nav.left + this.nav.beyond, b.mode.usual)}`;
   }
 
-  update(b: Bike) {
+  /** side: the indicator that is bright now, -1 for left. */
+  update(b: Bike, side: number) {
+    $("left").classList.toggle("lit", side < 0); $("right").classList.toggle("lit", side > 0);
     $("speed").textContent = String(this.dash?.speed ?? 0);
     $("altitude").textContent = `${Math.round(b.h).toLocaleString("en-IN")} m`;
     const way = b.way, places = way.file.places, q = way.at(b.s), on = Math.sin(b.heading) * q.te + Math.cos(b.heading) * q.tn >= 0;

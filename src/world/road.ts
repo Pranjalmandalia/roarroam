@@ -1,5 +1,6 @@
 import * as T from "three";
 import { clamp, random, type Range, type Sign } from "../data";
+import { besideStones, setStones } from "./boulders";
 import { CELLS, EARTH, reach } from "./dirt";
 import { stones } from "./ground";
 import type { Route } from "./route";
@@ -46,7 +47,9 @@ export class Road {
     /** Lowers a point that lies on a more important road, so the two surfaces never fight. */
     private readonly settle: (e: number, n: number, h: number) => number = (_e, _n, h) => h,
     /** Room for a bank of cleared snow at a point beside the road, 0 to 1. */
-    private readonly room?: (e: number, n: number, h: number) => number) {
+    private readonly room?: (e: number, n: number, h: number) => number,
+    /** The height of the open land at a point, nothing where something is built. any: built on or not. */
+    private readonly land?: (e: number, n: number, any?: boolean) => number | undefined) {
     this.blockShape.translate(0, 0.27, 0);
     this.postShape.translate(0, 0.3, 0);
     this.striped = new T.MeshStandardMaterial({ map: stripes(), roughness: 0.6, side: T.DoubleSide });
@@ -150,7 +153,8 @@ export class Road {
     const from = Math.max(0, Math.floor((s - VIEW) / CHUNK)), to = Math.floor(Math.min(this.route.length - 0.1, s + VIEW) / CHUNK);
     for (const [k, g] of this.chunks) if (k < from - 1 || k > to + 1) this.drop(k, g);
     const mid = Math.floor(s / CHUNK), missing: number[] = [];
-    if (this.route.earth.length) for (const [k, g] of this.chunks) for (const m of g.children) if (m.userData.near) m.visible = Math.abs(k - mid) < 2;
+    if (this.route.earth.length) for (const [k, g] of this.chunks) for (const m of g.children) if (m.userData.near) m.visible = Math.abs(k - mid) < m.userData.near;
+    if (this.land) for (let k = mid - 3; k <= mid + 3; k++) this.strew(k);
     for (let k = from; k <= to; k++) if (!this.chunks.has(k)) missing.push(k);
     missing.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
     for (const k of missing.slice(0, this.chunks.size < 6 ? 40 : 2)) this.build(k);
@@ -205,7 +209,9 @@ export class Road {
     let at = from;
     for (const [a, b] of route.earth) {
       const start = clamp(a - reach, at, to), end = clamp(b + reach, start, to);
-      add(this.strip(k, at, start, smooth, this.surface)); add(this.strip(k, start, end, rutted, this.surface, 0, 0.6)); add(this.rubble(k, start, end, o)); at = end;
+      add(this.strip(k, at, start, smooth, this.surface)); add(this.strip(k, start, end, rutted, this.surface, 0, 0.6)); add(this.rubble(k, start, end, o));
+      if (end - start > 1) { for (const m of setStones(route, start, end, o)) add(m); if (this.land) group.userData.bare = [start, end]; }
+      at = end;
     }
     add(this.strip(k, at, to, smooth, this.surface));
 
@@ -231,6 +237,15 @@ export class Road {
     this.chunks.set(k, group);
   }
 
+  /** Put the boulders beside an earth track, once the land they stand on is here. */
+  private strew(k: number) {
+    const g = this.chunks.get(k), o = this.route.at(k * CHUNK); if (!g?.userData.bare) return;
+    const [from, to] = g.userData.bare as [number, number], open = [from, to].every((s) => { const q = this.route.at(s); return this.land!(q.e, q.n, true) !== undefined; });
+    if (!open) return;
+    g.userData.bare = undefined;
+    for (const m of besideStones(this.route, k, from, to, o, this.land!)) g.add(m);
+  }
+
   /** Stones that lie loose on an earth track: many along its sides and crown, and only small ones where the wheels run. */
   private rubble(k: number, from: number, to: number, o: { e: number; n: number }): T.InstancedMesh | undefined {
     const { route } = this, n = Math.round((to - from) * 6), r = random(k * 7 + 3), t = new T.Object3D(), c = new T.Color();
@@ -243,7 +258,7 @@ export class Road {
       t.rotation.set(r() * 0.7, r() * 6.28, r() * 0.7); t.scale.set(size, size * (0.5 + r() * 0.4), size * (0.7 + r() * 0.5)); t.updateMatrix(); mesh.setMatrixAt(j, t.matrix);
       const tone = 0.7 + r() * 0.5; mesh.setColorAt(j, c.setRGB(0.40 * tone, 0.285 * tone, 0.17 * tone));
     }
-    mesh.receiveShadow = true; mesh.userData.shared = true; mesh.userData.near = true; mesh.computeBoundingSphere();
+    mesh.receiveShadow = true; mesh.userData.shared = true; mesh.userData.near = 2; mesh.computeBoundingSphere();
     return mesh;
   }
 

@@ -1,5 +1,5 @@
 import * as T from "three";
-import { Bench, box, cover, lettering, loft, pipe, rod, sheet, skin, turned, type Cut, type P } from "./shapes";
+import { Bench, box, cover, links, lettering, loft, pipe, rod, sheet, skin, turned, type Cut, type P } from "./shapes";
 import { each, Kit, SIDES, type Build } from "./kit";
 import type { Paint } from "./looks";
 
@@ -45,7 +45,7 @@ export function engine400(k: Kit): P {
 /** A modern classic roadster. Its sizes come from the spec; it carries our own name, never a maker's. */
 export const roadster: Build = (spec, make, to) => {
   const k = new Kit(spec, make, to), { size, stance } = spec, { axle, fr: front, rr: rear, steer, leg, body, arm, low, high, black, matt, rubber, alloy, steel, gold, cast, silver, grey, hide } = k, lead = axle - steer(front), z = size.rear;
-  const paint = make.make(0xffffff, 0.2, 0.25), second = make.make(0xffffff, 0.24, 0.25), line = make.make(0xffffff, 0.35), trim = make.make(0xe9dfc8, 0.35), lens = make.make(0xd9d2c4, 0.15, 0.1, { emissive: 0x2a1a08 });
+  const paint = make.make(0xffffff, 0.2, 0.25), second = make.make(0xffffff, 0.24, 0.25), line = make.make(0xffffff, 0.35), trim = make.make(0xe9dfc8, 0.35), lens = make.blinker(0xd9d2c4, 0.15, 0.1, 0x2a1a08);
 
   const badge = make.make(0xffffff, 0.35, 0.2, { map: lettering("ROARROAM", "#fff", ""), transparent: true, polygonOffset: true, polygonOffsetFactor: -2 });
 
@@ -68,8 +68,8 @@ export const roadster: Build = (spec, make, to) => {
   for (const e of [0.045, 0.449]) body.add(trim, loft(seat, 44, 1, [e, e + 0.006], 0.0015, [0.14, 0.93]));
   // Tail: a grey cowl with a wide red lamp tucked under its lip, and a grab rail round the back
   body.add(grey, loft([[0.58, 0.795, 0.08, 0.02, 0.02, 2.6], [0.7, 0.812, 0.096, 0.024, 0.03, 3], [0.79, 0.832, 0.093, 0.02, 0.03, 3], [0.845, 0.845, 0.082, 0.008, 0.016, 2.8], [0.857, 0.846, 0.07, 0.003, 0.006, 2.4]], 18, 28))
-    .add(make.make(0xa00a0c, 0.12, 0.1, { emissive: 0x5a0304 }), loft([[0.765, 0.802, 0.06, 0.012, 0.006, 2.6], [0.805, 0.808, 0.082, 0.022, 0.014, 3], [0.842, 0.816, 0.081, 0.024, 0.02, 3], [0.857, 0.82, 0.07, 0.016, 0.016, 2.8]], 14, 28))
-    .add(make.make(0xff5040, 0.3, 0, { emissive: 0xff1c10, emissiveIntensity: 1.3 }), pipe([[-0.06, 0.826, 0.855], [-0.048, 0.81, 0.859], [0, 0.806, 0.861], [0.048, 0.81, 0.859], [0.06, 0.826, 0.855]], 0.003, 24, 6));
+    .add(make.tail(0xa00a0c, 0.12, 0.1, 0x5a0304), loft([[0.765, 0.802, 0.06, 0.012, 0.006, 2.6], [0.805, 0.808, 0.082, 0.022, 0.014, 3], [0.842, 0.816, 0.081, 0.024, 0.02, 3], [0.857, 0.82, 0.07, 0.016, 0.016, 2.8]], 14, 28))
+    .add(make.tail(0xff5040, 0.3, 0, 0xff1c10, 1.3), pipe([[-0.06, 0.826, 0.855], [-0.048, 0.81, 0.859], [0, 0.806, 0.861], [0.048, 0.81, 0.859], [0.06, 0.826, 0.855]], 0.003, 24, 6));
   body.add(black, pipe([[-0.104, 0.79, 0.62], [-0.112, 0.81, 0.71], [-0.112, 0.87, 0.79], [-0.09, 0.912, 0.835], [0, 0.922, 0.848], [0.09, 0.912, 0.835], [0.112, 0.87, 0.79], [0.112, 0.81, 0.71], [0.104, 0.79, 0.62]], 0.0125, 60));
   // Number plate on its long arm, with the indicators
   body.add(matt, pipe([[0, 0.775, 0.7], [0, 0.745, 0.85], [0, 0.72, 0.965]], 0.017, 16)).add(matt, box(0.17, 0.022, 0.04, 0.008), [0, 0.717, 0.965]).add(matt, box(0.236, 0.116, 0.007, 0.003), [0, 0.638, 0.992], [-0.42, 0, 0])
@@ -111,7 +111,7 @@ export const roadster: Build = (spec, make, to) => {
   // The arm, chain, rear brake and mudguard
   for (const x of SIDES) arm.add(black, pipe([[x * 0.078, 0.41, 0.14], [x * 0.105, 0.4, 0.33], [x * 0.11, rear + 0.01, z + 0.035]], 0.026, 16, 8)).add(alloy, turned([[0, 0.02], [0.018, 0.02], [0.022, 0.012], [0.022, -0.01]], 16).rotateY(x > 0 ? 0 : Math.PI), [x * 0.125, rear, z]);
   arm.add(black, rod([-0.08, 0.4, 0.2], [0.08, 0.4, 0.2], 0.026));
-  for (const [y0, y1] of [[0.41, rear + 0.088], [0.335, rear - 0.088]] as const) arm.add(steel, rod([0.086, y0, 0.06], [0.086, y1, z], 0.0075, 0.0075, 6));
+  for (const [y0, y1] of [[0.41, rear + 0.088], [0.335, rear - 0.088]] as const) arm.add(steel, links([0.086, y0, 0.06], [0.086, y1, z]));
   arm.add(steel, turned([[0.05, -0.003], [0.092, -0.003], [0.092, 0.003], [0.05, 0.003]], 40), [0.086, rear, z]).add(black, sheet((u, v) => { const a = -1.25 + u * 1.15, x = v * 2 - 1; return [x * 0.07, rear + Math.cos(a) * (rear + 0.022 - 0.03 * x * x), z + Math.sin(a) * (rear + 0.022 - 0.03 * x * x)]; }, 14, 8)).add(black, box(0.03, 0.06, 0.09, 0.01), [-0.088, rear + 0.11, z - 0.05]);
 
   // Fork: gold outer tubes above, bright legs below, with the front brake and mudguard
@@ -127,7 +127,7 @@ export const roadster: Build = (spec, make, to) => {
   const lamp = steer(0.85) - 0.163;
   high.add(cast, new T.TorusGeometry(0.091, 0.007, 10, 40), [0, 0.85, lamp]).add(make.make(0x565b5f, 0.12, 0.7), new T.SphereGeometry(0.2, 28, 8, 0, Math.PI * 2, 0, 0.45).translate(0, -0.18, 0).rotateX(-Math.PI / 2), [0, 0.85, lamp + 0.002]);
   // Lamp: four bright bars from a dark middle, over a ribbed reflector
-  const glow = make.make(0xffffff, 0.3, 0, { emissive: 0xfff0d0, emissiveIntensity: 1.1 }), [c, d] = [0.85, lamp - 0.017];
+  const glow = make.head(), [c, d] = [0.85, lamp - 0.017];
   for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) high.add(glow, rod([x * 0.02, c + y * 0.008, d - 0.002], [x * 0.072, c + y * 0.03, d + 0.013], 0.003, 0.005, 8)).add(cast, rod([x * 0.02, c + y * 0.002, d], [x * 0.078, c + y * 0.012, d + 0.013], 0.003, 0.003, 6));
   for (let i = -4; i <= 4; i++) high.add(alloy, box(0.0025, 0.036, 0.004, 0.001), [i * 0.011, c + 0.054 - Math.abs(i) * 0.002, d + 0.008], [0.3, 0, 0]);
   high.add(cast, box(0.032, 0.03, 0.012, 0.005), [0, c, d]).add(alloy, box(0.05, 0.03, 0.004, 0.002), [0, c - 0.045, d + 0.007], [-0.3, 0, 0]);

@@ -32,6 +32,30 @@ export function relief(s: number, side: number, half: number, slabs = 0): number
   return (h < -0.1 ? -0.1 + (h + 0.1) * 0.35 : h) * clamp((1.35 - Math.abs(u)) / 0.35, 0, 1);      // shallower at the bottom: the land lies just under the road
 }
 
+/** A stone that stands out of the track, in metres on the road: where, how far it reaches along and across, how it is turned, how high its foot and how tall it is. */
+export interface Rock { s: number; side: number; along: number; across: number; turn: number; foot: number; tall: number }
+/** The track is a grid of places for stones: metres along and across each. */
+export const PLOT = { along: 1.1, across: 0.95 };
+/** Height of a stone at a share of its reach from the middle: a worn top with steep sides. The drawn stones have this shape too. */
+export const dome = (out: number) => Math.sqrt(Math.max(0, 1 - out ** 5));
+/** Does a row of stones cross the whole track here, as a step? */
+const stair = (i: number) => hash(i, 7.3) < 0.13 && hash(i - 1, 7.3) >= 0.13;
+
+/** The stone in one place of the grid, if there is one, before it is set into the ground. */
+export function stone(i: number, j: number, slabs: number): Omit<Rock, "foot"> | undefined {
+  const row = slabs > 0.6 && stair(i), s = (i + 0.5) * PLOT.along, h = (k: number) => hash(i + k * 17.7, j * 3.1 + k), size = h(1);
+  if (!row && h(0) > 0.07 + 0.12 * stony(s) + 0.4 * slabs) return;
+  return { s: s + (h(2) - 0.5) * (row ? 0.25 : 0.6), side: (j + 0.5) * PLOT.across + (h(3) - 0.5) * (row ? 0.15 : 0.5), turn: (h(4) - 0.5) * (row ? 0.5 : 3), along: (row ? 0.42 : 0.24) + 0.26 * size, across: (row ? 0.55 : 0.22) + (row ? 0.12 : 0.3) * h(5),
+    tall: row ? 0.17 + 0.07 * h(6) : 0.05 + (0.05 + 0.1 * slabs) * size * (0.5 + h(6) * 0.5) };
+}
+/** Metres the earth lies higher just behind a step, running out over the next few. */
+export function terrace(s: number, slabs: number): number {
+  if (slabs < 0.6) return 0;
+  let most = 0;
+  for (let i = Math.floor(s / PLOT.along), k = 0; k < 7; k++) if (stair(i - k)) { const past = s - (i - k + 0.5) * PLOT.along; if (past > 0) most = Math.max(most, 0.15 * Math.min(1, past / 0.3) * Math.max(0, 1 - past / 6)); }
+  return most * Math.min(1, (slabs - 0.6) * 4);
+}
+
 /** Crazy paving for the shader: distance to the nearest joint, a number for the stone, and how far its middle is. */
 export const CELLS = `
   vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5); }

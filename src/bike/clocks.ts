@@ -252,7 +252,7 @@ const scooter = (): Face => {
       const n = 12, m = 20, share = r.rpm / 8000;
       p.blocks(n, share * 2.4, (i) => [bow(i / n, 26), bow((i + 0.85) / n, 26), bow((i + 0.85) / n, 20), bow(i / n, 20)], () => WHITE, "#1a2a38").blocks(m, (share - 0.4) / 0.6, (i) => plate(x + 29 + i * 2.05, y + 6, 1.6, 4.2, 0.2), (at) => (at > 0.85 ? RED : WHITE), "#1a2a38");
       p.say(whole(r.speed), x + 53, y + 23, 18, WHITE, "right").say("km/h", x + 55, y + 28, 3.6, "#aeb9c2", "left").say(high(r.height), x + 4, y + 34, 3.8, "#aeb9c2", "left").say(`${km(r.trip)} km`, x + 4, y + h - 4, 4.4, WHITE, "left").say(r.clock, x + w - 4, y + h - 4, 4.4, WHITE, "right");
-      lamp(p, "ECO", x + 9, y + 4, GREEN, r.eco, 4.2); lamp(p, "\u25C0", -46, -16, GREEN, false); lamp(p, "\u25B6", 46, -16, GREEN, false); lamp(p, "ABS", 46, 2, AMBER, false, 3);
+      lamp(p, "ECO", x + 9, y + 4, GREEN, r.eco, 4.2); lamp(p, "\u25C0", -46, -16, GREEN, r.side < 0); lamp(p, "\u25B6", 46, -16, GREEN, r.side > 0); lamp(p, "ABS", 46, 2, AMBER, false, 3);
     },
   };
 };

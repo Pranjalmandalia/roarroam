@@ -12,12 +12,20 @@ export type Corners = [number, number][];
 /** Flat faces with their own corner of a picture, gathered into one mesh. Corners go clockwise as seen from the side that shows. */
 export class Shell {
   private readonly pos: number[] = []; private readonly nor: number[] = []; private readonly uv: number[] = []; private readonly col: number[] = []; private readonly ids: number[] = [];
+  private readonly room: number[] = []; private now = 0;
+  /** rooms: every window belongs to a room, which has a number from 0 to 1 that decides when its light goes on. */
+  constructor(private readonly rooms = false) {}
   private readonly a = new T.Vector3(); private readonly b = new T.Vector3(); private readonly c = new T.Color();
   /** bend gives the corners their own directions, so that a row of narrow faces looks round. */
   quad(p: V[], uv: Corners, colour: T.ColorRepresentation, bend?: V[]) {
     const at = this.pos.length / 3;
     this.a.set(p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]); this.b.set(p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]);
     this.b.cross(this.a).normalize(); this.c.set(colour);
+    if (this.rooms) {                                           // narrow faces that share one window share its room
+      const u = uv[0][0] * 4 % 1;
+      if (!bend || u < 0.02) { const v = Math.sin(p[0][0] * 12.99 + p[0][1] * 78.23 + p[0][2] * 37.72) * 43758.5; this.now = v - Math.floor(v); }
+      for (const _ of p) this.room.push(this.now * 255);
+    }
     p.forEach((q, i) => { this.pos.push(...q); this.nor.push(...(bend?.[i] ?? [this.b.x, this.b.y, this.b.z])); this.uv.push(...uv[i]); this.col.push(this.c.r, this.c.g, this.c.b); });
     this.ids.push(at, at + 2, at + 1);
     if (p.length > 3) this.ids.push(at, at + 3, at + 2);
@@ -27,6 +35,7 @@ export class Shell {
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(this.pos, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(this.nor, 3));
     g.setAttribute("uv", new T.Float32BufferAttribute(this.uv, 2)); g.setAttribute("color", new T.Float32BufferAttribute(this.col, 3)); g.setIndex(this.ids);
+    if (this.rooms) g.setAttribute("room", new T.BufferAttribute(new Uint8Array(this.room), 1, true));
     const o = new T.Mesh(g, m);
     o.castShadow = o.receiveShadow = true;
     return o;
@@ -34,7 +43,7 @@ export class Shell {
 }
 
 /** What the houses of one square are gathered into: a mesh for each material. */
-export class Kit { readonly wall = new Shell(); readonly tin = new Shell(); readonly slate = new Shell(); readonly tile = new Shell(); readonly rail = new Shell(); readonly solid = new Heap(); }
+export class Kit { readonly wall = new Shell(true); readonly tin = new Shell(); readonly slate = new Shell(); readonly tile = new Shell(); readonly rail = new Shell(); readonly solid = new Heap(); }
 
 const { BRICK, PLASTER, STONE, PLANK, TIMBER, GALLERY, ARCH, HALF, ROWS } = FACADE;
 export const PLAIN = 3;                                                      // the column of the facade picture without a window

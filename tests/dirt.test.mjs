@@ -61,5 +61,24 @@ test("bare rock is rougher than packed earth, and every bike gets over it", () =
   f.styles = [{ ...style, slabs: [[0.4, 0.6]] }]; f.points = f.points.map(([e, n, h]) => [e, n, h + n * 0.1]);
   const way = new Route(f), steps = (from) => { let sum = 0; for (let s = from; s < from + 100; s += 0.5) sum += Math.abs(way.relief(s + 0.5, 0.2) - way.relief(s, 0.2)); return sum; };
   assert.equal(way.slabs(300), 0); assert.equal(way.slabs(500), 1); assert.ok(steps(450) > steps(200) * 1.15);
-  for (const id of ids) { const b = on(way, id, 10); b.place(420); ride(b, 25, { throttle: 0.7 }); assert.ok(b.s > 520, `${id} ${b.s}`); }
+  for (const id of ids) { const b = on(way, id, 10); b.place(420); b.assist = true; ride(b, 25, { throttle: 0.7 }); assert.ok(b.s > 520, `${id} ${b.s}`); }
+});
+
+test("the wheels climb each stone: the bike rises with it, pitches, tips and turns its bars, and the rider stands up", () => {
+  const f = flat(1000); f.styles = [{ from_km: 0, name: "Jeep track", width_m: 4.2, lines: false, edge: "none", surface: "dirt", slabs: [[0.1, 0.9]] }];
+  const way = new Route(f), b = on(way, "mountain-450", 15); b.assist = true; b.place(300); b.speed = 4;
+  let pitch = 0, tip = 0, bars = 0, high = 0, gap = 0;
+  for (let i = 0; i < 600; i++) {
+    ride(b, 1 / 60, { throttle: 0.3 });
+    pitch = Math.max(pitch, Math.abs(b.grade)); tip = Math.max(tip, Math.abs(b.cross)); bars = Math.max(bars, Math.abs(b.bars)); high = Math.max(high, b.h - 100);
+    const half = b.spec.size.base / 2, road = 100.03 - 0.05 * Math.abs(b.side) / 2.1, mean = (way.bed(b.s + half, b.side) + way.bed(b.s - half, b.side)) / 2;
+    gap = Math.max(gap, road + mean - b.h);
+  }
+  assert.ok(pitch > 0.15 && tip > 0.08 && bars > 0.05 && high > 0.12, [pitch, tip, bars, high].map((v) => v.toFixed(2)).join());
+  assert.ok(gap < 0.07, `sinks ${gap.toFixed(3)} m into a stone`); assert.ok(b.stand > 0.9 && b.s > 320);
+});
+
+test("too much throttle spins the back wheel on earth, never on tarmac", () => {
+  const spins = (way, id, throttle) => { const b = on(way, id, 10); ride(b, 1, { throttle }); return b.spun; };
+  assert.ok(spins(earth, "muscle-2500", 1) > 1 && spins(earth, "muscle-2500", 0.15) < 0.1); assert.equal(spins(tar, "muscle-2500", 1), 0);
 });

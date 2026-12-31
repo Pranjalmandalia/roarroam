@@ -31,15 +31,18 @@ Works on laptops, phones and tablets; best on a laptop in Chrome. The game draws
 | P | Pause | Esc | Settings |
 | V | Slow, fast or rash ride | B | Drone view |
 | X | Assisted or full manual steering | L | Full screen |
+| J | Headlamp on or off | , and . | Left and right indicator |
 | Drag, or hold Q and E | Look round the bike, or left and right in the rider's view | Scroll | Closer or further |
 
 **Three ways to ride:** Slow uses the bike's real power, Fast doubles it, and Rash triples it and goes flat out wherever the road allows, on auto ride too.
 
-**☰ (or Esc)** pauses the ride and holds speed, steering, drone view, full screen, sound, the garage, the ride card and the full list of keys.
+**☰ (or Esc)** pauses the ride and holds speed, steering, drone view, the time of day (day, evening or dusk), headlamp, full screen, sound, the garage, the ride card and the full list of keys.
 
 **Two ways to steer:** in Full manual only you steer, and if you let go the bike runs straight. Assisted follows bends for you when you let go.
 
 On a phone or tablet: push the stick up to go, sideways to steer, and back to brake. Hold it back when stopped to reverse. **Turn** turns around, **Lane** puts you back on the road, **View** changes the camera, dragging the picture looks round the bike and pinching zooms, and a tap on the small map opens the full one. Holding the phone sideways shows more of the road.
+
+![Shops and street lamps at dusk near Manali](docs/dusk.jpg)
 
 ![The Atal Tunnel](docs/tunnel.jpg)
 
@@ -56,6 +59,13 @@ Press **Garage** on the start screen, or in the settings (Esc) in the middle of 
 ![Riders, helmets and gear](docs/riders.jpg)
 
 ## What's new
+
+**1.7.0** (31 December 2026)
+- Choose the light in the settings: day, evening with a low sun and long shadows, or dusk with the first stars
+- At dusk the towns light up: house windows, shops, food stalls and street lamps. The map does not record street lamps, so most are placed by the game on power poles near houses
+- Working lamps on every bike: headlamp (J), brake light, and indicators (, and .) that also blink by themselves before a turn on the way to a destination
+- Finer bikes: metal, paint, leather and tyre surfaces, real chain links, and the sky mirrored in tanks and chrome
+- The jeep track to Mandalpatti is rougher, with rocks the wheels climb over, and the bike pitches, bounces and slides with the ground
 
 **1.6.0** (30 December 2026)
 - Coorg: Madikeri with its fort, the worn country road through coffee, pepper and rainforest, and the jeep track up to Mandalpatti with broken rock, ruts and loose stones. Every bike can ride it, and bikes with long springs do it best

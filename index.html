@@ -36,7 +36,7 @@
     <div id="hud" hidden>
       <div id="dash">
         <div id="clocks" aria-hidden="true"></div>
-        <div id="readout"><b id="speed">0</b> km/h <span id="altitude"></span> <span id="fps"></span></div>
+        <div id="readout"><i id="left">◀</i><b id="speed">0</b> km/h<i id="right">▶</i> <span id="altitude"></span> <span id="fps"></span></div>
       </div>
       <div id="gps"><canvas id="map"></canvas><div id="turn" hidden></div><div id="next"></div><div id="done"></div></div>
       <div id="corner"><button id="more" aria-label="Settings"><span aria-hidden="true">☰</span> <kbd>Esc</kbd></button><button id="auto" role="switch" aria-checked="false">Auto ride <kbd>T</kbd></button></div>
@@ -77,12 +77,15 @@
       <div class="half"><h3>Speed</h3>
       <div id="pace" class="choice"><button data-set="slow">Slow</button><button data-set="fast">Fast</button><button data-set="rash">Rash</button></div>
       <h3>Steering</h3>
-      <div id="help" class="choice"><button data-set="manual">Full manual</button><button data-set="assisted">Assisted</button></div></div>
-      <div class="half">      <button id="drone" class="switch" role="switch">Drone view</button>
+      <div id="help" class="choice"><button data-set="manual">Full manual</button><button data-set="assisted">Assisted</button></div>
+      <h3>Light</h3>
+      <div id="light" class="choice"><button data-set="day">Day</button><button data-set="evening">Evening</button><button data-set="dusk">Dusk</button></div></div>
+      <div class="half"><button id="headlamp" class="switch" role="switch">Headlamp</button>
+      <button id="drone" class="switch" role="switch">Drone view</button>
       <button id="full" class="switch" role="switch">Full screen</button>
       <button id="sound" class="switch" role="switch">Sound</button>
       <div id="panel-more"><button id="panel-garage">Garage</button><button id="panel-card">Ride card</button><button id="panel-leave">Start screen</button></div></div>
-      <details class="keys"><summary>All keys</summary><dl><div><dt><kbd>W</kbd></dt><dd>Throttle</dd></div><div><dt><kbd>S</kbd></dt><dd>Brake; hold when stopped to reverse</dd></div><div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Steer</dd></div><div><dt><kbd>Space</kbd></dt><dd>Rear brake</dd></div><div><dt><kbd>U</kbd></dt><dd>Turn around</dd></div><div><dt><kbd>R</kbd></dt><dd>Back to the lane</dd></div><div><dt><kbd>T</kbd></dt><dd>Auto ride</dd></div><div><dt><kbd>C</kbd></dt><dd>Change view</dd></div><div><dt><kbd>B</kbd></dt><dd>Drone view</dd></div><div><dt><kbd>N</kbd></dt><dd>Map</dd></div><div><dt><kbd>Z</kbd></dt><dd>Zoom the small map</dd></div><div><dt><kbd>V</kbd></dt><dd>Slow, fast or rash</dd></div><div><dt><kbd>X</kbd></dt><dd>Assisted or full manual</dd></div><div><dt><kbd>F</kbd></dt><dd>Eat at a food stop</dd></div><div><dt><kbd>G</kbd></dt><dd>Ride card</dd></div><div><dt><kbd>H</kbd></dt><dd>Horn</dd></div><div><dt><kbd>L</kbd></dt><dd>Full screen</dd></div><div><dt><kbd>M</kbd></dt><dd>Sound</dd></div><div><dt><kbd>P</kbd></dt><dd>Pause</dd></div><div><dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>Look round, or drag</dd></div><div><dt><kbd>Esc</kbd></dt><dd>This panel</dd></div></dl></details>
+      <details class="keys"><summary>All keys</summary><dl><div><dt><kbd>W</kbd></dt><dd>Throttle</dd></div><div><dt><kbd>S</kbd></dt><dd>Brake; hold when stopped to reverse</dd></div><div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Steer</dd></div><div><dt><kbd>Space</kbd></dt><dd>Rear brake</dd></div><div><dt><kbd>U</kbd></dt><dd>Turn around</dd></div><div><dt><kbd>R</kbd></dt><dd>Back to the lane</dd></div><div><dt><kbd>T</kbd></dt><dd>Auto ride</dd></div><div><dt><kbd>C</kbd></dt><dd>Change view</dd></div><div><dt><kbd>B</kbd></dt><dd>Drone view</dd></div><div><dt><kbd>N</kbd></dt><dd>Map</dd></div><div><dt><kbd>Z</kbd></dt><dd>Zoom the small map</dd></div><div><dt><kbd>V</kbd></dt><dd>Slow, fast or rash</dd></div><div><dt><kbd>X</kbd></dt><dd>Assisted or full manual</dd></div><div><dt><kbd>F</kbd></dt><dd>Eat at a food stop</dd></div><div><dt><kbd>G</kbd></dt><dd>Ride card</dd></div><div><dt><kbd>H</kbd></dt><dd>Horn</dd></div><div><dt><kbd>J</kbd></dt><dd>Headlamp</dd></div><div><dt><kbd>,</kbd><kbd>.</kbd></dt><dd>Left and right indicator</dd></div><div><dt><kbd>L</kbd></dt><dd>Full screen</dd></div><div><dt><kbd>M</kbd></dt><dd>Sound</dd></div><div><dt><kbd>P</kbd></dt><dd>Pause</dd></div><div><dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>Look round, or drag</dd></div><div><dt><kbd>Esc</kbd></dt><dd>This panel</dd></div></dl></details>
       <details class="thumbs"><summary>How to ride</summary><p>Push the stick up to go and sideways to steer. Pull it back to brake, and hold it there to reverse.</p><p>Turn and Lane appear when you are slow or at the edge. Drag the picture to look round the bike, and pinch to zoom.</p></details>
       <div id="panel-foot"><button id="panel-ride">Done</button></div>
     </dialog>

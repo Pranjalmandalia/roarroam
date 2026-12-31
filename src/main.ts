@@ -1,3 +1,4 @@
+import { Vector3 } from "three";
 import { Sound } from "./audio/sound";
 import { Dust } from "./bike/dust";
 import { BikeModel } from "./bike/model";
@@ -6,6 +7,7 @@ import { chosen, Garage } from "./hud/garage";
 import { Orbit } from "./game/orbit";
 import { MODES } from "./bike/modes";
 import { Bike, STEP } from "./bike/physics";
+import { Signals } from "./bike/signals";
 import { clamp, common, type Index, type WorldFile } from "./data";
 import { inside } from "./files";
 import { Cameras, DRONE, type Fixed } from "./game/cameras";
@@ -26,6 +28,7 @@ import { Meal } from "./ride/meal";
 import { Stats } from "./ride/stats";
 import { TILE } from "./world/ground";
 import type { Route } from "./world/route";
+import { air, HOURS, type Hour } from "./world/sky";
 import { noiseTexture } from "./world/textures";
 import { Tunnels } from "./world/tunnel";
 import type { View } from "./world/views";
@@ -46,8 +49,8 @@ async function start() {
   /** The place the rider is in. */
   let { here } = lands;
   const journey = new Journey(map, index), traffic = new Traffic(here.world.streets, here.nav), auto = new Auto(here.nav, traffic, here.world.streets);
-  const bike = new Bike(here.world.streets, chosen()), shine = skylit(renderer), hud = new Hud(), sound = new Sound(), stats = new Stats();
-  let model = new BikeModel(bike.id, shine);
+  const bike = new Bike(here.world.streets, chosen()), shine = Object.fromEntries(Object.entries(HOURS).map(([k, a]) => [k, skylit(renderer, a)])) as Record<Hour, ReturnType<typeof skylit>>, signals = new Signals(), hud = new Hud(), sound = new Sound(), stats = new Stats();
+  let model = new BikeModel(bike.id, shine.day);
   const dust = new Dust();
   scene.add(model.root, dust.points); hud.clocks(model.dash);
 
@@ -86,6 +89,10 @@ async function start() {
   const setHelp = (on: boolean) => { bike.assist = on; localStorage.setItem("roarroam.steering", on ? "assisted" : "manual"); };
   const otherHelp = () => { setHelp(!bike.assist); tell(bike.assist ? "Assisted: the bike follows bends for you" : "Full manual: only you steer", 2); };
   setHelp(localStorage.getItem("roarroam.steering") === "assisted");
+  /** The time of day, and the headlamp's switch. The garage is always seen by day. */
+  let hour = (Object.keys(HOURS) as Hour[]).find((k) => k === localStorage.getItem("roarroam.light")) ?? "day", headlamp = true;
+  const setHour = (to: Hour) => { hour = to; localStorage.setItem("roarroam.light", to); };
+  const beam = { from: new Vector3(), to: new Vector3() };
   const full = (on = !document.fullscreenElement) => { if (on) document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {}); else if (document.fullscreenElement) void document.exitFullscreen(); };
   const showCard = () => { sound.horn(false); if (stats.distance < 50) { tell("Ride a little first, then ask for your grade."); return; } renderer.render(scene, camera); card.show(renderer.domElement); };
   const meal = new Meal(here.world.stops, bike, stats, sound, tell, () => cameras.cut());
@@ -131,6 +138,8 @@ async function start() {
     if (k === "KeyX" && riding && !paused) otherHelp();
     if (k === "KeyR" && !meal.on) { bike.place(bike.s, bike.way, facing() < 0); stats.moved(bike); }
     if (k === "KeyL") full();
+    if (k === "KeyJ" && riding) { headlamp = !headlamp; tell(headlamp ? "Headlamp on" : "Headlamp off", 1.5); }
+    if ((k === "Comma" || k === "Period") && riding && !paused) signals.press(k === "Comma" ? -1 : 1, bike);
     if (k === "KeyU" && riding && !paused && !meal.on) { if (auto.on) cruise(false); bike.turnBack(); }
     if (k === "KeyM") tell(sound.toggle() ? "Sound off" : "Sound on", 1.5);
     if (k === "KeyG" && riding) showCard();
@@ -143,7 +152,7 @@ async function start() {
   const ride = () => { riding = true; paused = false; $("paused").hidden = true; $("menu").hidden = true; $("hud").hidden = false; go.blur(); };
   const leave = () => { riding = false; $("menu").hidden = false; $("hud").hidden = true; $("menu-card").hidden = stats.distance < 50; };
   const panel = new Panel({
-    pace: (set) => { if (set) setMode(set); return pace(); }, assist: (set) => { if (set !== undefined) setHelp(set); return bike.assist; },
+    pace: (set) => { if (set) setMode(set); return pace(); }, hour: (set) => { if (set) setHour(set); return hour; }, headlamp: (set) => { if (set !== undefined) headlamp = set; return headlamp; }, assist: (set) => { if (set !== undefined) setHelp(set); return bike.assist; },
     drone: (set) => { if (set !== undefined) view(set ? DRONE : 0); return cameras.mode === DRONE; },
     full: (set) => { if (set !== undefined) full(set); return !!document.fullscreenElement; },
     sound: (set) => { if (set !== undefined && set === sound.muted) sound.toggle(); return !sound.muted; },
@@ -157,7 +166,7 @@ async function start() {
   const stayLit = () => { if (riding && touching() && !document.hidden) navigator.wakeLock?.request("screen").catch(() => {}); };
   document.addEventListener("visibilitychange", stayLit);
   go.onclick = () => { void sound.start(); ride(); fill(); };
-  const swap = (id: BikeId) => { model.dispose(); bike.ride(id); model = new BikeModel(id, shine); scene.add(model.root); hud.clocks(model.dash); return model; };
+  const swap = (id: BikeId) => { model.dispose(); bike.ride(id); model = new BikeModel(id, shine.day); scene.add(model.root); hud.clocks(model.dash); return model; };
   const garage = new Garage(model, cameras.orbit, swap, () => cameras.cut());
   settle();
   const { region, town } = here.pack, spot = region.start.at_m === undefined ? town.spots.find((p) => p.name === region.start.name) : undefined, { ways } = here.world.streets;
@@ -178,7 +187,8 @@ async function start() {
     const eye = fixed ?? bike, home = { e: Math.round(eye.e / TILE) * TILE, n: Math.round(eye.n / TILE) * TILE };
     cameras.origin = home; lands.centre(home);
     const depth = fixed ? 0 : tunnels.depth(bike.way, bike.s), buried = Tunnels.hides(depth);
-    stage.light(depth, buried); model.shade(buried ? 0.25 : 1);
+    const seen: Hour = garage.open ? "day" : hour, night = Math.max(air.dark, clamp(depth / 60, 0, 1) * 0.6);
+    stage.light(seen, dt, depth, buried); model.shade(buried ? 0.25 : 1, shine[seen]);
     mark = onMain() ? bike.s : route.nearest(bike.e, bike.n);
     if (world.update(eye, bike, mark, depth, camera.position, now, dt, !ready) && !ready) { ready = true; loading.end(); }
     lands.update(eye, bike, depth, camera.position, now, dt);
@@ -213,8 +223,12 @@ async function start() {
     model.root.visible = !fixed && !meal.on; model.rider.visible = garage.open || cameras.mode !== 1; model.park(garage.open && garage.bare, !garage.open && cameras.mode === 1);
     if (garage.open) here.world.clear();
     cameras.local(model.root.position, bike); model.pose(bike, paused ? 0 : dt);
+    if (going) signals.update(bike, nav, dt);
+    const side = garage.open ? 0 : signals.lit;
+    model.light({ head: headlamp, brake: bike.braking && !garage.open, side, dark: night }, cameras.mode === 1); model.dash.side = side;
+    model.aim(beam.from, beam.to); stage.shine(headlamp && !fixed && !garage.open, hour !== "day" || air.dark > 0.02, beam.from, beam.to);
     dust.update(bike, model.root.position, going ? dt : 0);
-    if (riding && !paused) hud.update(bike);                // after the bike, whose dial it repeats
+    if (riding && !paused) hud.update(bike, side);                // after the bike, whose dial it repeats
     const away = cameras.mode === 2 ? camera.position.distanceTo(model.root.position) : 0;
     sound.update({ rpm: bike.rpm, throttle, speed: meal.on ? 0 : bike.speed, gravel: Math.abs(bike.side) > bike.way.half(bike.s) - 0.1 ? 1 : bike.way.dirt(bike.s) * 0.8, on: going ? (meal.on ? 0.12 : 1) : 0, near: 1 / (1 + away / 7), room: tunnels.over(bike.way, bike.s) ? 1 : 0, fires: bike.spec.fires, cc: bike.spec.facts.cc },
       away ? clamp(model.root.position.clone().project(camera).x, -1, 1) * 0.7 : 0);

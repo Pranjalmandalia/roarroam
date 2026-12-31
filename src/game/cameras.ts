@@ -25,6 +25,8 @@ export class Cameras {
   /** 0 behind the bike, 1 up with the drone, eased. */
   private lift = 0;
   private sway = 0;
+  /** The slope the rider's head follows: all of the road's, and some of each stone's, a moment later. */
+  private pitch = 0;
   private readonly eye = new T.Vector3();
   private readonly aim = new T.Vector3();
   private readonly away = new T.Vector3();
@@ -47,6 +49,7 @@ export class Cameras {
   update(dt: number, riding: boolean, fixed: Fixed | null, close: { eye: Point; at: Point } | null, look?: Point, roof = false) {
     const { bike, eye, aim, camera } = this, fe = Math.sin(bike.heading), fn = Math.cos(bike.heading);
     camera.up.set(0, 1, 0);
+    this.pitch += (bike.climb + (bike.grade - bike.climb) * 0.45 - this.pitch) * (1 - Math.exp(-dt * 14));
     const up = !roof && (this.mode === DRONE || (this.mode === 0 && !!look)) ? 1 : 0;
     this.lift += clamp((up - this.lift) * (1 - Math.exp(-dt * 1.6)), -0.6 * dt, 0.6 * dt);
     if (roof) this.lift = Math.max(0, this.lift - dt * 1.2);
@@ -66,9 +69,9 @@ export class Cameras {
       this.jolt(0.45 * (1 - this.lift));
     }
     else if (this.mode === 1) {
-      const lean = Math.sin(bike.lean) * 1.45, [, tall, neck] = bike.spec.stance.shoulder, eyes = tall + 0.16, back = neck + 0.07 + eyes * (bike.grade + bike.nose);      // the head tips back and forth with the bike
-      this.local(eye, { e: bike.e + fn * lean - fe * back, h: bike.h + eyes * Math.cos(bike.lean) - (bike.front + bike.rear) * 0.5, n: bike.n - fe * lean - fn * back });
-      this.local(aim, { e: bike.e + fe * 12 + fn * lean, h: bike.h + eyes - 2.3 + (bike.grade + Math.min(0, bike.nose) * 0.5) * 12, n: bike.n + fn * 12 - fe * lean });
+      const lean = Math.sin(bike.lean) * 1.45, [, tall, neck] = bike.spec.stance.shoulder, eyes = tall + 0.16, back = neck + 0.07 + eyes * (this.pitch + bike.nose * 0.6);      // the head tips back and forth with the bike
+      this.local(eye, { e: bike.e + fn * lean - fe * back, h: bike.h + eyes * Math.cos(bike.lean) - (bike.front + bike.rear) * 0.5 + bike.stand * 0.1 - bike.heave * 0.45, n: bike.n - fe * lean - fn * back });
+      this.local(aim, { e: bike.e + fe * 12 + fn * lean, h: bike.h + eyes - 2.3 - bike.stand * 1.9 + (this.pitch + Math.min(0, bike.nose) * 0.5) * 12, n: bike.n + fn * 12 - fe * lean });
       this.glance(1);
       const { right, up } = this.orbit.head;
       if (right || up) {
@@ -115,10 +118,10 @@ export class Cameras {
     const share = mix(0.6, 0.85, l), dir = bike.heading + this.turn * share, ce = Math.sin(dir), cn = Math.cos(dir), back = mix(near, BACK, l);
     smooth.e += (bike.e - ce * back - smooth.e) * t; smooth.n += (bike.n - cn * back - smooth.n) * t;
     const under = ground.height(smooth.e, smooth.n) ?? -1e9;
-    const floor = mix(Math.max(bike.h - bike.grade * near, under) + 1.75, Math.max(bike.h + UP, under + CLEAR), l);
+    const floor = mix(Math.max(bike.h - bike.climb * near, under) + 1.75, Math.max(bike.h + UP, under + CLEAR), l);
     smooth.h = Math.max(smooth.h + (floor - smooth.h) * t, floor - mix(0.8, 6, l));
     this.local(this.eye, smooth);
-    this.local(this.aim, { e: bike.e + ce * 3.5, h: bike.h + 1.15 + bike.grade * 3.5, n: bike.n + cn * 3.5 });
+    this.local(this.aim, { e: bike.e + ce * 3.5, h: bike.h - bike.heave * 0.6 + 1.15 + bike.climb * 3.5, n: bike.n + cn * 3.5 });
     // The drone looks only a little down: the skyline at the top of the picture, the bike near the bottom.
     const { eye, aim } = this, flat = Math.hypot(aim.x - eye.x, aim.z - eye.z), down = Math.atan((eye.y - aim.y) / flat);
     aim.y = mix(aim.y, eye.y - Math.tan(Math.max(0.19, down - 0.4)) * flat, l);

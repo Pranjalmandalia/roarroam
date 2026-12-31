@@ -75,6 +75,16 @@ function needles(g: CanvasRenderingContext2D, x: number, y: number, dx: number, 
   }
 }
 
+/** A soft round glow: dust, and the shine of lamps. */
+export const puff = once(() => {
+  const g = document.createElement("canvas").getContext("2d")!;
+  g.canvas.width = g.canvas.height = 64;
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, "rgba(255,255,255,.8)"); r.addColorStop(0.5, "rgba(255,255,255,.3)"); r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  return new T.CanvasTexture(g.canvas);
+});
+
 export const coniferPicture = once((seed: number): T.CanvasTexture => {
   const g = canvas(256, 512), r = random(seed);
   g.fillStyle = "#4a3b2e"; g.beginPath(); g.moveTo(121, 512); g.lineTo(135, 512); g.lineTo(129, 20); g.lineTo(127, 20); g.fill();
@@ -276,10 +286,13 @@ export const FACADE = { BRICK: 0, PLASTER: 1, STONE: 2, PLANK: 3, TIMBER: 4, GAL
 
 /** House walls, one bay and one storey per square. Rows: brick, plaster, stone, planks, timber and stone layers. Columns: window, wide window, door, blank. */
 export const facadePicture = once((): T.CanvasTexture => {
-  const S = 256, g = canvas(S * 4, S * FACADE.ROWS), r = random(123);
+  const S = 256, g = canvas(S * 4, S * FACADE.ROWS), glow = canvas(S * 2, (S * FACADE.ROWS) / 2), r = random(123);
+  glow.fillStyle = "#000"; glow.fillRect(0, 0, S * 4, S * FACADE.ROWS); glow.scale(0.5, 0.5);
   const frames = ["#c98a3c", "#6b3f22", "#c4622d", "#3d6e93", "#5a3a24"];
   for (let row = 0; row < FACADE.ROWS; row++) for (let col = 0; col < 4; col++) {
     const x = col * S, y = row * S, box = (a: number, b: number, w: number, h: number, c: string) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
+    /** A piece of glass with a room behind it, how bright from 0 to 1. */
+    const lit = (a: number, b: number, w: number, h: number, v: number) => { glow.fillStyle = `rgb(${v * 255},${v * 255},${v * 255})`; glow.fillRect(x + a, y + b, w, h); };
     g.save(); g.beginPath(); g.rect(x, y, S, S); g.clip();
     if (row === 0) {
       box(0, 0, S, S, "#a59686");
@@ -320,8 +333,9 @@ export const facadePicture = once((): T.CanvasTexture => {
         const k = w / cols, u = a + i * k + 3, glass = g.createLinearGradient(x + u, y + b, x + u + k, y + b + h);
         glass.addColorStop(0, "#5c7686"); glass.addColorStop(0.45, "#1f2b33"); glass.addColorStop(1, "#33434c");
         g.fillStyle = glass; g.fillRect(x + u, y + b, k - 6, h);
-        if (r() < 0.45) box(u, b, (k - 6) * (0.3 + r() * 0.5), h, `hsla(${r() * 360},30%,62%,.55)`);           // curtain
-        box(u, b + h * 0.3, k - 6, 5, frame);
+        lit(u, b, k - 6, h, 0.8); lit(u, b, k - 6, h * 0.3, 1);
+        if (r() < 0.45) { const w_ = (k - 6) * (0.3 + r() * 0.5); box(u, b, w_, h, `hsla(${r() * 360},30%,62%,.55)`); lit(u, b, w_, h, 0.42); }           // curtain
+        box(u, b + h * 0.3, k - 6, 5, frame); lit(u, b + h * 0.3, k - 6, 5, 0);
       }
       box(a - 14, b + h + 7, w + 28, 8, "#b8b1a4");
     };
@@ -329,17 +343,20 @@ export const facadePicture = once((): T.CanvasTexture => {
     const arch = (a: number, b: number, w: number, h: number, c: string) => { g.fillStyle = c; g.beginPath(); g.moveTo(x + a, y + b + h); g.lineTo(x + a, y + b + w / 2); g.arc(x + a + w / 2, y + b + w / 2, w / 2, Math.PI, 0); g.lineTo(x + a + w, y + b + h); g.fill(); };
     if (row === 5) for (const a of [[92], [22, 92, 162], [36, 148], []][col]) {
       arch(a - 8, 42, 88, 126, "#7a4a2a"); arch(a, 50, 72, 118, "#120c09");
+      lit(a + 8, 74, 56, 94, 0.5);
       if (r() < 0.3) arch(a + 8, 74, 56, 94, "#a9803f");                                                        // hay put up for the winter
       for (let i = 0; i < 7; i++) box(a - 6 + i * 13, S - 80, 7, 60, "#8a5a34");
     } else if (row === 6) for (const [a, w, b] of [[[78, 100, 0]], [[20, 96, 0], [140, 96, 0]], [[26, 96, 1], [156, 74, 0]], []][col]) {
       const down = b ? 206 : 134;
       arch(a - 12, 50 - 12, w + 24, down + 12, "#cfc4b0"); arch(a, 50, w, down, frame); arch(a + 7, 57, w - 14, down - (b ? 7 : 14), b ? "#5a3a24" : "#25323a");
+      if (!b) lit(a + 7, 50 + w / 2 - 14, w - 14, down - w / 2, 0.8);
+      lit(a + w / 2 - 3, 50, 6, down, 0); if (!b) lit(a, 50 + w / 2, w, 6, 0);
       box(a + w / 2 - 3, 50, 6, down, frame); if (!b) { box(a, 50 + w / 2, w, 6, frame); box(a - 14, 50 + down, w + 28, 9, "#b8b1a4"); }
     } else {
       if (col === 0) pane(72, 74, 112, 104, 2);
       if (col === 1) pane(30, 62, 196, 118, 4);
       if (col === 2) {
-        box(40, 46, 84, 210, frame); box(47, 53, 70, 203, row === 4 ? "#3b2617" : "#7a4d2b"); box(52, 60, 60, 74, "#27343c"); box(80, 60, 4, 74, frame); box(104, 158, 7, 7, "#d8c27a");
+        box(40, 46, 84, 210, frame); box(47, 53, 70, 203, row === 4 ? "#3b2617" : "#7a4d2b"); box(52, 60, 60, 74, "#27343c"); box(80, 60, 4, 74, frame); lit(52, 60, 60, 74, 0.7); lit(80, 60, 4, 74, 0); box(104, 158, 7, 7, "#d8c27a");
         pane(150, 74, 78, 104, 2);
       }
     }
@@ -348,6 +365,7 @@ export const facadePicture = once((): T.CanvasTexture => {
   }
   const t = new T.CanvasTexture(g.canvas);
   t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+  const light = new T.CanvasTexture(glow.canvas); light.anisotropy = 4; light.userData.shared = true; t.userData.glass = light;
   return t;
 });
 

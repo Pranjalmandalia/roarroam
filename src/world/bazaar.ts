@@ -1,5 +1,6 @@
 import * as T from "three";
 import { Cells, type Cell } from "./cells";
+import { glow, shine, type Lamps } from "./lamps";
 import { snow } from "./snow";
 import { detail } from "./ground";
 import { random, type BazaarFile } from "../data";
@@ -56,23 +57,26 @@ export class Bazaar {
   private readonly parked: Cells;
   private readonly lines: Cells;
 
-  constructor(file: BazaarFile) {
+  constructor(file: BazaarFile, private readonly lamps?: Lamps) {
     const paint = snow.cover(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: T.DoubleSide }), { from: 0.75, to: 0.95 });
-    const goods = new T.MeshStandardMaterial({ vertexColors: true, map: goodsPicture(), roughness: 0.75 });
+    const goods = new T.MeshStandardMaterial({ vertexColors: true, map: goodsPicture(), emissiveMap: goodsPicture(), roughness: 0.75 });
+    goods.emissive = glow.goods;
     this.shops = new Cells(squares(file.shops).map(([e, n, list]): Cell => {
       const shop = this.shop.bind(this);
       return { e: e + CELL / 2, n: n + CELL / 2, *build() {
-        const solid = new Heap(), stock = new Heap(), holder = new T.Group();
+        const solid = new Heap(), stock = new Heap(), bulbs: number[] = [], holder = new T.Group();
         holder.position.set(e, 0, -n);
-        for (const s of list) { shop(s, s.e - e, s.n - n, solid, stock, holder); yield; }
+        for (const s of list) { shop(s, s.e - e, s.n - n, solid, stock, bulbs, holder); yield; }
         holder.add(solid.mesh(paint, !detail.light)); yield;
         holder.add(stock.mesh(goods, false));
+        if (bulbs.length) holder.add(shine(bulbs, true));
+        const lit = lamps?.before(list); if (lit?.length) holder.add(lamps!.patches(lit, { e, n }));
         return holder;
       } };
     }), (o) => o.traverse((m) => {
-      if (!(m instanceof T.Mesh)) return;
+      if (!(m instanceof T.Mesh || m instanceof T.Points)) return;
       m.geometry.dispose();
-      if (m.material !== paint && m.material !== goods) { m.material.map.dispose(); m.material.dispose(); }      // its name board
+      if (m.name === "board") { m.material.map.dispose(); m.material.dispose(); }      // its name board
     }));
     this.parked = new Cells(squares(file.vehicles).map(([e, n, list]): Cell => ({ e: e + CELL / 2, n: n + CELL / 2, build: () => this.vehicles(list) })), (o) => { for (const m of o.children as T.InstancedMesh[]) m.dispose(); });
     const pole = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), wire = new T.LineBasicMaterial({ color: 0x202326, transparent: true, opacity: 0.75 });
@@ -88,7 +92,7 @@ export class Bazaar {
     return this.parked.update(e, n, reach, hurry) && this.shops.update(e, n, reach, hurry);
   }
 
-  private shop(s: Shop, x: number, y: number, solid: Heap, stock: Heap, holder: T.Group) {
+  private shop(s: Shop, x: number, y: number, solid: Heap, stock: Heap, bulbs: number[], holder: T.Group) {
     const r = random(Math.round(s.e * 13 + s.n * 7)), stall = s.depth > 0;
     const place = new T.Matrix4().makeRotationY(Math.PI - s.yaw).setPosition(x, s.h, -y);      // local +z faces the road
     const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
@@ -120,6 +124,7 @@ export class Bazaar {
         continue;
       }
       put(solid, PLANE, [a, high / 2, back - 0.02], [bay, high, 1], 0x17140f);
+      bulbs.push(...new T.Vector3(a, high - 0.3, stall ? -0.3 : 0.42).applyMatrix4(place).toArray());
       const tone = food ? 0.7 : 1;
       put(stock, PLANE, [a, high * 0.47, back], [bay - 0.2, high * 0.86, 1], new T.Color(tone, tone, tone * 0.95), [0, 0, 0], [Math.floor(r() * 4) / 4, food ? 0 : 0.5, 0.25 * Math.min(1, bay / 2.9), 0.5]);
       put(solid, BOX, [a, 0.42, stall ? -0.25 : 0.55], [bay * 0.55, 0.84, 0.45], pick([0x7a5a3c, 0xb8b2a4, 0x3f6f8f]));          // counter
@@ -134,7 +139,8 @@ export class Bazaar {
     const top = high + (stall ? 0.42 : 0.3), tall = 0.62, out = stall ? 0.62 : 0.3;
     if (s.name) {
       const board = boardPicture(s.name), wide = Math.min(w, 4.8);
-      const face = new T.Mesh(new T.PlaneGeometry(wide, 0.85), new T.MeshStandardMaterial({ map: board, roughness: 0.6 }));
+      const face = new T.Mesh(new T.PlaneGeometry(wide, 0.85), new T.MeshStandardMaterial({ map: board, emissiveMap: board, roughness: 0.6 }));
+      face.name = "board"; face.material.emissive = glow.board;
       face.applyMatrix4(new T.Matrix4().makeTranslation(0, top + 0.12, out + 0.05).premultiply(place));
       holder.add(face);
       put(solid, BOX, [0, top + 0.12, out], [wide + 0.08, 0.92, 0.07], 0x4a4a48);
@@ -197,6 +203,7 @@ export class Bazaar {
   private *wires(all: BazaarFile["poles"], mine: number[], pole: T.Material, wire: T.Material): Generator<void, T.Object3D> {
     const n = all.length, heap = new Heap(), m = new T.Matrix4(), at: number[] = [], holder = new T.Group();
     const { e: oe, n: on } = all[mine[0]], q = new T.Quaternion(), none = new T.Vector3(1, 1, 1);
+    const lit: NonNullable<ReturnType<Lamps["on"]>>[] = [];
     for (const i of mine) {
       const p = all[i], a = all[Math.min(n - 1, i + 1)], b = all[Math.max(0, i - 1)], yaw = Math.atan2(a.e - b.e, a.n - b.n);
       const x = p.e - oe, z = -(p.n - on), arm = new T.Vector3(Math.cos(yaw), 0, Math.sin(yaw));
@@ -204,6 +211,12 @@ export class Bazaar {
       q.setFromEuler(new T.Euler(0, -yaw, 0));
       heap.add(BOX, m.compose(new T.Vector3(x, p.h + 7.7, z), q, new T.Vector3(1.5, 0.08, 0.08)), 0x70757a);
       if (i % 6 === 3) heap.add(BOX, m.compose(new T.Vector3(x, p.h + 5.6, z), q, new T.Vector3(0.8, 0.95, 0.6)), 0x6f7d78);
+      const lamp = this.lamps?.on(p, i);
+      if (lamp) {
+        lit.push(lamp); q.setFromEuler(new T.Euler(0.12, Math.PI - lamp.yaw, 0, "YXZ"));
+        heap.add(BOX, m.compose(new T.Vector3((x + lamp.e - oe) / 2, lamp.h, (z - lamp.n + on) / 2), q, new T.Vector3(0.05, 0.05, lamp.arm)), 0x70757a);
+        heap.add(BOX, m.compose(new T.Vector3(lamp.e - oe, lamp.h + 0.02, on - lamp.n), q, new T.Vector3(0.2, 0.08, 0.5)), 0xc9ccce); q.setFromEuler(new T.Euler(0, -yaw, 0));
+      }
       for (const d of [-0.65, 0, 0.65]) {
         heap.add(TUBE, m.compose(new T.Vector3(x + arm.x * d, p.h + 7.82, z + arm.z * d), q, new T.Vector3(0.07, 0.18, 0.07)), 0x7a3b2a);
         const next = all[i + 1];
@@ -217,6 +230,7 @@ export class Bazaar {
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(at, 3));
     holder.position.set(oe, 0, -on); holder.add(heap.mesh(pole), new T.LineSegments(g, wire));
+    if (lit.length) holder.add(shine(lit.flatMap((l) => [l.e - oe, l.h - 0.06, on - l.n])), this.lamps!.patches(lit, { e: oe, n: on }));
     return holder;
   }
 }

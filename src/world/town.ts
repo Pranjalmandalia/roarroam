@@ -6,6 +6,7 @@ import { Cells, type Cell } from "./cells";
 import { detail, type Ground } from "./ground";
 import { house, Kit } from "./house";
 import { landmark } from "./landmarks";
+import { dusk } from "./sky";
 import type { Route } from "./route";
 import type { Streets } from "./streets";
 import { facadePicture, railPicture, slatePicture, tilePicture, tinPicture } from "./textures";
@@ -26,6 +27,17 @@ export class Town {
   constructor(town: TownFile, file: StreetsFile, streets: Streets, private readonly ground: Ground, noise: T.Texture, features: Features, shops: BazaarFile["shops"]) {
     const white = (m: T.MeshStandardMaterial) => snow.cover(m, { up: "abs(normalize(vSnowUp).y)" });
     const wall = new T.MeshStandardMaterial({ map: facadePicture(), vertexColors: true, roughness: 0.9 });
+    // Windows light up one room after another as it gets dark. The shader reads a second picture, of the glass alone, and only then.
+    wall.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, { uGlass: { value: facadePicture().userData.glass }, uDark: dusk });
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float room; varying float vRoom;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRoom = room;");
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vRoom; uniform sampler2D uGlass; uniform float uDark;")
+        .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+          if (uDark > .05) {
+            float home = smoothstep(vRoom, vRoom + .03, uDark * .55), warm = fract(vRoom * 57.3);
+            totalEmissiveRadiance += home * texture2D(uGlass, vMapUv).r * mix(vec3(1., .43, .13), vec3(1., .72, .42), warm) * (.45 + .75 * fract(vRoom * 131.7)) * (1. + min(length(vViewPosition) / 250., 1.5));
+          }`);
+    };
     const tin = white(new T.MeshStandardMaterial({ map: tinPicture(), vertexColors: true, roughness: 0.5, metalness: 0.2, side: T.DoubleSide }));
     const slate = white(new T.MeshStandardMaterial({ map: slatePicture(), vertexColors: true, roughness: 0.95, side: T.DoubleSide }));
     const tile = new T.MeshStandardMaterial({ map: tilePicture(), vertexColors: true, roughness: 0.9, side: T.DoubleSide });

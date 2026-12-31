@@ -1,4 +1,5 @@
 import * as T from "three";
+import { shine } from "./lamps";
 import type { TownFile } from "../data";
 import { BALL, BOX, TUBE } from "./bazaar";
 import { courthouse, fort, museum, foresthut, railing, trackgate } from "./fort";
@@ -11,6 +12,8 @@ type Paint = T.ColorRepresentation;
 
 /** Builds one famous building in its own space: x along the mapped footprint, y up from the ground, z to the south side of it. */
 export class Mason extends Kit {
+  /** Lamps that shine when it is dark: x, y and z of each, one after another. */
+  readonly lights: number[] = [];
   private readonly m = new T.Matrix4(); private readonly q = new T.Quaternion(); private readonly e = new T.Euler();
   box(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Paint) { this.solid.add(BOX, this.m.makeScale(sx, sy, sz).setPosition(x, y, z), c); }
   /** Any simple shape, turned and stretched. */
@@ -273,7 +276,7 @@ function square(k: Mason, m: Mark) {
   for (const at of m.lamps ?? []) {
     const [x, y, z] = local(at);
     k.put(TUBE, [x, y + 2, z], [0.13, 4.6, 0.13], IRON); k.put(TUBE, [x, y + 0.2, z], [0.34, 1.6, 0.34], IRON); k.box(x, y + 4.1, z, 1.7, 0.07, 0.07, IRON); k.put(CONE, [x, y + 4.5, z], [0.1, 0.6, 0.1], IRON);
-    for (const q of [-0.8, 0.8]) { k.put(TUBE, [x + q, y + 3.65, z], [0.36, 0.5, 0.36], 0xfdf3d0); k.put(CONE, [x + q, y + 4, z], [0.26, 0.26, 0.26], IRON); k.put(TUBE, [x + q, y + 3.37, z], [0.2, 0.08, 0.2], IRON); }
+    for (const q of [-0.8, 0.8]) { k.lights.push(x + q, y + 3.65, z); k.put(TUBE, [x + q, y + 3.65, z], [0.36, 0.5, 0.36], 0xfdf3d0); k.put(CONE, [x + q, y + 4, z], [0.26, 0.26, 0.26], IRON); k.put(TUBE, [x + q, y + 3.37, z], [0.2, 0.08, 0.2], IRON); }
   }
   if (!m.flag) return;
   const [x, y, z] = local(m.flag);
@@ -289,7 +292,7 @@ export function landmark(m: Mark, dress: (k: Kit) => T.Object3D[]): T.Object3D |
   const plan = PLANS[m.kind];
   if (!plan) return undefined;
   const k = new Mason(), o = new T.Group();
-  plan.build(k, m); o.add(...dress(k));
+  plan.build(k, m); o.add(...dress(k)); if (k.lights.length) o.add(shine(k.lights));
   o.position.set(m.e, m.h, -m.n); o.rotation.y = plan.turn ?? m.angle ?? 0;
   return o;
 }

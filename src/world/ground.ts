@@ -31,6 +31,8 @@ const NONE = new T.DataTexture(new Uint8Array(4), 1, 1);
 NONE.needsUpdate = true;
 /** The picture of loose stones, for every material that shows some. Here from the first place that loads. */
 export const stones = { value: NONE as T.Texture };
+/** The picture of solid rock, likewise. */
+export const crag = { value: NONE as T.Texture };
 
 /** Streams 512 m terrain tiles around the rider, with one coarse grid for the distant mountains. */
 export class Ground {
@@ -86,7 +88,7 @@ export class Ground {
       tiled("scree.jpg", T.RepeatWrapping, true), tiled("scree-shape.jpg", T.RepeatWrapping)]);
     surfaces.catch(() => { surfaces = undefined; });
     const [[rock, shape, turf, scree, screeShape], relief] = await Promise.all([surfaces, tiled("relief.jpg", T.MirroredRepeatWrapping, false, files.blob)]);
-    stones.value = scree;
+    stones.value = scree; crag.value = rock;
     this.pictures = { rock, shape, turf, scree, screeShape, relief };
     const [index, box, cover, near, far, { borders }, own] = await Promise.all([
       files.json<{ tiles: TileInfo[] }>("terrain/index.json"), files.json<GroundFile>("ground.json"), files.binary("cover.bin"),

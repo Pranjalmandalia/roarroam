@@ -1,4 +1,6 @@
 import * as T from "three";
+import type { Air } from "../world/sky";
+import { surface, type Grain } from "./surface";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
@@ -88,6 +90,12 @@ export function rod(a: P, b: P, r: number, end = r, round = 12): T.BufferGeometr
   return new T.CylinderGeometry(end, r, l, round).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize())).translate(...u.addScaledVector(d, l / 2).toArray());
 }
 
+/** A run of chain from one point to another, a link at a time: every second one sits outside its neighbours. */
+export function links(a: P, b: P, pitch = 0.0145): T.BufferGeometry {
+  const from = new T.Vector3(...a), way = new T.Vector3(...b).sub(from), n = Math.round(way.length() / pitch), turn = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), way.clone().normalize());
+  return mergeGeometries(Array.from({ length: n }, (_, i) => new T.BoxGeometry(i % 2 ? 0.0165 : 0.011, i % 2 ? 0.0135 : 0.011, pitch * 1.12).applyQuaternion(turn).translate(...from.clone().addScaledVector(way, (i + 0.5) / n).toArray())));
+}
+
 const OFF = new T.Vector3();
 /** Collects parts, then makes one mesh for each material, so a detailed bike is still quick to draw. */
 export class Bench {
@@ -109,26 +117,72 @@ export class Bench {
 }
 
 /** What paint and metal reflect: a bright sky, a horizon and dark ground. */
-export function skylit(renderer: T.WebGLRenderer): T.Texture {
+export function skylit(renderer: T.WebGLRenderer, { shine: [low, top], flare, sun, dark }: Air): T.Texture {
   const scene = new T.Scene(), maker = new T.PMREMGenerator(renderer);
-  scene.add(new T.Mesh(new T.SphereGeometry(10, 32, 24), new T.ShaderMaterial({ side: T.BackSide,
+  scene.add(new T.Mesh(new T.SphereGeometry(10, 32, 24), new T.ShaderMaterial({ side: T.BackSide, uniforms: { uLow: { value: low }, uTop: { value: top }, uSpot: { value: flare.clone().lerp(new T.Color(1, 1, 1), 1 - dark).multiplyScalar(7 * (1 - dark)) }, uSun: { value: dark ? sun : new T.Vector3(0.5, 0.7, 0.3).normalize() } },
     vertexShader: "varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-    fragmentShader: "varying vec3 d; void main() { vec3 n = normalize(d); vec3 c = mix(vec3(.75, .85, .95), vec3(.16, .34, .68), smoothstep(0., .7, n.y)); c = mix(vec3(.10, .10, .07), c, smoothstep(-.06, .04, n.y)); gl_FragColor = vec4(c + 7. * pow(max(0., dot(n, normalize(vec3(.5, .7, .3)))), 180.), 1.); }" })));
+    fragmentShader: "varying vec3 d; uniform vec3 uLow, uTop, uSpot, uSun;" + `
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
+      float rough(vec2 p) { return soft(p) * .5 + soft(p * 2.1 + 7.) * .3 + soft(p * 4.7 + 3.) * .2; }
+      void main() { vec3 n = normalize(d); vec3 c = mix(uLow, uTop, smoothstep(0., .7, n.y));
+        c = mix(c, uLow * 1.15 + .05 * uTop, .75 * smoothstep(.46, .66, rough(n.xz / (abs(n.y) + .22) * 1.5)) * smoothstep(.02, .25, n.y));
+        float ridge = .05 + .17 * rough(vec2(atan(n.x, n.z) * 2.5, 1.)) + .02 * soft(vec2(atan(n.x, n.z) * 40., 4.));
+        c = mix(mix(uLow * vec3(.16, .2, .13), uLow * vec3(.24, .3, .32), smoothstep(0., ridge, n.y)), c, smoothstep(ridge - .012, ridge + .012, n.y));
+        c = mix(uLow * vec3(.2, .18, .15) * (.6 + .6 * rough(n.xz / (abs(n.y) + .1) * 2.)), c, smoothstep(-.03, .0, n.y)); ` + " gl_FragColor = vec4(c + uSpot * pow(max(0., dot(n, uSun)), 180.), 1.); }" })));
   const { texture } = maker.fromScene(scene, 0.01);
   maker.dispose();
   return texture;
 }
 
+/** What the lamps of a bike do now. side: the indicators that are bright, -1 for left. */
+export interface Lamps { head: boolean; brake: boolean; side: number; dark: number }
+
 /** The finishes shared by bikes, helmets and riders. */
 export class Finishes {
   private readonly all = new Set<T.MeshStandardMaterial>();
   private share = 1;
-  constructor(private readonly sky: T.Texture) {}
-  make(color: number, roughness: number, metalness = 0, more: T.MeshStandardMaterialParameters = {}) {
+  /** The lamps, each with its brightness by day, and which sides of the indicators are lit. */
+  private readonly heads = new Map<T.MeshStandardMaterial, number>();
+  private readonly tails = new Map<T.MeshStandardMaterial, number>();
+  private readonly sides = { value: new T.Vector2() };
+  constructor(private sky: T.Texture) {}
+  /** grain: what it is made of, or else guessed from how it shines. */
+  make(color: number, roughness: number, metalness = 0, more: T.MeshStandardMaterialParameters = {}, grain?: Grain) {
     const m = new T.MeshStandardMaterial({ color, roughness, metalness, envMap: this.sky, envMapIntensity: 0.9 * this.share, ...more });
+    surface(m, grain ?? (more.map || more.emissive !== undefined || more.transparent || roughness < 0.14 ? "plain" : metalness > 0.55 ? "metal" : roughness > 0.7 ? "matt" : roughness <= 0.3 ? "paint" : "cast"));
     this.all.add(m); m.addEventListener("dispose", () => this.all.delete(m));
     return m;
   }
+  /** White light at the front. */
+  head() { const m = this.make(0xffffff, 0.3, 0, { emissive: 0xfff0d0, emissiveIntensity: 1.1 }); this.heads.set(m, 1.1); return m; }
+  /** Red at the back. glow: brightness of the lens by day, with nobody braking. */
+  tail(color: number, roughness: number, metalness: number, emissive: number, glow = 1) { const m = this.make(color, roughness, metalness, { emissive, emissiveIntensity: glow }); this.tails.set(m, glow); return m; }
+  /** Indicator glass. One mesh holds all of them, so the shader tells left from right. */
+  blinker(color: number, roughness: number, metalness: number, emissive: number) {
+    const m = this.make(color, roughness, metalness, { emissive });
+    m.onBeforeCompile = (s) => {
+      s.uniforms.uSides = this.sides;
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying float vAcross;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvAcross = position.x;");
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vAcross; uniform vec2 uSides;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(2.2, .55, 0.) * (vAcross < 0. ? uSides.x : uSides.y);");
+    };
+    m.customProgramCacheKey = () => "blinker";
+    return m;
+  }
+  /** Set every lamp. dark: how far they outshine the day. */
+  light({ head, brake, side, dark }: Lamps) {
+    for (const [m, glow] of this.heads) m.emissiveIntensity = head ? glow * (1 + 3 * dark) : 0.12;
+    for (const [m, glow] of this.tails) m.emissiveIntensity = glow * (brake ? 9 : 1 + 2 * dark);
+    this.sides.value.set(side < 0 ? 1 : 0, side > 0 ? 1 : 0);
+  }
+  /** Where a kind of lamp sits in a group, or nothing if the group has none. */
+  find(kind: "heads" | "tails", group: T.Object3D): T.Box3 | undefined {
+    const box = new T.Box3();
+    for (const o of group.children) if (o instanceof T.Mesh && this[kind].has(o.material)) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox); }
+    return box.isEmpty() ? undefined : box;
+  }
+  /** Something else to reflect. */
+  under(sky: T.Texture) { if (sky === this.sky) return; this.sky = sky; for (const m of this.all) m.envMap = sky; }
   /** Less to reflect inside a tunnel. */
   dim(share: number) { if (share === this.share) return; this.share = share; for (const m of this.all) m.envMapIntensity = 0.9 * share; }
 }
@@ -148,8 +202,10 @@ export function lettering(text: string, ink: string, back: string, w = 256, h = 
 export function tread(): T.Texture {
   const c = document.createElement("canvas"), g = c.getContext("2d")!;
   c.width = 64; c.height = 256;                                // round the wheel, across the tyre
-  g.fillStyle = "#1b1b1c"; g.fillRect(0, 0, 64, 256); g.strokeStyle = "#060606"; g.lineWidth = 7; g.lineCap = "round";
-  for (const [x, y0, y1] of [[8, 118, 78], [40, 138, 178]]) { g.beginPath(); g.moveTo(x, y0); g.lineTo(x + 18, y1); g.stroke(); }
+  g.fillStyle = "#1b1b1c"; g.fillRect(0, 0, 64, 256); g.lineCap = "round";
+  g.strokeStyle = "#101011"; g.lineWidth = 1.5; for (const y of [22, 30, 38, 218, 226, 234]) { g.beginPath(); g.moveTo(0, y); g.lineTo(64, y); g.stroke(); }      // rings on the side walls
+  g.strokeStyle = "#030303"; g.lineWidth = 6; for (const y of [122, 134]) { g.lineWidth = 2; g.beginPath(); g.moveTo(0, y); g.lineTo(64, y); g.stroke(); } g.lineWidth = 6;
+  for (const [x, y0, y1] of [[4, 114, 72], [36, 142, 184], [30, 92, 66], [62, 164, 190], [-2, 164, 190]]) { g.beginPath(); g.moveTo(x, y0); g.lineTo(x + 18, y1); g.stroke(); }
   const t = new T.CanvasTexture(c); t.wrapS = T.RepeatWrapping; t.repeat.x = 18; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }

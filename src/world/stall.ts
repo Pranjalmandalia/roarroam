@@ -1,4 +1,6 @@
 import * as T from "three";
+import { glow, shine } from "./lamps";
+import { air } from "./sky";
 import type { Stop } from "./stops";
 import { menuPicture, once } from "./textures";
 
@@ -12,6 +14,7 @@ const puff = once(() => {
 });
 
 export const BITES = 6;
+const WARM = new T.Color(1, 0.75, 0.45);
 type Put = (g: T.BufferGeometry, m: T.Material, x: number, y: number, z: number, parent?: T.Object3D) => T.Mesh;
 type Paint = (color: number, roughness?: number, metalness?: number) => T.MeshStandardMaterial;
 
@@ -25,6 +28,8 @@ export class Stall {
   private readonly pieces: T.Object3D[] = [];
   private readonly fork = new T.Group();
   private readonly steam: T.Sprite[] = [];
+  /** What the bulb of the stall shines on. */
+  private readonly lit: T.MeshStandardMaterial[] = [];
   private lift = 0;
 
   constructor({ way, at, left, name, dish, e, n, h }: Stop) {
@@ -33,7 +38,7 @@ export class Stall {
     this.group.rotation.y = Math.atan2(q.tn, q.te) + (left ? 0 : Math.PI);      // local +z faces the road
     this.group.updateMatrixWorld();
 
-    const mat = (color: number, roughness = 0.8, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness });
+    const mat = (color: number, roughness = 0.8, metalness = 0) => { const m = new T.MeshStandardMaterial({ color, roughness, metalness, emissive: new T.Color(color).multiply(WARM), emissiveIntensity: 0 }); this.lit.push(m); return m; };
     const wood = mat(0x7a5434), steel = mat(0xc4c8ca, 0.3, 0.7), blue = mat(0x2360a5), yellow = mat(0xe3b21f), dark = mat(0x23201d), red = mat(0xb5232a);
     const put = (g: T.BufferGeometry, m: T.Material, x: number, y: number, z: number, parent: T.Object3D = this.group) => {
       const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o;
@@ -46,10 +51,12 @@ export class Stall {
     for (const x of [-2.4, 0.9]) for (const z of [-1.7, 0.35]) put(can(0.035, 2.5, 8), steel, x, 1.25, z);
     for (let i = 0; i < 8; i++) { const c = put(box(0.425, 0.03, 2.5), i % 2 ? yellow : blue, -2.24 + i * 0.425, 2.52, -0.65); c.rotation.x = 0.1; }
     const board = new T.Mesh(new T.PlaneGeometry(3, 0.62), new T.MeshStandardMaterial({ map: menuPicture([name], 768, 160, "#b5232a", "#ffe9a8"), roughness: 0.7 }));
-    board.position.set(-0.75, 2.62, 0.62); this.group.add(board);
+    board.position.set(-0.75, 2.62, 0.62); board.material.emissiveMap = board.material.map; board.material.emissive = glow.board; this.group.add(board);
     const slate = new T.Mesh(new T.PlaneGeometry(0.7, 0.95), new T.MeshStandardMaterial({ map: menuPicture(["TODAY", ...dish.menu], 384, 520, "#22302b", "#f1efe4"), roughness: 0.9 }));
-    slate.position.set(1.25, 0.62, 0.55); slate.rotation.x = -0.16; this.group.add(slate);
+    slate.material.emissiveMap = slate.material.map; slate.material.emissive = glow.board; slate.position.set(1.25, 0.62, 0.55); slate.rotation.x = -0.16; this.group.add(slate);
     put(box(0.76, 1.02, 0.03), wood, 1.25, 0.62, 0.525).rotation.x = -0.16;
+
+    put(can(0.05, 0.12, 8), steel, -0.75, 2.3, -0.3); this.group.add(shine([-0.75, 2.2, -0.3], true));
 
     // Kitchen counter: stove, big pot, kettle, plates, packets.
     put(box(3, 0.86, 0.6), blue, -0.75, 0.43, -0.95); put(box(3.1, 0.05, 0.7), wood, -0.75, 0.88, -0.95);
@@ -82,7 +89,7 @@ export class Stall {
       const s = new T.Sprite(new T.SpriteMaterial({ map: puff(), transparent: true, depthWrite: false, opacity: 0 }));
       s.userData.from = i < 10 ? new T.Vector3(2.58, 0.85, -0.18) : new T.Vector3(-1.6, 1.25, -0.95);
       s.userData.size = i < 10 ? 0.09 : 0.3;
-      this.steam.push(s); this.group.add(s);
+      s.material.color = air.mist; this.steam.push(s); this.group.add(s);
     }
     const spot = (o: { e: number; n: number; h: number }, x: number, y: number, z: number) => { const v = this.group.localToWorld(new T.Vector3(x, y, z)); o.e = v.x; o.n = -v.z; o.h = v.y; };
     spot(this.eye, 1.98, 1.3, 0.02); spot(this.plate, 2.66, 0.86, -0.17);
@@ -149,6 +156,7 @@ export class Stall {
   }
 
   update(time: number, dt: number) {
+    for (const m of this.lit) m.emissiveIntensity = glow.stall;
     this.lift = Math.max(0, this.lift - dt * 1.3);
     const up = Math.sin(this.lift * Math.PI);
     this.fork.position.set(0.02 - up * 0.10, 0.085 + up * 0.17, 0.03); this.fork.rotation.set(-0.7 + up * 0.55, 1.25, 0);

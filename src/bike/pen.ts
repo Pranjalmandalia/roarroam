@@ -6,7 +6,9 @@ export interface Reading { speed: number; rpm: number; gear: string; trip: numbe
   /** The riding mode was changed a moment ago. */
   fresh: boolean;
   /** The way to the destination, for screens that can show a map. */
-  guide?: Guide }
+  guide?: Guide;
+  /** The indicator that is bright now, -1 for left. */
+  side: number }
 /** The next turn and the roads around, in metres to the right of the bike and ahead of it. */
 export interface Guide { turn?: number; far: string; onto: string; compass: string; path: Dot[]; roads: Dot[][] }
 /** One bike's instruments, in millimetres from the middle, y down. Back is painted once, live whenever a reading changes. */

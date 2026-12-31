@@ -24,11 +24,11 @@ export class Auto {
   controls(b: Bike, dt: number): Controls {
     const rest = { throttle: 0, front: 0.35, rear: 0.2, steer: 0, lean: 0 };
     // Even out the corners where one road hands over to the next.
-    const p: { e: number; n: number; half: number; earth: boolean }[] = [];
+    const p: { e: number; n: number; half: number; earth: boolean; soft: number }[] = [];
     for (const q of this.nav.path) {
       const last = p[p.length - 1];
       if (last && Math.hypot(q.e - last.e, q.n - last.n) < 1) continue;
-      p.push({ e: q.e, n: q.n, half: q.way.half(q.s), earth: q.way.dirt(q.s) > 0.3 });
+      p.push({ e: q.e, n: q.n, half: q.way.half(q.s), earth: q.way.dirt(q.s) > 0.3, soft: 1 - 0.3 * q.way.slabs(q.s) });
       if (p.length > AHEAD + b.speed * FASTER) break;
     }
     if (p.length < 3) return rest;
@@ -55,7 +55,7 @@ export class Auto {
     for (let i = 0; i < p.length; i++) {
       const a = Math.max(0, i - 1), c = Math.min(p.length - 1, i + 1), brake = soft ? Math.min(mode.brake, 2) : mode.brake, left = te[a] * tn[c] - tn[a] * te[c] > 0 ? p[i].half * 0.5 - this.shift : 0;      // the left lane is the tight one in a left bend
       const pace = (p[i].earth ? Math.min(mode.bend, 2.4) : mode.bend) / Math.max(bend[i] / Math.max(0.3, 1 - bend[i] * left), 1e-4);
-      safe = Math.min(safe, Math.sqrt((p[i].earth ? Math.min(pace, mode.dirt ** 2) : pace) + 2 * brake * Math.max(0, far[i] - 2 - b.speed * mode.early)));
+      safe = Math.min(safe, Math.sqrt((p[i].earth ? Math.min(pace, (mode.dirt * p[i].soft) ** 2) : pace) + 2 * brake * Math.max(0, far[i] - 2 - b.speed * mode.early)));
     }
     safe = Math.min(safe, Math.sqrt(25 + 2 * mode.brake * far[far.length - 1]));      // never faster than it can slow down in the road it sees
     if (this.nav.left < 120) safe = Math.min(safe, Math.sqrt(2 * 1.2 * Math.max(0, this.nav.left - 3)));      // roll to a stop at the goal
@@ -107,7 +107,7 @@ export class Auto {
     // Leaned right over there is no grip to spare: ease off until the bike stands up again.
     if (Math.abs(lean) > OVER) speed = Math.min(speed, b.speed * Math.sqrt(Math.tan(OVER) / Math.tan(Math.min(1.5, Math.abs(lean)))));
     const miss = speed - b.speed, ease = 1 - Math.exp(-dt * 6);
-    this.throttle += (clamp(miss * 0.3 + (speed > 0.5 ? 0.12 + Math.max(0, b.grade) * 5 : 0), 0, 0.85) - this.throttle) * ease;
+    this.throttle += (clamp(miss * 0.3 + (speed > 0.5 ? 0.12 + Math.max(0, b.climb) * 5 : 0), 0, 0.85) - this.throttle) * ease;
     this.brake += (clamp((-miss - 0.35) * mode.bite + (speed < 0.3 ? 0.15 : 0), 0, 0.9) - this.brake) * (miss < -3 ? 1 : ease);
     return { throttle: this.brake > 0.03 ? 0 : this.throttle, front: this.brake, rear: this.brake * 0.5, steer: 0, lean };
   }

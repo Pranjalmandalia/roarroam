@@ -9,7 +9,7 @@ const G = 9.81;
 /** The longest step, seconds. */
 export const STEP = 1 / 120;
 /** Metres the ground shakes the wheels. */
-const ROUGH = { asphalt: 0.002, concrete: 0.004, paving: 0.006, lane: 0.0045, dirt: 0.042, verge: 0.012 };
+const ROUGH = { asphalt: 0.002, concrete: 0.004, paving: 0.006, lane: 0.0045, dirt: 0.016, verge: 0.012 };
 /** An earth track: how well it holds and how much it drags, in g, and how much more for each m/s. */
 const EARTH = { grip: 0.47, drag: 0.036, slog: 0.007 };
 /** How ground holds, drags and shakes, the first two in g and the last in metres. */
@@ -29,7 +29,7 @@ function along(line: [number, number][], x: number): number {
 }
 
 /** What can be seen of a moving bike. Enough to draw it and its instruments, whoever rides it. */
-export type Motion = Pick<Bike, "speed" | "reverse" | "heading" | "grade" | "cross" | "lean" | "bars" | "front" | "rear" | "nose" | "wheel" | "h" | "gear" | "rpm" | "mode" | "spec">;
+export type Motion = Pick<Bike, "speed" | "reverse" | "heading" | "grade" | "cross" | "lean" | "bars" | "front" | "rear" | "nose" | "wheel" | "spun" | "stand" | "heave" | "h" | "gear" | "rpm" | "mode" | "spec" | "braking">;
 
 /** Real gearing and climb with an automatic gearbox. It leans, dives and squats like a bike, but never stalls, slides or falls. */
 export class Bike {
@@ -49,6 +49,14 @@ export class Bike {
   cross = 0;
   /** The part of the slope that is only ruts and stones. */
   private humps = 0;
+  /** The slope of the road itself. */
+  get climb() { return this.grade - this.humps; }
+  /** How much further than the ground the back wheel has turned, radians, and how much it spins now, 0 to 1. */
+  spun = 0; skid = 0;
+  /** How far the rider has stood up on the pegs for rough ground, 0 to 1, and metres the ground just threw the bike up. */
+  stand = 0; heave = 0;
+  /** Metres the ground lies above a smooth road under each wheel, the same evened out, and the push of a stone on the front wheel. */
+  private readonly under = { front: 0, rear: 0, calm: 0, kick: 0, fresh: true };
   /** What the hands really do: a key is pressed at once, a lever is not. */
   private readonly hand = { throttle: 0, front: 0, rear: 0 };
   private readonly rate = { lean: 0, front: 0, rear: 0 };
@@ -81,7 +89,7 @@ export class Bike {
 
   /** Put the bike in the left lane, facing along the road or back down it. */
   place(s: number, way = this.net.main, back = false) {
-    this.way = way;
+    this.way = way; this.under.fresh = true;
     this.s = clamp(s, Math.min(2, way.length / 2), Math.max(way.length - 2, way.length / 2));
     const q = way.at(this.s), d = back ? -1 : 1;
     this.side = -q.half * 0.5 * d;
@@ -108,6 +116,10 @@ export class Bike {
   }
 
   get turning() { return !!this.swing; }
+  /** The side it swings to while turning round, -1 for left. */
+  get swinging() { return this.swing?.hand ?? 0; }
+  /** Any brake is on, as the back light shows. */
+  get braking() { return Math.max(this.hand.front, this.hand.rear) > 0.06; }
 
   /** Slow down and swing round to ride back the other way, across whichever side has more room. */
   turnBack() {
@@ -174,10 +186,13 @@ export class Bike {
       else if (turning < down && this.gear > 1 && turning * (this.ratio(this.gear - 1) / this.ratio(this.gear)) < up * 0.92) { this.gear--; this.hold = 0.25; }
     }
     const air = Math.exp(-this.h / 8400);                         // thin air: about two thirds at the pass
-    const drive = this.hold > 0.22 ? 0 : Math.min(kg * G * Math.min(handling.launch * this.mode.launch, soil ? soil.grip * 0.92 : 9), (c.throttle * this.mode.power * along(engine.torque, this.rpm) * air * ratio * 0.92) / wheel);
+    const push = this.hold > 0.22 ? 0 : Math.min(kg * G * handling.launch * this.mode.launch, (c.throttle * this.mode.power * along(engine.torque, this.rpm) * air * ratio * 0.92) / wheel), holds = soil ? kg * G * soil.grip * 0.92 : Infinity;
+    // More power than loose ground can take spins the wheel, which then pushes less than one that grips.
+    this.skid += ((soil && this.speed < 14 ? clamp(push / holds - 1, 0, 1) : 0) - this.skid) * this.ease(9);
+    const drive = Math.min(push, holds * (1 - 0.14 * this.skid)); this.spun += this.skid * 16 * dt;
     const engineBrake = v > 0.5 ? (1 - c.throttle) * (14 + this.rpm * 0.0035) * (facts.cc / 398) * ratio * 0.35 : 0;
     // Resistance
-    const drag = 0.5 * 1.225 * air * this.spec.drag * v * v, roll = v > 0.05 ? kg * G * (soil?.drag ?? 0.016) : 0, climb = kg * G * (this.grade - this.humps * 0.7);      // the wheels roll over the humps, they do not climb each one
+    const drag = 0.5 * 1.225 * air * this.spec.drag * v * v, roll = v > 0.05 ? kg * G * (soil?.drag ?? 0.016) : 0, climb = kg * G * (this.climb + clamp(this.humps, -0.3, 0.3) * 0.45);      // tyres and springs swallow half of each stone
     const verge = !soil && Math.abs(this.side) > this.way.half(this.s) - 0.1 ? 1 : 0, grip = soil?.grip ?? (verge ? 0.5 : brakes.both);
     const brake = Math.min(grip * Math.cos(this.lean), c.front * brakes.front + c.rear * brakes.rear) * kg * G;
     let a = (drive - engineBrake - drag - roll - climb - verge * 260 * Math.min(1, v / 4)) / kg;
@@ -206,7 +221,8 @@ export class Bike {
     const ground = this.speed - this.reverse, turned = wrap(this.heading - was - slid) / dt, goes = this.heading - this.slide;
     // The bars point into the bend, but first flick the other way to tip the bike in.
     const bars = ground > 0.5 ? Math.atan((size.base * turned) / Math.max(ground, 1)) - this.rate.lean * 0.05 * clamp(v / 8, 0, 1) : this.steer * 0.4;
-    this.bars += (clamp(bars - this.slide, -0.55, 0.55) - this.bars) * this.ease(14);
+    this.bars += (clamp(bars - this.slide + this.under.kick, -0.55, 0.55) - this.bars) * this.ease(14);
+    this.stand += ((soil && ground > 1.2 && !this.swing ? 1 : 0) - this.stand) * this.ease(3.5);
     this.springs(pull, soil?.rough ?? ROUGH[verge ? "verge" : this.way.style(this.s).surface ?? "asphalt"] + this.way.broken(this.s) * 0.022);
     this.e += Math.sin(goes) * ground * dt;
     this.n += Math.cos(goes) * ground * dt;
@@ -261,28 +277,53 @@ export class Bike {
       rate[end] += (springs.bounce ** 2 * (aim - this[end]) - 2 * springs.damp * springs.bounce * rate[end]) * dt;
       this[end] = clamp(this[end] + rate[end] * dt, -0.35 * springs[end], 0.65 * springs[end]);
     };
-    spring("front", heavy - pull * springs.dive + bump(this.trip) * rough);
-    spring("rear", heavy + pull * springs.squat + bump(this.trip - size.base) * rough);
+    // A wheel that a stone throws up presses its spring first; the bike follows.
+    const { front, rear, calm } = this.under;
+    spring("front", heavy - pull * springs.dive + bump(this.trip) * rough + (front - calm) * 0.45);
+    spring("rear", heavy + pull * springs.squat + bump(this.trip - size.base) * rough + (rear - calm) * 0.45);
   }
 
   /** How steeply the road rises the way the bike points. */
   private slope(road: { grade: number; te: number; tn: number }) { this.grade = road.grade * (Math.sin(this.heading) * road.te + Math.cos(this.heading) * road.tn); }
 
+  /** Metres that a wheel standing here is lifted: a round tyre meets a stone before it is over it. */
+  private lift(way: Route, s: number, side: number, r: number) {
+    let most = -1;
+    for (const x of [0, -0.4, 0.4, -0.75, 0.75]) most = Math.max(most, way.bed(s + x * r, side) - r * (1 - Math.sqrt(1 - x * x)));
+    return most;
+  }
+
+  /** Set both wheels on an earth track. Gives the metres that lifts the bike. */
+  private wheels({ way, s, side }: Footing): number {
+    const { under, spec: { size: { base }, tyres } } = this, loose = way.dirt(s);
+    if (!loose) { this.humps = this.heave = under.front = under.rear = under.calm = under.kick = 0; this.cross -= this.cross * this.ease(12); return 0; }
+    const q = way.at(s), fe = Math.sin(this.heading), fn = Math.cos(this.heading), ds = ((fe * q.te + fn * q.tn) * base) / 2, dx = ((fe * q.tn - fn * q.te) * base) / 2, hand = this.facing(), v = this.speed, was = under.front;
+    under.front = this.lift(way, s + ds, side + dx, tyres.front[0]); under.rear = this.lift(way, s - ds, side - dx, tyres.rear[0]);
+    const mean = (under.front + under.rear) / 2;
+    if (under.fresh) { under.fresh = false; under.calm = mean; }
+    else if (under.front > was) this.speed = Math.max(Math.min(v, 0.6), v - (under.front - was) * 1.7 * clamp(v / 4, 0, 1));      // every knock costs some speed
+    under.calm += (mean - under.calm) * this.ease(4); this.heave = mean - under.calm;
+    this.humps = clamp((under.front - under.rear) / base, -0.4, 0.4); this.grade += this.humps;
+    // A stone under one side of a tyre tips the bike, turns the bars and pushes the front wheel aside, and the next one brings it back.
+    const tilt = (at: number, x: number, w: number) => clamp((way.bed(at, x + w) - way.bed(at, x - w)) / (2 * w), -0.5, 0.5) * hand;
+    under.kick += (tilt(s + ds, side + dx, 0.1) * 0.34 * clamp(v / 3, 0, 1) - under.kick) * this.ease(16);
+    const knock = (Math.atan(tilt(s + ds, side + dx, 0.28) + tilt(s - ds, side - dx, 0.28)) / 2 - this.cross) * this.ease(12);
+    this.cross += knock; this.heading -= knock * Math.min(1, v / 6) * 0.22;
+    return mean;
+  }
+
   /** Sit on the surface. Height is shared between overlapping roads, so there is no step from one to the next. */
   private settle(near: Footing[], on: Footing) {
     this.slope(on.way.at(on.s));
-    this.humps = on.way.dirt(on.s) ? clamp((on.way.relief(on.s + 0.7, on.side) - on.way.relief(on.s - 0.7, on.side)) / 1.4, -0.2, 0.2) * this.facing() : 0; this.grade += this.humps;
-    const { way, s, side } = on, tip = way.dirt(s) ? Math.atan((way.relief(s, side + 0.3) - way.relief(s, side - 0.3)) / 0.6) * this.facing() : 0;
-    const knock = (tip - this.cross) * this.ease(12);
-    this.cross += knock; this.heading -= knock * Math.min(1, this.speed / 6) * 0.22;                    // each knock turns the front wheel a little, and the next one turns it back
+    const lifted = this.wheels(on);
     let sum = 0, height = 0;
     for (const f of near) {
       if (f.inside <= 0 && f !== on) continue;
       const p = f.way.at(f.s), w = Math.max(0.02, f.inside) ** 2, over = Math.max(0, Math.abs(f.side) - p.half);
-      sum += w; height += w * (p.h + 0.03 - 0.05 * Math.min(1, Math.abs(f.side) / p.half) - over * 0.118 + f.way.relief(f.s, f.side));
+      sum += w; height += w * (p.h + 0.03 - 0.05 * Math.min(1, Math.abs(f.side) / p.half) - over * 0.118 + (f === on ? lifted : f.way.relief(f.s, f.side)));
     }
     // Inside a tight hairpin the closest point can leap from one leg to the other; the bike still rises and falls smoothly.
-    const rise = 1.44 * this.dt + (this.speed + this.reverse) * this.dt * 0.3;
+    const rise = 1.44 * this.dt + (this.speed + this.reverse) * this.dt * (lifted ? 1.5 : 0.3);
     this.h += clamp(height / sum - this.h, -rise, rise);
     this.wheel += ((this.speed - this.reverse) * this.dt) / this.spec.tyres.rear[0];
   }

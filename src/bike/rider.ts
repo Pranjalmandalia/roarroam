@@ -31,7 +31,7 @@ export function clothe(spec: Spec, make: Finishes, to: { torso: T.Object3D; arms
   const { shoulder: [wide, sy, sz], hip: [hx, hy, hz] } = spec.stance, body = BODIES[wear.body], sx = wide * body.shoulders;
   const dye = JACKETS[wear.jacket][1], light = new T.Color(dye).getHSL({ h: 0, s: 0, l: 0 }).l;
   const coat = make.make(dye, 0.8), pad = make.make(0x15181b, 0.6), trim = make.make(light < 0.09 ? 0x3a4046 : new T.Color(dye).multiplyScalar(0.45).getHex(), 0.7), stripe = make.make(0xd6d2c4, 0.45), metal = make.make(0x8d9194, 0.3, 0.8), steel = make.make(0x2f3539, 0.5);
-  const cloth = make.make(TROUSERS[wear.trousers][1], 0.95), hide = make.make(LEATHERS[wear.leather][1], 0.55), sole = make.make(0x0d0d0d, 0.95), hair = make.make(0x1d120c, 0.45), shine = make.make(0x3a2316, 0.4);
+  const cloth = make.make(TROUSERS[wear.trousers][1], 0.95), hide = make.make(LEATHERS[wear.leather][1], 0.55, 0, {}, "hide"), sole = make.make(0x0d0d0d, 0.95), hair = make.make(0x1d120c, 0.45), shine = make.make(0x3a2316, 0.4);
   const trunk = new Bench(), tilt = -Math.atan2(hz - sz, sy - hy), { shoulders: S, chest: C, waist: W, hips: H, bust: B } = body;
   // From the hip up: each cut is [height, middle forward, half width, front, back, squareness]
   const seat: Cut[] = [[-0.13, 0.01, 0.1 * H, 0.07, 0.09, 2.15], [-0.08, 0, 0.16 * H, 0.102, 0.128, 2.2], [0, 0, 0.162 * H, 0.106, 0.122, 2.2], [0.035, 0, 0.14 * W, 0.085, 0.09, 2.15]];

@@ -8,6 +8,8 @@ import { Ground } from "./ground";
 import { Road } from "./road";
 import { Route } from "./route";
 import { Scenery } from "./scenery";
+import { Lamps, lamplight } from "./lamps";
+import { air } from "./sky";
 import { snow } from "./snow";
 import { Stops } from "./stops";
 import { Streets } from "./streets";
@@ -27,7 +29,7 @@ export class World {
   private constructor(private readonly pack: Pack, noise: T.DataTexture, readonly route: Route, readonly ground: Ground, readonly streets: Streets, readonly stops: Stops, readonly views: Views,
     readonly tunnels: Tunnels, private readonly scenery: Scenery, readonly cliffs: Cliffs, private readonly houses: Town, private readonly stalls: Bazaar[]) {
     const { signs, fun } = pack;
-    this.road = new Road(route, [...signs, ...fun.signs].filter((s) => s.street === undefined), noise);
+    this.road = new Road(route, [...signs, ...fun.signs].filter((s) => s.street === undefined), noise, undefined, undefined, (e, n, any) => (!any && streets.clearance(e, n) < 0.4 ? undefined : ground.height(e, n)));
     this.outdoors = [ground, scenery, cliffs, this.houses, ...this.stalls].map((p) => p.group);
     this.group.add(...this.outdoors, ...[this.road, streets, stops, tunnels].map((p) => p.group));
   }
@@ -48,8 +50,8 @@ export class World {
     await pause();
     const houses = new Town(town, lanes, streets, ground, noise, features, bazaar.shops);
     await pause();
-    const stalls: Bazaar[] = [];
-    for (const place of [bazaar, town]) { stalls.push(new Bazaar(place)); await pause(); }
+    const stalls: Bazaar[] = [], lamps = new Lamps(streets, [...town.houses.map((h): [number, number] => [h.e, h.n]), ...features.buildings.map(([e, n]): [number, number] => [e, n])]);
+    for (const place of [bazaar, town]) { stalls.push(new Bazaar(place, lamps)); await pause(); }
     return new World(pack, noise, route, ground, streets, stops, new Views(streets.ways, pack.views), tunnels, scenery, cliffs, houses, stalls);
   }
 
@@ -63,7 +65,7 @@ export class World {
   /** Give the memory back. Shapes and pictures that places share find their way to the graphics chip again by themselves. */
   dispose() {
     this.group.removeFromParent(); this.ground.dispose(); this.road.dispose(); this.streets.dispose(); snow.melt(this.pack.region);
-    this.group.traverse((o) => { if (!(o instanceof T.Mesh)) return; o.geometry.dispose(); if (o instanceof T.InstancedMesh) o.dispose(); for (const m of [o.material].flat() as T.Material[]) discard(m); });
+    this.group.traverse((o) => { if (o instanceof T.Points || o instanceof T.Line) o.geometry.dispose(); if (!(o instanceof T.Mesh)) return; o.geometry.dispose(); if (o instanceof T.InstancedMesh) o.dispose(); for (const m of [o.material].flat() as T.Material[]) discard(m); });
   }
 
   /** Make room for the place next door, or without one show the land up to the edge. far: draw the distant mountains. */
@@ -78,7 +80,7 @@ export class World {
    */
   update(eye: Spot, rider: Spot, mark: number, depth: number, camera: T.Vector3, now: number, dt: number, hurry: boolean): boolean {
     for (const o of this.outdoors) o.visible = !Tunnels.hides(depth);
-    this.tunnels.update(eye.e, eye.n, depth > 0);
+    this.tunnels.update(eye.e, eye.n, depth > 0); lamplight(air.dark);
     let ready = this.ground.update(rider.e, rider.n);
     this.road.update(mark); this.streets.update(rider.e, rider.n); ready = this.houses.update(now / 1000, eye.e, eye.n, hurry) && ready;
     for (const b of this.stalls) ready = b.update(eye.e, eye.n, hurry) && ready;

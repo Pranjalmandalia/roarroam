@@ -1,5 +1,5 @@
 import { clamp, type RouteFile, type Style } from "../data";
-import { relief, share } from "./dirt";
+import { dome, PLOT, relief, share, stone, terrace, type Rock } from "./dirt";
 
 export interface Spot { e: number; n: number; h: number; te: number; tn: number; grade: number; half: number }
 
@@ -74,7 +74,32 @@ export class Route {
   /** How much of a track here is bare, broken rock, 0 to 1. */
   slabs(s: number): number { let most = 0; for (const [a, b] of this.style(s).slabs ?? []) most = Math.max(most, share(s, a * 1000, b * 1000)); return most; }
   /** Metres that ruts and mounds lift the road here, side metres right of its middle. */
-  relief(s: number, side: number): number { const d = this.dirt(s); return d && d * relief(s, side, this.half(s), this.slabs(s)); }
+  relief(s: number, side: number): number {
+    const d = this.dirt(s); if (!d) return 0;
+    const half = this.half(s), slabs = this.slabs(s);
+    return d * (relief(s, side, half, slabs) + terrace(s, slabs) * clamp((1.35 - Math.abs(side) / half) / 0.35, 0, 1));
+  }
+  private readonly rocks = new Map<number, Rock | null>();
+  /** The stone that stands in one place of the track's grid. */
+  rock(i: number, j: number): Rock | null {
+    const key = i * 64 + j + 32, had = this.rocks.get(key);
+    if (had !== undefined) return had;
+    const s = (i + 0.5) * PLOT.along, r = this.dirt(s) > 0.95 ? stone(i, j, this.slabs(s)) : undefined, rock = r && Math.abs(r.side) < this.half(r.s) + 0.2 ? { ...r, foot: this.relief(r.s, r.side) - 0.03 } : null;
+    this.rocks.set(key, rock);
+    return rock;
+  }
+  /** Metres that the ground under a wheel lies above a smooth road: ruts, mounds, and the stones that stand in them. */
+  bed(s: number, side: number): number {
+    let h = this.relief(s, side);
+    if (!h && !this.dirt(s)) return 0;
+    const i = Math.floor(s / PLOT.along), j = Math.floor(side / PLOT.across);
+    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
+      const r = this.rock(a, b); if (!r) continue;
+      const x = s - r.s, y = side - r.side, c = Math.cos(r.turn), d = Math.sin(r.turn), out = Math.hypot((x * c + y * d) / r.along, (y * c - x * d) / r.across);
+      if (out < 1) h = Math.max(h, r.foot + r.tall * dome(out));
+    }
+    return h;
+  }
   /** The style of the made road here, or of the one that an earth stretch joins on to. */
   made(s: number): Style {
     const on = this.style(s), k = this.file.styles.indexOf(on);
